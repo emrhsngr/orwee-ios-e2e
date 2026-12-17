@@ -99,12 +99,13 @@ appId: host.exp.exponent
     id: tab-weight
 - tapOn:
     id: weight-add
+# the sheet opens on the wheel: 'Değeri yaz' (weight-type) gives the typed field
+- tapOn:
+    id: weight-type
 - tapOn:
     id: weight-input
-    optional: true
 - eraseText: 8
 - inputText: "72"
-- hideKeyboard
 - tapOn:
     id: weight-save
 - takeScreenshot: ${SHOT}-C71a-hazir

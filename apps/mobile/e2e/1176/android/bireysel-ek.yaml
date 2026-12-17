@@ -708,12 +708,15 @@ appId: host.exp.exponent
 - tapOn:
     id: weight-menu-target
     optional: true
+# the sheet opens on the wheel: weight-type ('Değeri yaz') gives the typed field; no hideKeyboard (back closed the sheet)
+- tapOn:
+    id: weight-type
+    optional: true
 - tapOn:
     id: weight-input
     optional: true
 - eraseText: 8
 - inputText: "30"
-- hideKeyboard
 - tapOn:
     id: weight-save
     optional: true

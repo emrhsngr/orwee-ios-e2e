@@ -54,15 +54,13 @@ appId: host.exp.exponent
 - tapOn:
     id: account-email-send
 - extendedWaitUntil:
-    visible:
-      id: account-email-error
+    visible: "Ge.erli bir e-posta.*"
     timeout: 5000
     optional: true
 - takeScreenshot: ${SHOT}-K06-gecersiz-eposta
 - runFlow:
     when:
-      notVisible:
-        id: account-email-error
+      notVisible: "Ge.erli bir e-posta.*"
     commands:
       - takeScreenshot: ${SHOT}-X-K06-UYARI-YOK
 - assertNotVisible:
@@ -359,8 +357,24 @@ appId: host.exp.exponent
 - runFlow:
     file: ac.yaml
     env:
-      WAIT: offer-screen|today-screen|capture-screen|welcome-screen|onboarding-start
+      WAIT: offer-screen|pretrial-next|today-screen|capture-screen|welcome-screen|onboarding-start
       SHOT: ${SHOT}-O57-oldur-ac
+# a killed app reopens on the pre-trial step (Orwee'yi ücretsiz denemenizi istiyoruz), Şimdi dene is the paywall
+- runFlow:
+    when:
+      visible:
+        id: pretrial-next
+    commands:
+      - takeScreenshot: ${SHOT}-O57-on-deneme
+      - tapOn:
+          id: pretrial-next
+      - tapOn:
+          id: pretrial-next
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: offer-screen
+          timeout: 15000
 - runFlow:
     when:
       notVisible:
@@ -372,13 +386,29 @@ appId: host.exp.exponent
 - pressKey: home
 - waitForAnimationToEnd:
     timeout: 2000
-- launchApp:
-    stopApp: false
-- extendedWaitUntil:
-    visible:
-      id: offer-screen
-    timeout: 20000
-    optional: true
+# back from the background through the project link (launchApp alone left Expo Go's own home screen up: the later
+# backs were pressed there, e1c84f9c1)
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: offer-screen|pretrial-next
+      SHOT: ${SHOT}-O58-geri-donus
+# a killed app reopens on the pre-trial step (Orwee'yi ücretsiz denemenizi istiyoruz), Şimdi dene is the paywall
+- runFlow:
+    when:
+      visible:
+        id: pretrial-next
+    commands:
+      - takeScreenshot: ${SHOT}-O58-on-deneme
+      - tapOn:
+          id: pretrial-next
+      - tapOn:
+          id: pretrial-next
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: offer-screen
+          timeout: 15000
 - takeScreenshot: ${SHOT}-O58-arkaplandan-donus
 
 # Y-O46 / Y-O48 geri tuşu → çıkış hediyesi → aç → kapat; Y-O47 bir kez: X kalkar, öldür-aç sonrası da yok
@@ -412,16 +442,42 @@ appId: host.exp.exponent
 - takeScreenshot: ${SHOT}-O49-hediye-sonrasi-geri
 - runFlow:
     when:
+      visible:
+        id: settings-screen
+    commands:
+      - takeScreenshot: ${SHOT}-O49-ayarlar-acildi
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ${SHOT}-O49-ayarlardan-geri
+- runFlow:
+    when:
       notVisible:
-        id: offer-screen
+        id: offer-screen|pretrial-next|settings-screen
     commands:
       - takeScreenshot: ${SHOT}-X-O49-GERI-UYGULAMADAN-CIKTI
 - stopApp
 - runFlow:
     file: ac.yaml
     env:
-      WAIT: offer-screen
+      WAIT: offer-screen|pretrial-next
       SHOT: ${SHOT}-O47b-oldur-ac
+# a killed app reopens on the pre-trial step (Orwee'yi ücretsiz denemenizi istiyoruz), Şimdi dene is the paywall
+- runFlow:
+    when:
+      visible:
+        id: pretrial-next
+    commands:
+      - takeScreenshot: ${SHOT}-O47b-on-deneme
+      - tapOn:
+          id: pretrial-next
+      - tapOn:
+          id: pretrial-next
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: offer-screen
+          timeout: 15000
 - runFlow:
     when:
       visible:
@@ -720,12 +776,15 @@ appId: host.exp.exponent
     visible:
       id: weight-save
     timeout: 5000
+# the sheet opens on the wheel: weight-type ('Değeri yaz') gives the typed field; no hideKeyboard (back closed the sheet)
+- tapOn:
+    id: weight-type
+    optional: true
 - tapOn:
     id: weight-input
     optional: true
 - eraseText: 8
 - inputText: "19"
-- hideKeyboard
 - tapOn:
     id: weight-save
 - waitForAnimationToEnd:
@@ -736,12 +795,15 @@ appId: host.exp.exponent
       visible:
         id: weight-save
     commands:
+      # the sheet opens on the wheel: weight-type ('Değeri yaz') gives the typed field; no hideKeyboard (back closed the sheet)
+      - tapOn:
+          id: weight-type
+          optional: true
       - tapOn:
           id: weight-input
           optional: true
       - eraseText: 8
       - inputText: "72"
-      - hideKeyboard
       - tapOn:
           id: weight-save
 - waitForAnimationToEnd:

@@ -77,10 +77,11 @@ appId: ai.orwee.app
 - takeScreenshot: ${SHOT}-03b-account-scrolled
 - tapOn:
     id: account-email
+# run 50124227710 (macos-15-intel): the screen was there, the tree came after 10 s
 - extendedWaitUntil:
     visible:
       id: account-email-input
-    timeout: 10000
+    timeout: 30000
 - tapOn:
     id: account-email-input
 - inputText: ${EMAIL}
