@@ -1,7 +1,8 @@
-# QA 1176 (sahip 1181: web kanıt değil) — Android Expo Go, İŞLETME tek cihaz oturumu telefonda (KARARLAR §11 764).
-# "İkinci telefon" = ../ikinci-cihaz.js (business.orwee.ai, kendi cihaz kimliği). Telefon kayıt + abone → ikinci cihaz
-# girer (yeni cihaz kodu e-postadan) → telefon yeniden açılınca giriş ekranı + "başka cihazda açıldı" (Y-I61) → telefon
-# yeniden girer: yeni cihaz kodu ekranı, önce yanlış kod (Y-I62), sonra doğru → ikinci cihazın oturumu kapanmış → sil.
+# QA 1176 — Android Expo Go, İŞLETME tek aktif oturum (SAHİP 1192, KARARLAR §11: ek cihaz kodu YOK, yeni giriş eski
+# cihazı çıkarır). "İkinci telefon" = ../ikinci-cihaz.js (business.orwee.ai, kendi cihaz kimliği). Telefon kayıt + abone →
+# ikinci cihaz girer, cihaz kodu istenmez (Y-I61b) → telefon yeniden açılınca giriş ekranı + "başka cihazdan giriş
+# yapıldı" (Y-I61) → telefon yeniden girer, yeni cihaz kodu ekranı GELMEZ (Y-I62) → ikinci cihazın oturumu kapanmış → sil.
+# Eski ek kodun izi "X-…CIHAZ-KODU…" karesi.
 #   python apps/mobile/e2e/1176/android/run_1176_android.py <serial> <metro-port> isletme-iki-cihaz.yaml
 # env: METRO, EMAIL, MAILPW, MAIL_PROVIDER, SHOT
 appId: host.exp.exponent
@@ -40,17 +41,18 @@ appId: host.exp.exponent
     visible:
       id: biz-products
     timeout: 30000
-# --- Y-I61 ikinci cihaz girer → telefon çıkarılır ---
+# --- Y-I61b ikinci cihaz girer: ek cihaz kodu istenmez ---
 - runFlow:
     file: ../ikinci-cihaz.yaml
     env:
       MODE: isletme
-      SHOT: ${SHOT}-I61
+      SHOT: ${SHOT}-I61b
 - runFlow:
     when:
-      true: ${output.ik_ok == 'dogrudan'}
+      true: ${output.ik_kod == '1'}
     commands:
-      - takeScreenshot: ${SHOT}-X-I61-YENI-CIHAZ-KODU-ISTENMEDI
+      - takeScreenshot: ${SHOT}-X-I61b-EK-CIHAZ-KODU-ISTENDI
+# --- Y-I61 telefon çıkarılmış: giriş ekranı + "başka cihazdan giriş yapıldı" ---
 - stopApp
 - runFlow:
     file: ac.yaml
@@ -63,7 +65,7 @@ appId: host.exp.exponent
         id: biz-login-error
     commands:
       - takeScreenshot: ${SHOT}-X-I61-BASKA-CIHAZ-UYARISI-YOK
-# --- Y-I62 telefon yeni cihaz olarak girer: yanlış kod, sonra doğru ---
+# --- Y-I62 telefon yeniden girer: yeni cihaz kodu ekranı gelmez ---
 - tapOn:
     id: biz-email
 - runFlow:
@@ -90,64 +92,50 @@ appId: host.exp.exponent
     env:
       AFTER: ${output.after}
       TAG: I62a
-- evalScript: ${output.after = String(Date.now() - 5000)}
 - extendedWaitUntil:
     visible:
-      id: biz-device
-    timeout: 20000
+      id: biz-products|offer-screen|biz-device
+    timeout: 30000
     optional: true
-- takeScreenshot: ${SHOT}-I62-cihaz-kodu-ekrani
+- takeScreenshot: ${SHOT}-I62-yeniden-giris
 - runFlow:
     when:
-      notVisible:
+      visible:
         id: biz-device
     commands:
-      - takeScreenshot: ${SHOT}-X-I62-CIHAZ-KODU-ISTENMEDI
-- tapOn:
-    id: biz-device-input
-    optional: true
-- inputText: "000000"
-- hideKeyboard
-- tapOn:
-    id: biz-device-verify
-    optional: true
-- extendedWaitUntil:
-    visible:
-      id: biz-device-error
-    timeout: 15000
-    optional: true
-- takeScreenshot: ${SHOT}-I62-yanlis-cihaz-kodu
-- evalScript: ${output.code = ''}
-- repeat:
-    while:
-      true: ${output.code == ''}
-    times: 40
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: never-there-1176
-          timeout: 4000
-          optional: true
-      - runScript:
-          file: ../getcode.js
-          env:
-            EMAIL: ${EMAIL}
-            MAILPW: ${MAILPW}
-            AFTER: ${output.after}
-            MAIL_PROVIDER: ${MAIL_PROVIDER}
-- tapOn:
-    id: biz-device-input
-- eraseText: 10
-- inputText: ${output.code}
-- hideKeyboard
-- tapOn:
-    id: biz-device-verify
+      - takeScreenshot: ${SHOT}-X-I62-EK-CIHAZ-KODU-ISTENDI
+      # the old extra code: the mailed code is typed so the run can still delete the account
+      - evalScript: ${output.code = ''; output.after = String(Date.now() - 15000)}
+      - repeat:
+          while:
+            true: ${output.code == ''}
+          times: 40
+          commands:
+            - extendedWaitUntil:
+                visible:
+                  id: never-there-1176
+                timeout: 4000
+                optional: true
+            - runScript:
+                file: ../getcode.js
+                env:
+                  EMAIL: ${EMAIL}
+                  MAILPW: ${MAILPW}
+                  AFTER: ${output.after}
+                  MAIL_PROVIDER: ${MAIL_PROVIDER}
+      - tapOn:
+          id: biz-device-input
+      - inputText: ${output.code}
+      - hideKeyboard
+      - tapOn:
+          id: biz-device-verify
 - extendedWaitUntil:
     visible:
       id: biz-products|offer-screen
     timeout: 30000
     optional: true
 - takeScreenshot: ${SHOT}-I61c-telefon-girdi
+# the phone's new sign-in ends the second device's session (one active session)
 - runFlow:
     file: ../ikinci-cihaz.yaml
     env:

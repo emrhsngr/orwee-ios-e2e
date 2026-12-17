@@ -44,14 +44,14 @@ appId: host.exp.exponent
     timeout: 30000
 
 # --- Y-I66 ağsız açılış: ürünlere sızmaz ---
-- setAirplaneMode: enabled
+# AGSIZ-BASLA
 - stopApp
 - runFlow:
     file: ac.yaml
     env:
       WAIT: offer-screen|biz-products|biz-login|onboarding-who
       SHOT: ${SHOT}-I66-agsiz-acilis
-- setAirplaneMode: disabled
+# AGSIZ-BITIR
 - stopApp
 - runFlow:
     file: ac.yaml
@@ -283,7 +283,7 @@ appId: host.exp.exponent
     file: ../../1155-isletme/pick-file.yaml
     env:
       FILE: kisir.txt
-- setAirplaneMode: enabled
+# AGSIZ-BASLA
 - tapOn:
     id: biz-bulk-upload
 - extendedWaitUntil:
@@ -298,7 +298,7 @@ appId: host.exp.exponent
         id: biz-bulk-file-0
     commands:
       - takeScreenshot: ${SHOT}-X-I46-DOSYA-LISTEDEN-DUSTU
-- setAirplaneMode: disabled
+# AGSIZ-BITIR
 - back
 
 # --- Y-I50 metin modu (adlar) → Y-I51 rapor ---

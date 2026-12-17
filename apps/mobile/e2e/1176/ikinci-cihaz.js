@@ -6,9 +6,10 @@
 //                   a new session; the phone's session ends (KARARLAR §10 759/761). Sets output.ik_ok = 'ok' and
 //                   output.ik_refresh (the second device's refresh token, for MODE=bireysel-yokla).
 //   bireysel-yokla  the second device asks /v1/auth/refresh: output.ik_ok = 'acik' | 'kapandi' (401)
-//   isletme         e-mail code sign-in on business.orwee.ai with a new device id: 409 device_confirm_required →
-//                   device-confirm/send → the mailed code → device-confirm: the phone's business session is replaced
-//                   (§11 764). Sets output.ik_ok = 'ok' | 'dogrudan' (no confirmation asked: finding).
+//   isletme         e-mail code sign-in on business.orwee.ai with a new device id. SAHİP 1192 (KARARLAR §11): no extra
+//                   device code, the new sign-in ends the phone's session (one active session). 200 at once →
+//                   output.ik_ok = 'ok'. A 409 device_confirm_required (the old extra code) is still walked through
+//                   (device-confirm with the mailed code) so the run goes on, and marked: output.ik_kod = '1' (finding).
 //   isletme-yokla   the second device's business refresh: 'acik' | 'kapandi'
 // env: MODE, EMAIL, MAILPW, MAIL_PROVIDER (mailtm | mailgw), APP_KEY (bireysel only), AFTER (unix ms)
 const PERS = 'https://api.orwee.ai'
@@ -60,7 +61,7 @@ if (MODE === 'bireysel') {
   output.ik_ok = r.status === 401 ? 'kapandi' : r.status === 200 ? 'acik' : 'durum-' + r.status
   if (r.status === 200 && r.body.refreshToken) output.ik_refresh = r.body.refreshToken
 } else if (MODE === 'isletme') {
-  if (!output.ik_dev) output.ik_dev = 'qa-ikinci-' + String(Date.now())
+  if (!output.ik_dev) { output.ik_dev = 'qa-ikinci-' + String(Date.now()); output.ik_kod = '' }
   if (!output.ik_step) {
     output.ik_t0 = String(Date.now())
     const r = post(BIZ + '/api/v1/auth/email-code/request', { email: EMAIL })
@@ -70,8 +71,9 @@ if (MODE === 'bireysel') {
     const c = code(output.ik_t0)
     if (c) {
       const r = post(BIZ + '/api/v1/auth/email-code/verify', { email: EMAIL, code: c, device_id: output.ik_dev })
-      if (r.status === 200) { output.ik_ok = 'dogrudan'; output.ik_refresh = r.body.refresh_token || '' }
+      if (r.status === 200) { output.ik_ok = 'ok'; output.ik_refresh = r.body.refresh_token || '' }
       else if (r.status === 409 && challengeOf(r.body)) {
+        output.ik_kod = '1'
         output.ik_ch = challengeOf(r.body)
         output.ik_t1 = String(Date.now())
         const s = post(BIZ + '/api/v1/auth/device-confirm/send', { challenge: output.ik_ch })

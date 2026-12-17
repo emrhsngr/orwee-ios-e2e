@@ -182,7 +182,7 @@ appId: host.exp.exponent
 - takeScreenshot: ${SHOT}-I17-urunler
 
 # --- Y-I54 ağ yok: Ürünler ve Çıktılar (hata ile "boş" aynı anda görünmemeli) ---
-- setAirplaneMode: enabled
+# AGSIZ-BASLA
 - tapOn:
     id: biz-tab-outputs
 - waitForAnimationToEnd:
@@ -215,7 +215,7 @@ appId: host.exp.exponent
               id: biz-products-error
           commands:
             - takeScreenshot: ${SHOT}-X-I54b-HATA-VE-BOS-BIRLIKTE
-- setAirplaneMode: disabled
+# AGSIZ-BITIR
 - waitForAnimationToEnd:
     timeout: 4000
 

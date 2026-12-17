@@ -38,7 +38,7 @@ akış durmaz; koşucular sonunda `X-` karelerini listeler. Ana yollar ayrı kal
 | Platform | Dosya | Ne | Tahmini süre |
 |---|---|---|---|
 | Android | `android/oturum-iki-cihaz.yaml` (+ `giris.yaml`) | ikinci cihaz girer → telefon kilitli (C71) → telefon yeniden girer, kilo duruyor, ikinci cihaz kapandı (C72) → Tüm cihazlardan çık (C68) → kilitli telefonda başka hesap: soru, Vazgeç, Sil ve devam et (K22) | 20–25 dk |
-| Android | `android/isletme-iki-cihaz.yaml` | ikinci cihaz girer (yeni cihaz kodu) → telefonda "başka cihazda açıldı" (I61) → telefon yeni cihaz: yanlış kod (I62), doğru kod → ikinci cihaz kapandı → sil | 15 dk |
+| Android | `android/isletme-iki-cihaz.yaml` | **SAHİP 1192:** ikinci cihaz girer, ek cihaz kodu istenmez (I61b) → telefonda "başka cihazdan giriş yapıldı" (I61) → telefon yeniden girer, cihaz kodu ekranı gelmez (I62) → ikinci cihaz kapandı → sil. Eski ek kodun izi `X-…CIHAZ-KODU…` karesi | 15 dk |
 | iOS | `ios/oturum-iki-cihaz.yaml`, `ios/isletme-iki-cihaz.yaml` (Android'den üretildi) | aynısı; `run-1176.sh` `PAKET=iki-cihaz`; bireysel ikinci cihaz uygulama anahtarını ister: `ORWEE_APP_KEY` (yazdırılmaz) | ≈ 35 dk |
 
 Android koşucusu uygulama anahtarını worktree'nin `.env`'inden okur (`EXPO_PUBLIC_APP_KEY`), yazdırmaz; ikinci hesap için

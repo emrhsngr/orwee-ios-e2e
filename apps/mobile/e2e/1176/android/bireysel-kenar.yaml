@@ -637,7 +637,14 @@ appId: host.exp.exponent
           enabled: false
       # Y-U83 ağ yok: barkod araması → bağlantı uyarısı (kuyruk düğmesi yok, tarif yolu var)
       - inputText: "869"
-      - setAirplaneMode: enabled
+# the network is cut by the runner (run_parcali.py) between these markers
+# AGSIZ-BASLA
+- runFlow:
+    when:
+      visible:
+        id: barcode-lookup
+        enabled: true
+    commands:
       - tapOn:
           id: barcode-lookup
           enabled: true
@@ -647,7 +654,7 @@ appId: host.exp.exponent
           timeout: 20000
           optional: true
       - takeScreenshot: ${SHOT}-U83-agsiz-barkod
-      - setAirplaneMode: disabled
+# AGSIZ-BITIR
 - tapOn:
     id: capture-close
     optional: true

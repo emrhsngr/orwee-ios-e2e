@@ -1,0 +1,140 @@
+"""
+QA 1176 (lider 1185+): ağsız adımları olan bir akışı PARÇALARA bölerek koşar. Maestro'nun setAirplaneMode'u Expo Go +
+emülatörde Maestro'nun cihaz bağlantısını koparıyordu; ağ artık Maestro'nun DIŞINDA, koşucu tarafından kesilir:
+`adb shell svc wifi disable` + `svc data disable` (Metro `adb reverse` ile gelmeye devam eder), parça bitince try/finally ile
+geri açılır. Akışta ağsız bölüm üst düzey iki yorum satırı arasındadır:
+
+    # AGSIZ-BASLA
+    ...ağsız adımlar (yalnız bekleme ve ekran kontrolü)...
+    # AGSIZ-BITIR
+
+İlk ağsız parçadan önce API'nin cihazdan GERÇEKTEN ulaşılamadığı doğrulanır (ping + https; ulaşılabiliyorsa koşu durur).
+Hazırlık run_1176_android.py ile aynıdır (Expo Go verisi silinir, tr-TR, mail.tm kutuları, dosyalar). Parçalar arasında
+uygulama verisi korunur (Maestro yeni koşuda uygulamayı yeniden başlatmaz; her parça kaldığı ekrandan devam eder).
+Maestro'nun `output` değişkenleri parçalar arasında taşınmaz.
+
+  python apps/mobile/e2e/1176/android/run_parcali.py <serial> <metro-port> <flow.yaml> [shot-prefix]
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+E2E = HERE.parents[1]
+sys.path.insert(0, str(E2E))
+sys.path.insert(0, str(HERE.parent))
+from tempmail import Inbox  # noqa: E402
+import fixtures_1176  # noqa: E402
+
+SERIAL, PORT, FLOW = sys.argv[1], sys.argv[2], sys.argv[3]
+SHOT = sys.argv[4] if len(sys.argv) > 4 else 'a'
+ROOT = HERE.parents[4]
+OUT = ROOT / 'docs/qa/1176/android' / Path(FLOW).stem
+SHORT = Path(os.environ.get('MAESTRO_OUT', 'C:/m1176p'))
+ADB = os.environ.get('ADB', str(Path.home() / 'Android/sdk/platform-tools/adb.exe'))
+MAESTRO = os.environ.get('MAESTRO', str(Path.home() / '.maestro/cli/maestro/bin/maestro.bat'))
+PKG = 'host.exp.exponent'
+API_HOST = os.environ.get('API_HOST', 'api.orwee.ai')
+
+
+def adb(*a: str, check: bool = False) -> subprocess.CompletedProcess:
+    return subprocess.run([ADB, '-s', SERIAL, *a], check=check, capture_output=True, text=True, errors='replace')
+
+
+def net(on: bool) -> None:
+    v = 'enable' if on else 'disable'
+    adb('shell', 'svc', 'wifi', v)
+    adb('shell', 'svc', 'data', v)
+    time.sleep(4)
+
+
+def api_reachable() -> bool:
+    # a TCP connect to the API's https port from the device (toybox nc); the server answers no ICMP, so ping cannot decide
+    r = adb('shell', f'nc -z -w 3 {API_HOST} 443; echo rc=$?')
+    return 'rc=0' in r.stdout
+
+
+# --- split the flow at the markers ---
+src = (HERE / FLOW).read_text(encoding='utf-8').replace('\r\n', '\n')
+head_end = src.index('\n---\n') + 5
+head, body = src[:head_end], src[head_end:]
+parts, cur, offline = [], [], False
+for line in body.split('\n'):
+    if line.strip() == '# AGSIZ-BASLA':
+        parts.append((offline, '\n'.join(cur))); cur, offline = [], True; continue
+    if line.strip() == '# AGSIZ-BITIR':
+        parts.append((offline, '\n'.join(cur))); cur, offline = [], False; continue
+    cur.append(line)
+parts.append((offline, '\n'.join(cur)))
+parts = [(o, b) for o, b in parts if re.search(r'^- ', b, re.M)]
+print('parçalar:', ' '.join('AGSIZ' if o else 'agli' for o, _ in parts), flush=True)
+
+# --- preparation (as run_1176_android.py) ---
+adb('reverse', f'tcp:{PORT}', f'tcp:{PORT}', check=True)
+adb('shell', 'pm', 'clear', PKG)
+adb('shell', 'cmd', 'locale', 'set-app-locales', PKG, '--locales', 'tr-TR')
+adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable')
+net(True)
+fx = ROOT / '.tmp' / 'fixtures-1176'
+fixtures_1176.main(fx)
+FX = E2E / '1155-isletme' / 'fixtures'
+for s in (FX / 'tahinli-corek.docx', FX / 'kisir.txt', FX / 'uc-recete.xlsx', FX / 'okunamayan-satir.txt', fx / 'recete.pdf', fx / 'bozuk.pdf', fx / 'buyuk.pdf', fx / 'eski.doc'):
+    adb('push', str(s), '/sdcard/Download/')
+adb('push', str(FX / 'menu.jpg'), '/sdcard/Pictures/')
+adb('push', str(E2E / 'fixtures' / 'plate.jpg'), '/sdcard/Pictures/')
+adb('shell', 'content', 'call', '--method', 'scan_volume', '--uri', 'content://media', '--arg', 'external_primary')
+box, box2 = Inbox.create(), Inbox.create()
+print('inbox', box.address, '\ninbox2', box2.address, flush=True)
+app_key = ''
+envf = HERE.parents[2] / '.env'
+if envf.exists():
+    for ln in envf.read_text(encoding='utf-8', errors='replace').splitlines():
+        if ln.startswith('EXPO_PUBLIC_APP_KEY='):
+            app_key = ln.split('=', 1)[1].strip().strip('"').strip("'")
+shutil.rmtree(SHORT, ignore_errors=True)
+SHORT.mkdir(parents=True)
+env = {**os.environ, 'MAESTRO_CLI_NO_ANALYTICS': '1'}
+common = ['-e', f'METRO=exp://127.0.0.1:{PORT}', '-e', f'EMAIL={box.address}', '-e', f'MAILPW={box.password}', '-e', f'SHOT={SHOT}',
+          '-e', 'MAIL_PROVIDER=mailtm', '-e', f'DOMAIN={box.address.split("@")[1]}',
+          '-e', f'EMAIL2={box2.address}', '-e', f'MAILPW2={box2.password}', '-e', f'APP_KEY={app_key}']
+
+rc, verified = 0, False
+for i, (offline, part) in enumerate(parts, 1):
+    pf = HERE / f'_parca-{i}-{Path(FLOW).name}'
+    pf.write_text(head + part + '\n', encoding='utf-8', newline='\n')
+    try:
+        if offline:
+            net(False)
+            if not verified:
+                if api_reachable():
+                    print('DUR: ağ kesildi ama', API_HOST, 'cihazdan hâlâ ulaşılabilir — yöntem geçersiz', flush=True)
+                    rc = 3
+                    break
+                verified = True
+                print('doğrulandı: ağ kesik,', API_HOST, 'ulaşılamıyor (Metro adb reverse ile açık)', flush=True)
+        print(f'--- parça {i} ({"AĞSIZ" if offline else "ağlı"})', flush=True)
+        r = subprocess.run([MAESTRO, '--device', SERIAL, 'test', '--test-output-dir', str(SHORT / f'p{i}'),
+                            '--debug-output', str(SHORT / f'p{i}' / 'dbg'), *common, str(pf)], env=env, cwd=str(SHORT))
+        rc = rc or r.returncode
+    finally:
+        if offline:
+            net(True)
+        pf.unlink(missing_ok=True)
+    if r.returncode:
+        print(f'parça {i} düştü, sonraki parçalar koşulmadı', flush=True)
+        break
+net(True)
+OUT.mkdir(parents=True, exist_ok=True)
+shots = sorted(SHORT.rglob('*.png'))
+for f in shots:
+    shutil.copy2(f, OUT / f.name)
+flags = [f.name for f in shots if f.name.startswith(f'{SHOT}-X-')]
+print('screens ->', OUT, len(shots), 'exit', rc)
+print('sapmalar (X-):', len(flags))
+for x in flags:
+    print('  ', x)
+sys.exit(rc or (2 if flags else 0))

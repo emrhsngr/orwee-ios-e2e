@@ -15,17 +15,12 @@
 appId: host.exp.exponent
 ---
 # --- Y-A02 film sonuna kadar (Geç'e basılmaz) ---
-- launchApp:
-    stopApp: false
-- openLink: ${METRO}
-- extendedWaitUntil:
-    visible:
-      id: intro-video|onboarding-who
-    timeout: 240000
-- tapOn:
-    text: "Continue"
-    optional: true
-- takeScreenshot: ${SHOT}-A02-film-basi
+# Expo Go's first-run hint / dev menu covers the app on a fresh install: ac.yaml closes them (the film plays on)
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: intro-video|onboarding-who
+      SHOT: ${SHOT}-A02-film-basi
 - extendedWaitUntil:
     visible:
       id: onboarding-who
@@ -72,18 +67,25 @@ appId: host.exp.exponent
     direction: DOWN
     timeout: 8000
     optional: true
+# the links are spans of one legal line (no ids of their own in the Android tree): the line's middle is the KVKK
+# notice; back only when a legal page came up (a back on the account screen left the app)
 - tapOn:
-    id: account-legal-privacy
-    optional: true
+    id: account-legal
 - waitForAnimationToEnd:
     timeout: 2000
-- takeScreenshot: ${SHOT}-A08-gizlilik
-- back
-- tapOn:
-    id: account-legal-kvkk
-    optional: true
 - takeScreenshot: ${SHOT}-A08-kvkk
-- back
+- runFlow:
+    when:
+      visible:
+        id: legal-kvkk|legal-privacy|legal-terms
+    commands:
+      - back
+- runFlow:
+    when:
+      notVisible:
+        id: account-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-A08-YASAL-BAGLANTI-ACILMADI
 - extendedWaitUntil:
     visible:
       id: account-screen
@@ -95,7 +97,7 @@ appId: host.exp.exponent
 - inputText: ${EMAIL}
 - hideKeyboard
 # --- Y-K16 ağsız kod isteği ---
-- setAirplaneMode: enabled
+# AGSIZ-BASLA
 - tapOn:
     id: account-email-send
 - extendedWaitUntil:
@@ -109,7 +111,7 @@ appId: host.exp.exponent
       notVisible: "İnternet yok.*"
     commands:
       - takeScreenshot: ${SHOT}-X-K16-INTERNET-YOK-YAZMIYOR
-- setAirplaneMode: disabled
+# AGSIZ-BITIR
 - waitForAnimationToEnd:
     timeout: 4000
 - evalScript: ${output.after = String(Date.now())}
@@ -436,7 +438,7 @@ appId: host.exp.exponent
     optional: true
 
 # --- Y-U83 ağsız foto → Sonra analiz et → ağ gelince işlenir ---
-- setAirplaneMode: enabled
+# AGSIZ-BASLA
 - tapOn:
     id: fab-add
 - tapOn:
@@ -461,7 +463,7 @@ appId: host.exp.exponent
     timeout: 15000
     optional: true
 - takeScreenshot: ${SHOT}-U83b-kuyrukta
-- setAirplaneMode: disabled
+# AGSIZ-BITIR
 - extendedWaitUntil:
     visible:
       id: pending-ready
@@ -1139,7 +1141,7 @@ appId: host.exp.exponent
     optional: true
 
 # --- Y-G151 ağsız açılış ---
-- setAirplaneMode: enabled
+# AGSIZ-BASLA
 - stopApp
 - runFlow:
     file: ac.yaml
@@ -1152,7 +1154,7 @@ appId: host.exp.exponent
         id: today-screen
     commands:
       - takeScreenshot: ${SHOT}-X-G151-AGSIZ-ANA-SAYFA-ACILMADI
-- setAirplaneMode: disabled
+# AGSIZ-BITIR
 - waitForAnimationToEnd:
     timeout: 4000
 
