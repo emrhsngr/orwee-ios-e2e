@@ -145,7 +145,7 @@ appId: host.exp.exponent
           id: account-code-input
       - eraseText: 8
       - inputText: "111111"
-      - hideKeyboard
+      # a59c764f1: the 6th digit puts the keyboard away; hideKeyboard would press Android back and leave the code screen
       - tapOn:
           id: account-code-verify
       - waitForAnimationToEnd:

@@ -35,6 +35,9 @@ on:
       budget_min:
         description: 'suite 1162 only: minutes the flows may run, then stopped with their frames kept (0: no limit)'
         default: '0'
+      runs_on:
+        description: 'macOS runner: macos-15 (arm64) | macos-15-intel | macos-13 (the EAS simulator builds are x86_64 + arm64)'
+        default: 'macos-15'
 
 permissions:
   contents: read
@@ -47,7 +50,7 @@ concurrency:
 jobs:
   e2e:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-15
+    runs-on: ${{ inputs.runs_on || 'macos-15' }}
     timeout-minutes: 110
     env:
       MAESTRO_CLI_NO_ANALYTICS: '1'

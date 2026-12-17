@@ -54,20 +54,22 @@ appId: host.exp.exponent
 - tapOn:
     id: account-email-send
 - extendedWaitUntil:
-    visible: "Geçerli bir e-posta adresi yazın."
+    visible:
+      id: account-email-error
     timeout: 5000
     optional: true
 - takeScreenshot: ${SHOT}-K06-gecersiz-eposta
 - runFlow:
     when:
-      notVisible: "Geçerli bir e-posta adresi yazın."
+      notVisible:
+        id: account-email-error
     commands:
       - takeScreenshot: ${SHOT}-X-K06-UYARI-YOK
 - assertNotVisible:
     id: account-code-input
 - eraseText: 40
 - inputText: ${EMAIL}
-- hideKeyboard
+# a59c764f1: the 6th digit puts the keyboard away; hideKeyboard would press Android back and leave the code screen
 - evalScript: ${output.after = String(Date.now())}
 - tapOn:
     id: account-email-send
@@ -80,7 +82,7 @@ appId: host.exp.exponent
 - tapOn:
     id: account-code-input
 - inputText: "000000"
-- hideKeyboard
+# a59c764f1: the 6th digit puts the keyboard away; hideKeyboard would press Android back and leave the code screen
 - tapOn:
     id: account-code-verify
 - extendedWaitUntil:
@@ -125,16 +127,8 @@ appId: host.exp.exponent
           optional: true
 
 # --- Y-K13 e-postayı değiştir; ikinci kod isteği (sunucu sık istek sınırı gelirse ekranda yazmalı) ---
-- runFlow:
-    when:
-      visible:
-        id: account-email-screen
-    commands:
-      - tapOn:
-          id: account-email-input
-      - eraseText: 60
-      - inputText: ${EMAIL}
-      - hideKeyboard
+# K14 (de9f40bfc): back keeps the address on the e-mail step, nothing is typed again (a tap puts the cursor in the middle
+# of the address and eraseText then left '…comading.com' behind: the code went to a wrong address)
 - evalScript: ${output.after = String(Date.now())}
 - repeat:
     while:
