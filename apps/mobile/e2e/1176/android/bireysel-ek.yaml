@@ -368,7 +368,7 @@ appId: host.exp.exponent
     id: agreement-jump-end
     optional: true
 - tapOn:
-    id: ai-consent-check-approve|ai-accept
+    id: ai-accept
     optional: true
 - tapOn:
     id: ai-accept

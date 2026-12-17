@@ -52,7 +52,7 @@ appId: ai.orwee.app
     end: 50%, 90%
     duration: 400
 - tapOn:
-    id: header-close|header-back|legal-close
+    id: header-close|header-back
     optional: true
 - extendedWaitUntil:
     visible:
@@ -267,7 +267,7 @@ appId: ai.orwee.app
     id: agreement-jump-end
     optional: true
 - tapOn:
-    id: ai-consent-check-approve|ai-accept
+    id: ai-accept
     optional: true
 - tapOn:
     id: ai-accept
@@ -496,7 +496,7 @@ appId: ai.orwee.app
     commands:
       - takeScreenshot: ${SHOT}-X-U97-RED-SONRASI-YOL-YOK
 - tapOn:
-    id: header-back|header-close|voice-close
+    id: header-close|header-back
     optional: true
 - swipe:
     start: 50%, 15%

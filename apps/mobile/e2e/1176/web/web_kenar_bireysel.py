@@ -240,7 +240,7 @@ def main() -> int:
                 t.tikla('ai-consent-check', 1000)
                 if t.var('agreement-jump-end'):
                     t.tikla('agreement-jump-end', 800)
-                for x in ('ai-consent-check-approve', 'ai-accept'):
+                for x in ('ai-accept',):
                     if t.var(x):
                         t.tikla(x, 1000)
             if t.var('ai-accept'):

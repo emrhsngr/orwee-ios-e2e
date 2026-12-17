@@ -207,7 +207,7 @@ def main() -> int:
                 if t.var('ai-consent-check'):
                     t.tikla('ai-consent-check', 1000)
                     t.tikla('agreement-jump-end', 800)
-                    t.tikla('ai-consent-check-approve', 800)
+                    t.tikla('ai-accept', 800)
                 t.tikla('ai-accept', 1500)
             t.ana_sayfa()
             t.taklit('/v1/vision/analyze', 503, {'checked': False, 'reason': 'not_recognised'})
@@ -243,7 +243,7 @@ def main() -> int:
                 t.tikla(cards[0], 2000)
             if t.tikla('recipe-log', 1200):
                 for _k in range(45):
-                    t.tikla('log-portions-plus', 50) if t.var('log-portions-plus') else None
+                    t.tikla('log-portions-inc', 50) if t.var('log-portions-inc') else None
                 R.check('U104', 'tarif porsiyonu 0,5–20 arasında kalır, günlüğe eklenir', None, t.vt()[:120], t.sh('porsiyon'))
                 t.tikla('log-confirm', 2000)
             t.ana_sayfa()
