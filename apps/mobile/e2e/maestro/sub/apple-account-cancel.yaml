@@ -1,0 +1,17 @@
+# iOS simulator: "Geri yükle" (restore) or a purchase opens Apple's own "Apple Hesabı'na Giriş Yapın" sign-in (no
+# account on a simulator). It is cancelled. "Tamam" on the empty form only brings "Hem Apple Hesabı'nızı hem de
+# parolanızı girmeniz gerekiyor", a system alert that outlives the app: in run 50107461810 it sat over the next two
+# flows' fresh installs. Used after restore / buy and at the start of a flow. env: SHOT (frame name, taken if one is up)
+appId: ai.orwee.app
+---
+- repeat:
+    while:
+      visible:
+        text: ".*(Apple Hesab|Apple Account|Apple ID|Apple Kimli).*"
+    times: 4
+    commands:
+      - takeScreenshot: ${SHOT}
+      - tapOn:
+          text: "Vazgeç|Cancel"
+      - waitForAnimationToEnd:
+          timeout: 2000

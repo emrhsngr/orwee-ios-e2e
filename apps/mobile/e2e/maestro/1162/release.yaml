@@ -122,8 +122,13 @@ appId: ai.orwee.app
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ${SHOT}-31-restore
+- extendedWaitUntil:
+    visible:
+      text: ".*(Apple Hesab|Apple Account|Apple ID|Apple Kimli).*"
+    timeout: 8000
+    optional: true
 - runFlow:
-    file: ../sub/system-alert.yaml
+    file: ../sub/apple-account-cancel.yaml
     env:
       SHOT: ${SHOT}-31b-restore-system
 - tapOn:
@@ -231,6 +236,10 @@ appId: ai.orwee.app
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: ${SHOT}-39-buy-result
+- runFlow:
+    file: ../sub/apple-account-cancel.yaml
+    env:
+      SHOT: ${SHOT}-39b-buy-system-left
 
 # --- background / relaunch come back to the paywall ---
 - pressKey: home

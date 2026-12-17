@@ -11,6 +11,11 @@ appId: ai.orwee.app
     clearKeychain: true
     permissions:
       notifications: unset
+# a system alert left by the flow before (Apple account, run 50107461810) would hide the app
+- runFlow:
+    file: ../sub/apple-account-cancel.yaml
+    env:
+      SHOT: ${SHOT}-00-leftover-system-alert
 - extendedWaitUntil:
     visible:
       id: intro-video|onboarding-who
