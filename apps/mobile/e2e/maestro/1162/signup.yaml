@@ -180,15 +180,23 @@ appId: ai.orwee.app
           commands:
             - tapOn:
                 id: ob-glance-no
-      # run 50075382422: on "Davet kodunuz var mı?" the keyboard was up and Devam lay under it (10 taps on the keyboard)
+      # run 50075382422: on "Davet kodunuz var mı?" the keyboard was up and Devam lay under it (10 taps on the keyboard).
+      # R7-1 (a326f1448) keeps Devam above the keyboard: the first visit is left as it is (Devam is tapped as on any
+      # step); only when the step comes back (Devam not reached) the keyboard is put away, so the walk goes on
       - runFlow:
           when:
             visible:
               id: ob-referral-input
           commands:
-            - takeScreenshot: ${SHOT}-ob-${output.n}-referral
-            - hideKeyboard:
-                optional: true
+            - evalScript: ${output.ref = (output.ref || 0) + 1}
+            - takeScreenshot: ${SHOT}-ob-${output.n}-referral-${output.ref}
+            - runFlow:
+                when:
+                  true: ${output.ref > 1}
+                commands:
+                  - takeScreenshot: ${SHOT}-ob-${output.n}-REFERRAL-DEVAM-NOT-REACHED
+                  - hideKeyboard:
+                      optional: true
       - runFlow:
           when:
             visible:
