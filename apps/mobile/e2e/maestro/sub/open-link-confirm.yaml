@@ -1,0 +1,10 @@
+# iOS may ask before a link opens the app ("Open in “Orwee”?"); answers it when it is up.
+appId: ai.orwee.app
+---
+- runFlow:
+    when:
+      visible:
+        text: "Open|Aç"
+    commands:
+      - tapOn:
+          text: "Open|Aç"

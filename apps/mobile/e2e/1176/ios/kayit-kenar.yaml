@@ -1,0 +1,539 @@
+# QA 1176 (iOS simülatör, tester derlemesi ios-sim-tester) — KRİTİK PAKET 1/3: bireysel kayıt ve oturumun yan yolları.
+# Yeni kurulum → film → Kimin için? → Bireysel → e-posta: boş / geçersiz → yanlış kod → yeniden gönder pasif → kod
+# ekranında kenar kaydırma → "E-postayı değiştir" → doğru kod → yedek: Hayır → sorular: 5 adım, ob-back + kenar
+# kaydırma, uygulamayı öldür-aç (aynı sorudan devam), hatırlatma "Evet" + iOS penceresinde "İzin Verme" → plan:
+# koşulsuz "Hadi başlayalım" → ödeme ekranı (derlemenin geçişi) → rıza reddi → barkod kamerası iOS izni "İzin Verme"
+# (iOS ikinci kez sormaz: Ayarları aç) → Ayarlar > Bildirimler (izin kapalı uyarısı) → çıkış (yedeksiz: üç seçenek)
+# → aynı e-postayla giriş → hesap sil (Vazgeç, sonra sil). iOS'ta geri tuşu yok: ekranın geri oku ve kenar kaydırma.
+# Sapma kareleri "X-" önekli; akış durmaz. env: EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: unset
+      camera: unset
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 60000
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 30000
+- tapOn:
+    id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+# Y-A05 ilk bakış (runs=se-tr ile iPhone SE 375×667): üç düğme katlama üstünde mi
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-A05-hesap-ilk-bakis
+- runFlow:
+    when:
+      notVisible:
+        id: account-email
+    commands:
+      - takeScreenshot: ${SHOT}-X-A05-EPOSTA-ILK-EKRANDA-YOK
+- scrollUntilVisible:
+    element:
+      id: account-email
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: account-email
+- extendedWaitUntil:
+    visible:
+      id: account-email-input
+    timeout: 10000
+# Y-K07 boş: Kod gönder pasif
+- takeScreenshot: ${SHOT}-K07-bos-eposta
+- runFlow:
+    when:
+      visible:
+        id: account-email-send
+        enabled: true
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-BOS-GONDER-AKTIF
+# Y-K06 geçersiz
+- tapOn:
+    id: account-email-input
+- inputText: "qa1176@ornek"
+- tapOn:
+    id: account-email-send
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-K06-gecersiz-eposta
+- runFlow:
+    when:
+      notVisible: "Geçerli bir e-posta adresi yazın."
+    commands:
+      - takeScreenshot: ${SHOT}-X-K06-UYARI-YOK
+- tapOn:
+    id: account-email-input
+- eraseText: 40
+- inputText: ${EMAIL}
+- hideKeyboard:
+    optional: true
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: account-email-send
+- extendedWaitUntil:
+    visible:
+      id: account-code-input
+    timeout: 25000
+# Y-K09 yanlış kod (6. hane sayı tuş takımını kendisi kapatır, iOS-I3)
+- tapOn:
+    id: account-code-input
+- inputText: "000000"
+- tapOn:
+    id: account-code-verify
+- extendedWaitUntil:
+    visible:
+      id: account-code-error
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-K09-yanlis-kod
+# Y-K12 yeniden gönder pasif
+- assertVisible:
+    id: account-code-resend
+    enabled: false
+# Y-K15 kod ekranında iOS kenar kaydırma
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-K15-kod-kenar-kaydirma
+- runFlow:
+    when:
+      visible:
+        id: account-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-K15-KOD-YERINE-HESAP-EKRANI
+      - scrollUntilVisible:
+          element:
+            id: account-email
+          direction: DOWN
+          timeout: 10000
+      - tapOn:
+          id: account-email
+      - tapOn:
+          id: account-email-input
+      - inputText: ${EMAIL}
+- runFlow:
+    when:
+      visible:
+        id: account-code-input
+    commands:
+      - tapOn:
+          id: account-code-change
+- extendedWaitUntil:
+    visible:
+      id: account-email-screen
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-K13-eposta-adimi
+- evalScript: ${output.after = String(Date.now())}
+- repeat:
+    while:
+      notVisible:
+        id: account-code-input
+    times: 4
+    commands:
+      - tapOn:
+          id: account-email-send
+      - extendedWaitUntil:
+          visible:
+            id: account-code-input|account-email-error
+          timeout: 25000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: account-email-error
+          commands:
+            - takeScreenshot: ${SHOT}-K16-kod-istegi-sinir
+            - extendedWaitUntil:
+                visible:
+                  id: never-there-1176
+                timeout: 65000
+                optional: true
+            - evalScript: ${output.after = String(Date.now())}
+- runFlow:
+    file: ../../maestro/1162/code.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: K08
+      INPUT: account-code-input
+      VERIFY: account-code-verify
+# Y-K20 yedek: Hayır
+- extendedWaitUntil:
+    visible:
+      id: backup-no
+    timeout: 30000
+- takeScreenshot: ${SHOT}-K20-yedek
+- tapOn:
+    id: backup-no
+# Y-K26 sorularda geri ok + kenar kaydırma
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start
+    timeout: 20000
+- runFlow:
+    file: sorular.yaml
+    env:
+      LIMIT: "5"
+      SHOT: ${SHOT}-K26-soru
+- tapOn:
+    id: ob-back
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-K26-geri-ok
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-K26-kenar-kaydirma
+- runFlow:
+    when:
+      notVisible:
+        id: onboarding-start
+    commands:
+      - takeScreenshot: ${SHOT}-X-K26-KAYDIRMA-SORULARDAN-CIKARDI
+# Y-K27 öldür-aç: aynı sorudan devam (Y-K33 hatırlatma "İzin Verme": sorular.yaml içinde)
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start|onboarding-who|intro-video|welcome-screen|account-screen
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-K27-oldur-ac
+- runFlow:
+    when:
+      notVisible:
+        id: onboarding-start
+    commands:
+      - takeScreenshot: ${SHOT}-X-K27-SORULARA-DONMEDI
+- runFlow:
+    file: sorular.yaml
+    env:
+      LIMIT: "99"
+      SHOT: ${SHOT}-K23-soru
+# Y-K38 koşulsuz başlat
+- scrollUntilVisible:
+    element:
+      id: ob-first-scan
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: ob-first-scan
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-K38-onaysiz-baslat
+- runFlow:
+    when:
+      notVisible:
+        id: ob-first-scan
+    commands:
+      - takeScreenshot: ${SHOT}-X-K38-ONAYSIZ-ILERLEDI
+- scrollUntilVisible:
+    element:
+      id: legal-accept-box
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: legal-accept-box
+    commands:
+      - tapOn:
+          id: legal-accept-box
+      - extendedWaitUntil:
+          visible:
+            id: agreement-jump-end
+          timeout: 10000
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: legal-accept-approve
+          enabled: true
+      - tapOn:
+          id: ob-first-scan
+          enabled: true
+- extendedWaitUntil:
+    visible:
+      id: pretrial-next|offer-screen
+    timeout: 60000
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-start
+    timeout: 30000
+- runFlow:
+    file: odeme-gec.yaml
+
+# --- uygulama: Y-U79 rıza reddi, barkod kamerası iOS izni reddi ---
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet
+    timeout: 30000
+- tapOn:
+    id: ai-decline
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: capture-screen
+    commands:
+      - tapOn:
+          id: nudge-close
+          optional: true
+      - tapOn:
+          id: fab-add
+- extendedWaitUntil:
+    visible:
+      id: capture-screen
+    timeout: 10000
+- tapOn:
+    id: mode-barcode
+- extendedWaitUntil:
+    visible:
+      text: "Don[’']t Allow|İzin Verme"
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-U77-kamera-penceresi
+- tapOn:
+    text: "Don[’']t Allow|İzin Verme"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-U78-kamera-red
+- runFlow:
+    when:
+      notVisible:
+        id: open-settings|camera-allow
+    commands:
+      - takeScreenshot: ${SHOT}-X-U78-IZIN-YOLU-YOK
+- tapOn:
+    id: capture-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
+# --- Y-G135 Ayarlar > Bildirimler: izin kapalı → uyarı + Ayarları aç ---
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: settings-notifications
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: settings-notifications
+- extendedWaitUntil:
+    visible:
+      id: settings-notifications-screen
+    timeout: 8000
+- tapOn:
+    id: notif-master
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-G135-bildirim-izni-kapali
+- runFlow:
+    when:
+      notVisible:
+        id: notif-denied
+    commands:
+      - takeScreenshot: ${SHOT}-X-G135-IZIN-KAPALI-UYARISI-YOK
+- tapOn:
+    id: header-back
+    optional: true
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 400
+
+# --- Y-C65 çıkış (yedek kapalı): üç seçenek → "Yedekle ve çık" ---
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 8000
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: settings-account
+- extendedWaitUntil:
+    visible:
+      id: account-settings
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: account-signout
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: account-signout
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-C65-cikis-secenekleri
+- tapOn:
+    text: "Yedekle ve çık"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: backup-yes|welcome-signin|onboarding-who|intro-video
+    timeout: 20000
+- tapOn:
+    id: backup-yes
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-signin|onboarding-who|intro-video
+    timeout: 30000
+- takeScreenshot: ${SHOT}-C64-cikti
+
+# --- Y-C66 aynı e-postayla giriş ---
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- tapOn:
+    id: welcome-signin|who-signin
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: account-email
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: account-email
+- tapOn:
+    id: account-email-input
+- inputText: ${EMAIL}
+- hideKeyboard:
+    optional: true
+- evalScript: ${output.after = String(Date.now())}
+- repeat:
+    while:
+      notVisible:
+        id: account-code-input
+    times: 4
+    commands:
+      - tapOn:
+          id: account-email-send
+      - extendedWaitUntil:
+          visible:
+            id: account-code-input|account-email-error
+          timeout: 25000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: account-email-error
+          commands:
+            - extendedWaitUntil:
+                visible:
+                  id: never-there-1176
+                timeout: 65000
+                optional: true
+            - evalScript: ${output.after = String(Date.now())}
+- runFlow:
+    file: ../../maestro/1162/code.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: C66
+      INPUT: account-code-input
+      VERIFY: account-code-verify
+- extendedWaitUntil:
+    visible:
+      id: today-screen|offer-screen|backup-yes|backup-merge
+    timeout: 40000
+- tapOn:
+    id: backup-yes
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-C66-giris-sonrasi
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - runFlow:
+          file: odeme-gec.yaml
+
+# --- Y-C70 / Y-C69 hesap sil: Vazgeç, sonra sil ---
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: settings-account
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: account-delete
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-C70-sil-onay
+- tapOn:
+    text: "Vazgeç"
+- assertVisible:
+    id: account-settings
+- tapOn:
+    id: account-delete
+- tapOn:
+    text: "Kalıcı olarak sil"
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|welcome-signin|onboarding-who|intro-video
+    timeout: 30000
+- takeScreenshot: ${SHOT}-C69-silindi

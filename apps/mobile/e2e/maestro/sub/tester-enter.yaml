@@ -1,0 +1,39 @@
+# Tester build only (EXPO_PUBLIC_TEST_BYPASS=1, EAS profiles tester / ios-sim-tester): passes the hard paywall with
+# the build's "Dev: skip paywall" button. The pass is kept in memory only, so it is needed after every relaunch.
+# Ends on Ana sayfa with its first-day sheet ("Az önce yediniz mi?") closed. env: SHOT (screenshot name prefix)
+appId: ai.orwee.app
+---
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|today-screen|nudge-sheet
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: offer-dev-bypass
+          direction: DOWN
+          timeout: 15000
+      - tapOn:
+          id: offer-dev-bypass
+- extendedWaitUntil:
+    visible:
+      id: today-screen|nudge-sheet
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: nudge-sheet
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-nudge
+      - tapOn:
+          id: nudge-close
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000

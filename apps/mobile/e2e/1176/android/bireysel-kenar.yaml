@@ -1,0 +1,1015 @@
+# QA 1176 (sahip 1176) — Android Expo Go, BİREYSEL yolun yan yolları: tek ana yolun (e2e/1155/bireysel.yaml) yürümediği
+# ihtimaller. Gerçek mail.tm kutusu, canlı API, sahibin .env'i (TEST_BYPASS=1 katalog modu: mağaza yok, ödeme ekranı
+# atlanmaz). Her adım kare; beklenenden sapma "X-" önekli ek kareyle işaretlenir, akış durmaz (yol matrisi satırı
+# docs/qa/1176/YOL-MATRISI.md'de, kare adındaki kod = satır kodu).
+#   python apps/mobile/e2e/1176/android/run_1176_android.py <serial> <metro-port> bireysel-kenar.yaml
+# Sıra: kayıt (boş / geçersiz e-posta, yanlış kod, yeniden gönder, geri tuşu, e-postayı değiştir) → yedek (geri tuşu,
+# Hayır) → sorular (geri tuşu, yarıda öldür-aç) → plan (koşulsuz başlat) → ödeme ekranı (planlar, kutusuz Başlat,
+# öldür-aç, arkaya at, geri → hediye bir kez, Koşullar, Ayarlar) → uygulama (kamera izni iki kez red, ağ yok, elle ekle
+# sınırları, sil + geri al, su / kilo sınırları, karanlık mod, dil) → çıkış (yedeksiz üç seçenek) → giriş → hesap sil.
+# env: METRO, EMAIL, MAILPW, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: intro-video|onboarding-who
+      SHOT: ${SHOT}-K00-acilis
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 30000
+- tapOn:
+    id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- tapOn:
+    id: account-email
+- extendedWaitUntil:
+    visible:
+      id: account-email-screen
+    timeout: 10000
+
+# --- Y-K07 boş e-posta: Kod gönder pasif ---
+- takeScreenshot: ${SHOT}-K07-bos-eposta
+- runFlow:
+    when:
+      visible:
+        id: account-email-send
+        enabled: true
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-bos-eposta-gonder-AKTIF
+
+# --- Y-K06 geçersiz e-posta: alan altında uyarı ---
+- tapOn:
+    id: account-email-input
+- inputText: "qa1176@ornek"
+- tapOn:
+    id: account-email-send
+- extendedWaitUntil:
+    visible: "Geçerli bir e-posta adresi yazın."
+    timeout: 5000
+    optional: true
+- takeScreenshot: ${SHOT}-K06-gecersiz-eposta
+- runFlow:
+    when:
+      notVisible: "Geçerli bir e-posta adresi yazın."
+    commands:
+      - takeScreenshot: ${SHOT}-X-K06-UYARI-YOK
+- assertNotVisible:
+    id: account-code-input
+- eraseText: 40
+- inputText: ${EMAIL}
+- hideKeyboard
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: account-email-send
+- extendedWaitUntil:
+    visible:
+      id: account-code-input
+    timeout: 25000
+
+# --- Y-K09 yanlış kod ---
+- tapOn:
+    id: account-code-input
+- inputText: "000000"
+- hideKeyboard
+- tapOn:
+    id: account-code-verify
+- extendedWaitUntil:
+    visible:
+      id: account-code-error
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-K09-yanlis-kod
+- runFlow:
+    when:
+      notVisible: "Kod yanlış. Tekrar deneyin."
+    commands:
+      - takeScreenshot: ${SHOT}-X-K09-YANLIS-KOD-METNI-YOK
+
+# --- Y-K12 yeniden gönder: süre dolmadan pasif ---
+- assertVisible:
+    id: account-code-resend
+    enabled: false
+- takeScreenshot: ${SHOT}-K12-yeniden-gonder-pasif
+
+# --- Y-K14 kod adımında Android geri: e-posta adımına dönmeli (kodda kod adımı için geri tuşu karşılığı yok) ---
+- back
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-K14-kod-geri-tusu
+- runFlow:
+    when:
+      visible:
+        id: account-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-K14-GERI-KOD-YERINE-HESAP-EKRANI
+      - tapOn:
+          id: account-email
+- runFlow:
+    when:
+      notVisible:
+        id: account-email-screen|account-code
+    commands:
+      - takeScreenshot: ${SHOT}-X-K14-GERI-BEKLENMEYEN-EKRAN
+      - tapOn:
+          id: account-email
+          optional: true
+
+# --- Y-K13 e-postayı değiştir; ikinci kod isteği (sunucu sık istek sınırı gelirse ekranda yazmalı) ---
+- runFlow:
+    when:
+      visible:
+        id: account-email-screen
+    commands:
+      - tapOn:
+          id: account-email-input
+      - eraseText: 60
+      - inputText: ${EMAIL}
+      - hideKeyboard
+- evalScript: ${output.after = String(Date.now())}
+- repeat:
+    while:
+      notVisible:
+        id: account-code-input
+    times: 4
+    commands:
+      - tapOn:
+          id: account-email-send
+      - extendedWaitUntil:
+          visible:
+            id: account-code-input|account-email-error
+          timeout: 25000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: account-email-error
+          commands:
+            - takeScreenshot: ${SHOT}-K16-kod-istegi-sinir
+            # "Çok sık denendi. N dk sonra…": the user waits, then taps again
+            - extendedWaitUntil:
+                visible:
+                  id: never-there-1176
+                timeout: 65000
+                optional: true
+            - evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: account-code-change
+- extendedWaitUntil:
+    visible:
+      id: account-email-screen
+    timeout: 5000
+    optional: true
+- takeScreenshot: ${SHOT}-K13-epostayi-degistir
+- runFlow:
+    when:
+      notVisible:
+        id: account-email-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-K13-DEGISTIR-EPOSTA-ADIMINA-DONMEDI
+# the address is kept on the e-mail step: sent again (a third request; a rate answer is waited out)
+- evalScript: ${output.after = String(Date.now())}
+- repeat:
+    while:
+      notVisible:
+        id: account-code-input
+    times: 4
+    commands:
+      - tapOn:
+          id: account-email-send
+      - extendedWaitUntil:
+          visible:
+            id: account-code-input|account-email-error
+          timeout: 25000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: account-email-error
+          commands:
+            - takeScreenshot: ${SHOT}-K16-kod-istegi-sinir-2
+            - extendedWaitUntil:
+                visible:
+                  id: never-there-1176
+                timeout: 65000
+                optional: true
+            - evalScript: ${output.after = String(Date.now())}
+- runFlow:
+    file: ../../1155/code.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: K08
+
+# --- Y-K21 yedek ekranında geri tuşu çalışmaz; Y-K20 "Hayır" ---
+- extendedWaitUntil:
+    visible:
+      id: backup-yes
+    timeout: 30000
+- back
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-K21-yedek-geri-tusu
+- runFlow:
+    when:
+      notVisible:
+        id: backup-yes
+    commands:
+      - takeScreenshot: ${SHOT}-X-K21-YEDEKTEN-GERI-CIKILDI
+- tapOn:
+    id: backup-no
+
+# --- Y-K26 sorularda geri tuşu: önceki soru, cevap korunur ---
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start
+    timeout: 20000
+- runFlow:
+    file: sorular.yaml
+    env:
+      LIMIT: "5"
+      SHOT: ${SHOT}-K26-soru
+- back
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-K26-geri-1
+- back
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-K26-geri-2
+- runFlow:
+    when:
+      notVisible:
+        id: onboarding-start
+    commands:
+      - takeScreenshot: ${SHOT}-X-K26-GERI-SORULARDAN-CIKTI
+
+# --- Y-K27 sorular yarıda: uygulamayı öldür, yeniden aç → aynı sorudan devam (cevaplar korunur) ---
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: onboarding-start|onboarding-who|intro-video|welcome-screen|account-screen
+      SHOT: ${SHOT}-K27-oldur-ac
+- runFlow:
+    when:
+      notVisible:
+        id: onboarding-start
+    commands:
+      - takeScreenshot: ${SHOT}-X-K27-SORULARA-DONMEDI
+- runFlow:
+    file: sorular.yaml
+    env:
+      LIMIT: "99"
+      SHOT: ${SHOT}-K23-soru
+
+# --- Y-K38 koşullar onaysız "Hadi başlayalım" hiçbir yere gitmez ---
+- extendedWaitUntil:
+    visible:
+      id: ob-first-scan
+    timeout: 20000
+- takeScreenshot: ${SHOT}-K37-plan
+- tapOn:
+    id: ob-first-scan
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-K38-onaysiz-baslat
+- runFlow:
+    when:
+      notVisible:
+        id: ob-first-scan
+    commands:
+      - takeScreenshot: ${SHOT}-X-K38-ONAYSIZ-ILERLEDI
+- runFlow:
+    when:
+      visible:
+        id: legal-accept-box
+    commands:
+      - tapOn:
+          id: legal-accept-box
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: legal-accept-approve
+          enabled: true
+      - tapOn:
+          id: ob-first-scan
+          enabled: true
+- extendedWaitUntil:
+    visible:
+      id: pretrial-next|offer-screen
+    timeout: 60000
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-start
+    timeout: 20000
+
+# --- ÖDEME EKRANI ---
+- takeScreenshot: ${SHOT}-O40-odeme
+# Y-O42 aylık → deneme kapanır; Y-O43 yıllık → deneme yeniden; Y-O44 aile
+- tapOn:
+    id: offer-monthly
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-O42-aylik
+- runFlow:
+    when:
+      visible:
+        id: offer-no-pay
+    commands:
+      - takeScreenshot: ${SHOT}-X-O42-AYLIKTA-DENEME-YAZIYOR
+- tapOn:
+    id: offer-yearly
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-O43-yillik
+- scrollUntilVisible:
+    element:
+      id: offer-family
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: offer-family
+    optional: true
+- takeScreenshot: ${SHOT}-O44-aile
+- tapOn:
+    id: offer-yearly
+    optional: true
+
+# Y-O52 kutular işaretsiz: Başlat bir şey satın almaz, ekrandan çıkmaz
+- tapOn:
+    id: offer-start
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-O52-kutusuz-baslat
+- assertVisible:
+    id: offer-screen
+
+# Y-O57 ödeme ekranında öldür-aç → yine ödeme ekranı
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: offer-screen|today-screen|capture-screen|welcome-screen|onboarding-start
+      SHOT: ${SHOT}-O57-oldur-ac
+- runFlow:
+    when:
+      notVisible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-O57-ODEME-EKRANINDAN-KACILDI
+
+# Y-O58 / Y-G149 arkaya at, geri dön
+- pressKey: home
+- waitForAnimationToEnd:
+    timeout: 2000
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${SHOT}-O58-arkaplandan-donus
+
+# Y-O46 / Y-O48 geri tuşu → çıkış hediyesi → aç → kapat; Y-O47 bir kez: X kalkar, öldür-aç sonrası da yok
+- back
+- extendedWaitUntil:
+    visible:
+      id: exit-gift
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-O48-geri-hediye
+- tapOn:
+    id: exit-gift-open-btn
+    optional: true
+- takeScreenshot: ${SHOT}-O46-hediye-acik
+- tapOn:
+    id: exit-gift-close
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-O47-hediye-kapandi
+- runFlow:
+    when:
+      visible:
+        id: offer-exit
+    commands:
+      - takeScreenshot: ${SHOT}-X-O47-X-HALA-VAR
+# hediye görüldükten sonra geri tuşu: uygulama kapanmamalı (offer.tsx useHardwareBack 8. adım: sistem geri)
+- back
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-O49-hediye-sonrasi-geri
+- runFlow:
+    when:
+      notVisible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-O49-GERI-UYGULAMADAN-CIKTI
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: offer-screen
+      SHOT: ${SHOT}-O47b-oldur-ac
+- runFlow:
+    when:
+      visible:
+        id: offer-exit
+    commands:
+      - takeScreenshot: ${SHOT}-X-O47b-ACILISTA-X-YINE-VAR
+
+# Y-O51 Koşullar bağlantısı açılır, geri ödeme ekranı
+- scrollUntilVisible:
+    element:
+      id: offer-terms
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: offer-terms
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-O51-kosullar
+- back
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 8000
+- takeScreenshot: ${SHOT}-O51b-kosullardan-donus
+
+# Y-O59 abonesiz kullanıcı Ayarlar'dan hesabına ulaşır (çıkış yolu) ve geri ödeme ekranına döner
+- scrollUntilVisible:
+    element:
+      id: offer-settings
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: offer-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-O59-ayarlar
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: settings-account
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: account-settings
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-O59b-hesap
+- back
+- back
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-O59c-odemeye-donus
+
+# kutular + Başlat (katalog modu: mağaza yok, deneme açılır)
+- scrollUntilVisible:
+    element:
+      id: offer-terms-check
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: offer-terms-check
+    commands:
+      - tapOn:
+          id: offer-terms-check
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: offer-terms-approve
+          enabled: true
+- tapOn:
+    id: offer-consents-waiver
+- takeScreenshot: ${SHOT}-O53-kutular
+- tapOn:
+    id: offer-start
+
+# --- UYGULAMA: Y-U79 rıza reddi, barkod kamerası izni iki kez red ---
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet
+    timeout: 30000
+- takeScreenshot: ${SHOT}-U74-deneme-sonrasi
+- tapOn:
+    id: ai-decline
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: capture-screen
+    commands:
+      - tapOn:
+          id: nudge-close
+          optional: true
+      - tapOn:
+          id: fab-add
+- extendedWaitUntil:
+    visible:
+      id: capture-screen
+    timeout: 10000
+- tapOn:
+    id: mode-barcode
+- runFlow:
+    file: izin-reddet.yaml
+    env:
+      SHOT: ${SHOT}-U77-kamera-izni-1
+- extendedWaitUntil:
+    visible:
+      id: no-camera
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-U77-kamera-yok
+- tapOn:
+    id: camera-allow
+    optional: true
+- runFlow:
+    file: izin-reddet.yaml
+    env:
+      SHOT: ${SHOT}-U78-kamera-izni-2
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-U78-kalici-red
+- runFlow:
+    when:
+      notVisible:
+        id: open-settings
+    commands:
+      - takeScreenshot: ${SHOT}-X-U78-AYARLARI-AC-YOK
+# barkod elle (kamera yokken de): geçersiz (7 hane) → Ara pasif
+- tapOn:
+    id: barcode-manual
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: barcode-input
+    commands:
+      - tapOn:
+          id: barcode-input
+      - inputText: "1234567"
+      - takeScreenshot: ${SHOT}-U90-barkod-7-hane
+      - assertVisible:
+          id: barcode-lookup
+          enabled: false
+      # Y-U83 ağ yok: barkod araması → bağlantı uyarısı (kuyruk düğmesi yok, tarif yolu var)
+      - inputText: "869"
+      - setAirplaneMode: enabled
+      - tapOn:
+          id: barcode-lookup
+          enabled: true
+      - extendedWaitUntil:
+          visible:
+            id: capture-notice
+          timeout: 20000
+          optional: true
+      - takeScreenshot: ${SHOT}-U83-agsiz-barkod
+      - setAirplaneMode: disabled
+- tapOn:
+    id: capture-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
+# --- Y-U93 Ara: 1 harf, sonuç yok → elle ekle; Y-U95 enerjisiz kaydet; Y-U94 Kaydet ve ekle ---
+- tapOn:
+    id: fab-search
+- tapOn:
+    id: food-search-input
+- inputText: "q"
+- takeScreenshot: ${SHOT}-U93-tek-harf
+- inputText: "qzx yemegi 1176"
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: empty-manual
+    timeout: 10000
+- takeScreenshot: ${SHOT}-U92-sonuc-yok
+- tapOn:
+    id: empty-manual
+- extendedWaitUntil:
+    visible:
+      id: product-save
+    timeout: 10000
+- tapOn:
+    id: product-save
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-U95-enerjisiz-kaydet
+- runFlow:
+    when:
+      notVisible:
+        id: product-save
+    commands:
+      - takeScreenshot: ${SHOT}-X-U95-ENERJISIZ-KAYDETTI
+- tapOn:
+    id: product-energy_kcal
+- inputText: "250"
+- hideKeyboard
+- tapOn:
+    id: product-save
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-U94-kaydet-ekle
+
+# --- Y-U99 kayıt sil + geri al ---
+- scrollUntilVisible:
+    element:
+      id: "entry-(?!sheet|save|delete|edit|ate|again).+"
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: "entry-(?!sheet|save|delete|edit|ate|again).+"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: entry-sheet
+    timeout: 5000
+    optional: true
+- takeScreenshot: ${SHOT}-U99-kayit-menusu
+- tapOn:
+    id: entry-delete
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: toast-action
+    timeout: 4000
+    optional: true
+- takeScreenshot: ${SHOT}-U99b-silindi
+- tapOn:
+    id: toast-action
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-U99c-geri-alindi
+
+# --- Y-U100 su: elle 6000 ml (üst sınır 5000) ---
+- scrollUntilVisible:
+    element:
+      id: water-plus
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: water-plus
+    optional: true
+- tapOn:
+    id: water-other
+    optional: true
+- tapOn:
+    id: water-amount-input
+    optional: true
+- inputText: "6000"
+- hideKeyboard
+- tapOn:
+    id: water-save
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-U100-su-6000
+- tapOn:
+    id: water-cancel
+    optional: true
+
+# --- Y-E113 kilo sınırı: 19 kg reddedilir ---
+- tapOn:
+    id: tab-weight
+- extendedWaitUntil:
+    visible:
+      id: weight-screen
+    timeout: 10000
+- tapOn:
+    id: weight-add
+- extendedWaitUntil:
+    visible:
+      id: weight-save
+    timeout: 5000
+- tapOn:
+    id: weight-input
+    optional: true
+- eraseText: 8
+- inputText: "19"
+- hideKeyboard
+- tapOn:
+    id: weight-save
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-E113-kilo-19
+- runFlow:
+    when:
+      visible:
+        id: weight-save
+    commands:
+      - tapOn:
+          id: weight-input
+          optional: true
+      - eraseText: 8
+      - inputText: "72"
+      - hideKeyboard
+      - tapOn:
+          id: weight-save
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-E112-kilo-72
+# Y-G150 öldür-aç: kilo duruyor
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: today-screen|weight-screen|offer-screen
+      SHOT: ${SHOT}-G150-oldur-ac
+- tapOn:
+    id: tab-weight
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "weight-row-.*"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-G150-kilo-duruyor
+- runFlow:
+    when:
+      notVisible:
+        id: "weight-row-.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-G150-KILO-KAYBOLDU
+
+# --- Y-E111 oruç bildirimi: izin sorulur, reddedilir → uyarı, anahtar kapalı kalır ---
+- tapOn:
+    id: tab-fasting
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-E108-oruc
+- tapOn:
+    id: fasting-notify
+    optional: true
+- runFlow:
+    file: izin-reddet.yaml
+    env:
+      SHOT: ${SHOT}-E111-bildirim-izni
+- takeScreenshot: ${SHOT}-E111-bildirim-red
+- tapOn:
+    id: tab-today
+
+# --- Y-G133 karanlık mod: ana ekranlar; Y-G131 dil İngilizce ve geri ---
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: settings-theme
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn: "Koyu"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-G133-koyu-ayarlar
+- back
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-G133b-koyu-ana-sayfa
+- tapOn:
+    id: tab-recipes
+- takeScreenshot: ${SHOT}-G133c-koyu-tarifler
+- tapOn:
+    id: tab-community
+- takeScreenshot: ${SHOT}-G133d-koyu-topluluk
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-theme
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn: "Açık"
+- scrollUntilVisible:
+    element:
+      id: settings-language
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-language
+- tapOn:
+    id: lang-en
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-G131-dil-en
+- back
+- takeScreenshot: ${SHOT}-G131b-ayarlar-en
+- tapOn:
+    id: settings-language
+- tapOn:
+    id: lang-tr
+- back
+
+# --- Y-C65 çıkış (yedek kapalı): üç seçenek ---
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-account
+- extendedWaitUntil:
+    visible:
+      id: account-settings
+    timeout: 10000
+- tapOn:
+    id: account-signout
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-C65-cikis-uc-secenek
+- runFlow:
+    when:
+      notVisible: "Yedeklemeden çık|YEDEKLEMEDEN ÇIK"
+    commands:
+      - takeScreenshot: ${SHOT}-X-C65-YEDEKSIZ-SECENEK-YOK
+- tapOn: "Yedekle ve çık|YEDEKLE VE ÇIK"
+- extendedWaitUntil:
+    visible:
+      id: backup-yes|welcome-screen|welcome-signin
+    timeout: 20000
+- tapOn:
+    id: backup-yes
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-signin|onboarding-who|intro-video
+    timeout: 30000
+- takeScreenshot: ${SHOT}-C64-cikti
+
+# --- Y-C66 aynı e-postayla giriş → veriler geri (kilo 72 ve elle ürün) ---
+- tapOn:
+    id: welcome-signin
+    optional: true
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- tapOn:
+    id: who-signin
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- tapOn:
+    id: account-email
+- tapOn:
+    id: account-email-input
+- inputText: ${EMAIL}
+- hideKeyboard
+- evalScript: ${output.after = String(Date.now())}
+- repeat:
+    while:
+      notVisible:
+        id: account-code-input
+    times: 4
+    commands:
+      - tapOn:
+          id: account-email-send
+      - extendedWaitUntil:
+          visible:
+            id: account-code-input|account-email-error
+          timeout: 25000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: account-email-error
+          commands:
+            - takeScreenshot: ${SHOT}-C66-kod-istegi-sinir
+            - extendedWaitUntil:
+                visible:
+                  id: never-there-1176
+                timeout: 65000
+                optional: true
+            - evalScript: ${output.after = String(Date.now())}
+- runFlow:
+    file: ../../1155/code.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: C66
+- extendedWaitUntil:
+    visible:
+      id: today-screen|offer-screen|backup-yes|backup-merge
+    timeout: 40000
+- tapOn:
+    id: backup-yes
+    optional: true
+- takeScreenshot: ${SHOT}-C66-giris-sonrasi
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-C66b-giriste-odeme-ekrani
+- runFlow:
+    when:
+      visible:
+        id: today-screen
+    commands:
+      - tapOn:
+          id: tab-weight
+      - takeScreenshot: ${SHOT}-C66c-kilo-geri-geldi-mi
+      - tapOn:
+          id: tab-today
+      - tapOn:
+          id: open-settings
+
+# --- Y-C70 hesap sil: Vazgeç hiçbir şey yapmaz; Y-C69 sil → karşılama ---
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: offer-settings
+          direction: DOWN
+          timeout: 15000
+          centerElement: true
+      - tapOn:
+          id: offer-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-account
+- extendedWaitUntil:
+    visible:
+      id: account-delete
+    timeout: 10000
+- tapOn:
+    id: account-delete
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-C70-sil-onay
+- tapOn: "Vazgeç|VAZGEÇ|İptal|İPTAL"
+- assertVisible:
+    id: account-settings
+- tapOn:
+    id: account-delete
+- tapOn: "Kalıcı olarak sil|KALICI OLARAK SİL"
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|welcome-signin|onboarding-who|intro-video
+    timeout: 30000
+- takeScreenshot: ${SHOT}-C69-silindi

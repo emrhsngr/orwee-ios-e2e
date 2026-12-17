@@ -1,0 +1,733 @@
+# QA 1176 ikinci dalga — iOS simülatör (tester derlemesi), BİREYSEL: kritik pakette olmayan satırlar (ek paket,
+# run-1176.sh PAKET=ek). iOS'ta geri tuşu yok: ekranın geri oku / kenar kaydırma. Ağ kesme yok (simülatör).
+# Sıra: hesap ekranı yasal bağlantılar (A08) → 6 yanlış kod (K11) → kod ekranında öldür-aç (K18) → kayıt → uç cevaplı
+# sorular (K24 K28–K31 K36) → ödeme: fiyat metni (O41), aile kodu (P60) → geçiş → rıza VER + galeri (U80, 1 ücretli
+# tarama) → Düzelt (U81) → kaydetmeden X (U82) → tarama sürerken öldür (U87) → barkod: bulunan / bulunmayan / 7 hane
+# (U88 U89 U90) → ara tek harf, elle ürün: enerjisiz, 120 harf, Kaydet ve ekle (U93–U96) → sil + geri al (U99) → su
+# 6000 (U100) → sesli: mikrofon izni reddi (U97) → oruç bildirim izni reddi (E111) → kilo 19 (E113), hedef düşük
+# (E114) → Arapça (G132) → davet kodu (P61) → taşıma dosyası Dosyalar'a (C74a) → Tüm verileri sil (C73) → dosyayı
+# geri yükle (C74).
+# env: EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: unset
+      camera: unset
+      microphone: unset
+      speech: unset
+      photos: allow
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 60000
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- tapOn:
+    id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+# Y-A08
+- scrollUntilVisible:
+    element:
+      id: account-legal-privacy
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: account-legal-privacy
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-A08-gizlilik
+- swipe:
+    start: 50%, 15%
+    end: 50%, 90%
+    duration: 400
+- tapOn:
+    id: header-close|header-back|legal-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 8000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: account-email
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: account-email
+- tapOn:
+    id: account-email-input
+- inputText: ${EMAIL}
+- hideKeyboard:
+    optional: true
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: account-email-send
+- extendedWaitUntil:
+    visible:
+      id: account-code-input
+    timeout: 25000
+# Y-K11
+- repeat:
+    times: 6
+    commands:
+      - tapOn:
+          id: account-code-input
+      - eraseText: 8
+      - inputText: "111111"
+      - tapOn:
+          id: account-code-verify
+      - waitForAnimationToEnd:
+          timeout: 2500
+- takeScreenshot: ${SHOT}-K11-cok-deneme
+# Y-K18 kod ekranında öldür-aç
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who|welcome-screen|account-screen|account-code|intro-video
+    timeout: 60000
+- takeScreenshot: ${SHOT}-K18-oldur-ac
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- tapOn:
+    id: welcome-start
+    optional: true
+- tapOn:
+    id: who-personal
+    optional: true
+- tapOn:
+    id: who-continue
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: account-email
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: account-email
+- tapOn:
+    id: account-email-input
+- inputText: ${EMAIL}
+- hideKeyboard:
+    optional: true
+- evalScript: ${output.after = String(Date.now())}
+- repeat:
+    while:
+      notVisible:
+        id: account-code-input
+    times: 5
+    commands:
+      - tapOn:
+          id: account-email-send
+      - extendedWaitUntil:
+          visible:
+            id: account-code-input|account-email-error
+          timeout: 25000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: account-email-error
+          commands:
+            - extendedWaitUntil:
+                visible:
+                  id: never-there-1176
+                timeout: 65000
+                optional: true
+            - evalScript: ${output.after = String(Date.now())}
+- runFlow:
+    file: ../../maestro/1162/code.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: K08
+      INPUT: account-code-input
+      VERIFY: account-code-verify
+- extendedWaitUntil:
+    visible:
+      id: backup-yes
+    timeout: 30000
+- tapOn:
+    id: backup-yes
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start
+    timeout: 20000
+- runFlow:
+    file: ../android/sorular-ozel.yaml
+    env:
+      SHOT: ${SHOT}-K23-ozel
+- scrollUntilVisible:
+    element:
+      id: legal-accept-box
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: legal-accept-box
+- tapOn:
+    id: agreement-jump-end
+- tapOn:
+    id: legal-accept-approve
+    enabled: true
+- tapOn:
+    id: ob-first-scan
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: pretrial-next|offer-screen
+    timeout: 60000
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-start
+    timeout: 30000
+# Y-O41
+- takeScreenshot: ${SHOT}-O41-fiyatlar
+- runFlow:
+    when:
+      notVisible: ".*1\\.149,99.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O41-YILLIK-1149-99-YOK
+# Y-P60
+- scrollUntilVisible:
+    element:
+      id: offer-family-code
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: offer-family-code
+    optional: true
+- tapOn:
+    id: family-code
+    optional: true
+- inputText: "ZZZZ9999"
+- tapOn:
+    id: family-join
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-P60-aile-kodu
+- tapOn:
+    id: header-back
+    optional: true
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 10000
+    optional: true
+- runFlow:
+    file: odeme-gec.yaml
+
+# --- Y-U80 rıza ver + galeri, Y-U81 Düzelt, Y-U82 kaydetmeden X ---
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet|ai-consent-sheet
+    timeout: 30000
+- runFlow:
+    when:
+      notVisible:
+        id: capture-screen|ai-consent-sheet
+    commands:
+      - tapOn:
+          id: nudge-close
+          optional: true
+      - tapOn:
+          id: fab-add
+- tapOn:
+    id: ai-consent-check
+    optional: true
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: ai-consent-check-approve|ai-accept
+    optional: true
+- tapOn:
+    id: ai-accept
+    optional: true
+- runFlow:
+    file: ../../maestro/sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-U76-kamera-izni
+- tapOn:
+    id: photo-tips-ok
+    optional: true
+- takeScreenshot: ${SHOT}-U80-riza-verildi
+- runFlow:
+    file: galeri.yaml
+    env:
+      SHOT: ${SHOT}-U80
+- extendedWaitUntil:
+    visible:
+      id: save-to-log|result-empty|result-outage|result-rate|result-not-recognised
+    timeout: 90000
+    optional: true
+- takeScreenshot: ${SHOT}-U80-sonuc
+- tapOn:
+    id: result-fix
+    optional: true
+- tapOn:
+    id: "grams-input-.*"
+    index: 0
+    optional: true
+- eraseText: 6
+- inputText: "50"
+- takeScreenshot: ${SHOT}-U81-gram-50
+- tapOn:
+    id: undo
+    optional: true
+- tapOn:
+    id: adjust-done
+    optional: true
+- tapOn:
+    id: result-close
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-U82-kaydetmeden-cik
+- tapOn:
+    text: "Vazgeç"
+    optional: true
+- tapOn:
+    id: save-to-log
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: streak-close
+    optional: true
+# --- Y-U87 tarama sürerken öldür ---
+- tapOn:
+    id: fab-add
+- runFlow:
+    file: galeri.yaml
+    env:
+      SHOT: ${SHOT}-U87
+- extendedWaitUntil:
+    visible:
+      id: result-loading
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-U87-tarama-suruyor
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: today-screen|capture-screen|result-screen|offer-screen
+    timeout: 60000
+- takeScreenshot: ${SHOT}-U87-oldur-ac
+- tapOn:
+    id: capture-close
+    optional: true
+# --- Y-U88 / U89 / U90 barkod (elle) ---
+- tapOn:
+    id: fab-add
+- tapOn:
+    id: mode-barcode
+- tapOn:
+    id: barcode-manual
+- tapOn:
+    id: barcode-input
+- inputText: "1234567"
+- takeScreenshot: ${SHOT}-U90-yedi-hane
+- inputText: "8"
+- eraseText: 8
+- inputText: "3017620422003"
+- tapOn:
+    id: barcode-lookup
+- extendedWaitUntil:
+    visible:
+      id: result-screen|capture-notice|barcode-found
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-U88-barkod-bulundu
+- tapOn:
+    id: result-close
+    optional: true
+- tapOn:
+    text: "Kaydetmeden çık|Çık"
+    optional: true
+- tapOn:
+    id: fab-add
+    optional: true
+- tapOn:
+    id: mode-barcode
+    optional: true
+- tapOn:
+    id: barcode-manual
+    optional: true
+- tapOn:
+    id: barcode-input
+    optional: true
+- eraseText: 14
+- inputText: "2000000000015"
+- tapOn:
+    id: barcode-lookup
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: capture-notice
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-U89-barkod-yok
+- tapOn:
+    id: notice-package
+    optional: true
+- takeScreenshot: ${SHOT}-U89b-etiket
+- tapOn:
+    id: capture-close
+    optional: true
+# --- Y-U93..U96 ara ve elle ürün, Y-U94 Kaydet ve ekle, Y-U99 sil + geri al, Y-U100 su ---
+- tapOn:
+    id: fab-search
+- tapOn:
+    id: food-search-input
+- inputText: "q"
+- takeScreenshot: ${SHOT}-U93-tek-harf
+- inputText: "zx yemegi 1176"
+- extendedWaitUntil:
+    visible:
+      id: empty-manual
+    timeout: 10000
+- tapOn:
+    id: empty-manual
+- tapOn:
+    id: product-save
+- takeScreenshot: ${SHOT}-U95-enerjisiz
+- tapOn:
+    id: product-name
+- inputText: " Cok uzun ad Cok uzun ad Cok uzun ad Cok uzun ad Cok uzun ad Cok uzun ad Cok uzun ad Cok uzun ad Cok uzun ad Cok uzun ad"
+- takeScreenshot: ${SHOT}-U96-uzun-ad
+- tapOn:
+    id: product-energy_kcal
+- inputText: "250"
+- tapOn:
+    id: product-save
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-U94-kaydet-ekle
+- tapOn:
+    id: "entry-(?!sheet|save|delete|edit|ate|again).+"
+    optional: true
+- tapOn:
+    id: entry-delete
+    optional: true
+- tapOn:
+    id: toast-action
+    optional: true
+- takeScreenshot: ${SHOT}-U99-geri-alindi
+- tapOn:
+    id: water-plus
+    optional: true
+- tapOn:
+    id: water-other
+    optional: true
+- tapOn:
+    id: water-amount-input
+    optional: true
+- inputText: "6000"
+- tapOn:
+    id: water-save
+    optional: true
+- takeScreenshot: ${SHOT}-U100-su-6000
+- tapOn:
+    id: water-cancel
+    optional: true
+# --- Y-U97 mikrofon izni reddi ---
+- tapOn:
+    id: fab-voice
+    optional: true
+- tapOn:
+    id: voice-mic
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Don[’']t Allow|İzin Verme"
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-U97-mikrofon-penceresi
+- tapOn:
+    text: "Don[’']t Allow|İzin Verme"
+    optional: true
+- tapOn:
+    text: "Don[’']t Allow|İzin Verme"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-U97-mikrofon-red
+- runFlow:
+    when:
+      notVisible:
+        id: voice-notice|voice-type
+    commands:
+      - takeScreenshot: ${SHOT}-X-U97-RED-SONRASI-YOL-YOK
+- tapOn:
+    id: header-back|header-close|voice-close
+    optional: true
+- swipe:
+    start: 50%, 15%
+    end: 50%, 90%
+    duration: 400
+# --- Y-E111 oruç bildirimi reddi ---
+- tapOn:
+    id: tab-fasting
+    optional: true
+- tapOn:
+    id: fasting-notify
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Don[’']t Allow|İzin Verme"
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: "Don[’']t Allow|İzin Verme"
+    optional: true
+- takeScreenshot: ${SHOT}-E111-bildirim-red
+# --- Y-E113 kilo 19, Y-E114 hedef 30 ---
+- tapOn:
+    id: tab-weight
+- tapOn:
+    id: weight-add
+- tapOn:
+    id: weight-input
+    optional: true
+- eraseText: 8
+- inputText: "19"
+- tapOn:
+    id: weight-save
+- takeScreenshot: ${SHOT}-E113-kilo-19
+- swipe:
+    start: 50%, 40%
+    end: 50%, 95%
+    duration: 400
+- tapOn:
+    id: weight-menu
+    optional: true
+- tapOn:
+    id: weight-menu-target
+    optional: true
+- tapOn:
+    id: weight-input
+    optional: true
+- eraseText: 8
+- inputText: "30"
+- tapOn:
+    id: weight-save
+    optional: true
+- takeScreenshot: ${SHOT}-E114-hedef-30
+- swipe:
+    start: 50%, 40%
+    end: 50%, 95%
+    duration: 400
+# --- Y-P61 davet, Y-G132 Arapça, Y-C73 tüm verileri sil ---
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-referral
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: settings-referral
+    optional: true
+- tapOn:
+    id: referral-input
+    optional: true
+- inputText: "ZZZZ9999"
+- tapOn:
+    id: referral-apply
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-P61-davet
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 400
+- scrollUntilVisible:
+    element:
+      id: settings-language
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: settings-language
+- tapOn:
+    id: lang-ar
+- extendedWaitUntil:
+    visible:
+      id: settings-language-screen|settings-screen|today-screen
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-G132-arapca
+- tapOn:
+    id: lang-tr
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: settings-language-screen|settings-screen|today-screen
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-G132b-turkce
+- runFlow:
+    when:
+      notVisible:
+        id: settings-screen
+    commands:
+      - tapOn:
+          id: tab-today
+          optional: true
+      - tapOn:
+          id: open-settings
+          optional: true
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 400
+# --- Y-C74a taşıma dosyası: oluştur → iOS paylaşım "Dosyalar'a Kaydet" → iPhone'umda ---
+- scrollUntilVisible:
+    element:
+      id: settings-transfer
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: settings-transfer
+- tapOn:
+    id: transfer-pw
+- inputText: "tasima1176ok"
+- tapOn:
+    id: transfer-pw2
+- inputText: "tasima1176ok"
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: transfer-create
+- extendedWaitUntil:
+    visible:
+      text: "Save to Files|Dosyalar[’']a Kaydet|Dosyalara Kaydet"
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-C74a-paylasim
+- tapOn:
+    text: "Save to Files|Dosyalar[’']a Kaydet|Dosyalara Kaydet"
+    optional: true
+- tapOn:
+    text: "On My iPhone|iPhone[’']umda|iPhone[’']da|Bu iPhone[’']da"
+    optional: true
+- tapOn:
+    text: "Save|Kaydet"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-C74a-kaydedildi
+- tapOn:
+    id: header-back
+    optional: true
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 400
+- scrollUntilVisible:
+    element:
+      id: settings-wipe
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: settings-wipe
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: wipe-approve
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|onboarding-who|intro-video|welcome-signin
+    timeout: 30000
+- takeScreenshot: ${SHOT}-C73-veriler-silindi
+# --- Y-C74 taşıma dosyasını yükle: önce yanlış, sonra doğru parola → veriler geri ---
+- openLink: orwee://settings/transfer?mode=import
+- extendedWaitUntil:
+    visible:
+      id: transfer-pick
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: transfer-pick
+    optional: true
+- tapOn:
+    text: "Browse|Göz At|Gözat"
+    optional: true
+- tapOn:
+    text: "On My iPhone|iPhone[’']umda|iPhone[’']da|Bu iPhone[’']da"
+    optional: true
+- tapOn:
+    text: ".*tasima.*"
+    optional: true
+- tapOn:
+    id: transfer-pw-in
+    optional: true
+- inputText: "yanlisparola"
+- tapOn:
+    id: transfer-load
+    optional: true
+- tapOn:
+    text: "Yükle|Devam|Tamam"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-C74-yanlis-parola
+- tapOn:
+    id: transfer-pw-in
+    optional: true
+- eraseText: 20
+- inputText: "tasima1176ok"
+- tapOn:
+    id: transfer-load
+    optional: true
+- tapOn:
+    text: "Yükle|Devam|Tamam"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen|offer-screen|welcome-screen
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-C74-tasima-yuklendi

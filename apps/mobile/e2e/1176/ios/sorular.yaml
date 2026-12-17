@@ -1,0 +1,100 @@
+# QA 1176 (iOS): the sign-up questions in a loop (same answers as e2e/maestro/1162/signup.yaml) up to the plan screen or
+# LIMIT steps. Here the reminder question is answered YES and the iOS system dialog is answered "Don't Allow": the
+# refused-notification path (1162 always allowed it). env: SHOT, LIMIT
+appId: ai.orwee.app
+---
+- evalScript: ${output.q = 0}
+- repeat:
+    while:
+      notVisible:
+        id: ob-later|ob-first-scan|ob-plan
+      true: ${output.q < Number(LIMIT)}
+    times: 80
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - evalScript: ${output.q = output.q + 1; output.n = String(output.q).padStart(2, '0')}
+      - takeScreenshot: ${SHOT}-${output.n}
+      - runFlow:
+          when:
+            visible:
+              id: "ob-(sex-female|act-light|ex-sometimes|tracked-quit|improve-look|struggle-night|units-metric|goal-lose|sweet-chocolate|diet-balanced|often-overeat|logplan-every|eatout-home|fast-tried|days-7|weekend-satSun|heard-friend|trainer-no|fibre-few)"
+          commands:
+            - tapOn:
+                id: "ob-(sex-female|act-light|ex-sometimes|tracked-quit|improve-look|struggle-night|units-metric|goal-lose|sweet-chocolate|diet-balanced|often-overeat|logplan-every|eatout-home|fast-tried|days-7|weekend-satSun|heard-friend|trainer-no|fibre-few)"
+      - runFlow:
+          when:
+            visible:
+              id: "ob-restrict-.*"
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: ob-restrict-none
+                direction: DOWN
+                timeout: 8000
+            - tapOn:
+                id: ob-restrict-none
+      - runFlow:
+          when:
+            visible:
+              id: ob-name-skip
+          commands:
+            - tapOn:
+                id: ob-name-skip
+      # Y-K33: reminders yes in the app, "Don't Allow" in the iOS dialog
+      - runFlow:
+          when:
+            visible:
+              id: ob-notify-yes
+          commands:
+            - tapOn:
+                id: ob-notify-yes
+            - extendedWaitUntil:
+                visible:
+                  text: "Don[’']t Allow|İzin Verme"
+                timeout: 8000
+                optional: true
+            - takeScreenshot: ${SHOT}-K33-bildirim-penceresi
+            - tapOn:
+                text: "Don[’']t Allow|İzin Verme"
+                optional: true
+            - waitForAnimationToEnd:
+                timeout: 2000
+            - takeScreenshot: ${SHOT}-K33-bildirim-reddedildi
+      - runFlow:
+          when:
+            visible:
+              id: ob-health-skip
+          commands:
+            - tapOn:
+                id: ob-health-skip
+      - runFlow:
+          when:
+            visible:
+              id: ob-burn-no
+          commands:
+            - tapOn:
+                id: ob-burn-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-glance-no
+          commands:
+            - tapOn:
+                id: ob-glance-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-referral-skip
+          commands:
+            - tapOn:
+                id: ob-referral-skip
+      - runFlow:
+          when:
+            visible:
+              id: ob-next
+              enabled: true
+          commands:
+            - tapOn:
+                id: ob-next
+                enabled: true

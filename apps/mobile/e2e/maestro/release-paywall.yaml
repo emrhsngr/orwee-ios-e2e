@@ -1,0 +1,190 @@
+# Store-build behaviour (EAS profile ios-sim / a production APK): a fresh install walks the whole sign-up, accepts the
+# terms + privacy and lands on the hard paywall. Checks what Apple and the owner require there: prices, the trial
+# text only when the store offers it, Terms / Privacy links that open, Restore, the auto-renew note, no way out
+# (no close button, swipe-down and back do nothing, a relaunch comes back to it) and no developer bypass.
+# A simulator has no App Store products: the screenshots record what the paywall shows then (preview prices,
+# no trial promised, the buy button saying purchases are unavailable) instead of a crash or a dead end.
+#   maestro test -e SHOT=16pro-tr release-paywall.yaml
+# env (all passed by run-ios.sh): SHOT, NOTIFY, GLANCE
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: unset
+- runFlow:
+    file: sub/onboarding.yaml
+
+# the paywall (app/offer.tsx), opened by the PaywallGate right after sign-up
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-40-paywall
+- assertNotVisible:
+    id: offer-close
+- assertNotVisible:
+    id: offer-back-to-paid
+- assertNotVisible:
+    id: offer-dev-bypass
+- assertVisible:
+    id: offer-yearly
+- assertVisible:
+    id: offer-monthly
+- scrollUntilVisible:
+    element:
+      id: offer-restore
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: ${SHOT}-41-paywall-bottom
+- assertVisible:
+    id: offer-renew
+- assertVisible:
+    id: offer-terms
+- assertVisible:
+    id: offer-privacy
+- assertVisible:
+    id: offer-start
+- assertNotVisible:
+    id: offer-dev-bypass
+# the free trial is promised only when the store says this user can get it (no store here: no switch, no timeline)
+- runFlow:
+    when:
+      visible:
+        id: offer-trial
+    commands:
+      - takeScreenshot: ${SHOT}-42-trial-switch-shown
+- runFlow:
+    when:
+      notVisible:
+        id: offer-trial
+    commands:
+      - takeScreenshot: ${SHOT}-42-no-trial-promised
+
+# Koşullar and Gizlilik open and come back
+- tapOn:
+    id: offer-terms
+- extendedWaitUntil:
+    visible:
+      id: header-back
+    timeout: 10000
+- takeScreenshot: ${SHOT}-43-terms
+- scroll
+- takeScreenshot: ${SHOT}-44-terms-scrolled
+- tapOn:
+    id: header-back
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: offer-privacy
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: offer-privacy
+- extendedWaitUntil:
+    visible:
+      id: header-back
+    timeout: 10000
+- takeScreenshot: ${SHOT}-45-privacy
+- tapOn:
+    id: header-back
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 10000
+
+# plans: monthly, yearly (no lifetime: owner msg 659, LIFETIME_ENABLED false)
+- tapOn:
+    id: offer-monthly
+- takeScreenshot: ${SHOT}-46-monthly-picked
+- tapOn:
+    id: offer-yearly
+- takeScreenshot: ${SHOT}-47-yearly-picked
+
+# the subscription terms before the first purchase, then the buy button: with no store it must say so, not hang
+- scrollUntilVisible:
+    element:
+      id: offer-start
+    direction: DOWN
+    timeout: 10000
+- runFlow:
+    when:
+      visible:
+        id: offer-terms-check
+    commands:
+      - runFlow:
+          file: sub/accept-agreement.yaml
+          env:
+            ROW: offer-terms-check
+            APPROVE: offer-terms-approve
+            SHOT: ${SHOT}-48-sub-terms
+- takeScreenshot: ${SHOT}-49-buy-enabled
+- tapOn:
+    id: offer-start
+- takeScreenshot: ${SHOT}-50-buy-pressed
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-51-buy-result
+- assertVisible:
+    id: offer-screen
+
+# Geri yükle: with no store account it answers, it does not hang or let the user in
+- scrollUntilVisible:
+    element:
+      id: offer-restore
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: offer-restore
+- takeScreenshot: ${SHOT}-52-restore-pressed
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${SHOT}-53-restore-result
+- assertVisible:
+    id: offer-screen
+
+# no way out: swipe down (iOS full-screen modal), back (Android), relaunch, background + foreground
+- swipe:
+    start: 50%, 15%
+    end: 50%, 90%
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: offer-screen
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+      - assertVisible:
+          id: offer-screen
+- takeScreenshot: ${SHOT}-54-after-swipe-down
+- pressKey: home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 15000
+- takeScreenshot: ${SHOT}-55-after-background
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 30000
+- assertNotVisible:
+    id: offer-close
+- assertNotVisible:
+    id: offer-dev-bypass
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-56-after-relaunch

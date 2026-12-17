@@ -1,0 +1,259 @@
+# Tester build, after tester-journey.yaml (same install, data kept): Ayarlar and what hangs off it. Language
+# switched to OTHER_LANG and back, units, data export (system share sheet), notifications, Terms / Privacy /
+# KVKK, the business set-up screen (left before anything is sent: no business sign-in request), background and
+# foreground.
+#   maestro test -e SHOT=16pro-tr -e OTHER_LANG=en tester-settings.yaml
+# env (all passed by run-ios.sh): SHOT, OTHER_LANG
+appId: ai.orwee.app
+---
+# a fresh start of the same install (the data stays): paywall, dev pass, Ana sayfa
+- stopApp
+- launchApp:
+    stopApp: false
+- runFlow:
+    file: sub/tester-enter.yaml
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-120-settings
+- scroll
+- takeScreenshot: ${SHOT}-121-settings-2
+- scroll
+- takeScreenshot: ${SHOT}-122-settings-3
+- scroll
+- takeScreenshot: ${SHOT}-123-settings-4
+
+# --- language and units ---
+- scrollUntilVisible:
+    element:
+      id: settings-language
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: settings-language
+- extendedWaitUntil:
+    visible:
+      id: settings-language-screen
+    timeout: 5000
+- takeScreenshot: ${SHOT}-124-language
+- tapOn:
+    id: lang-${OTHER_LANG}
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-125-language-switched
+- tapOn:
+    id: weight-unit
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-126-units
+- tapOn:
+    id: header-back
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 5000
+- takeScreenshot: ${SHOT}-127-settings-other-lang
+- tapOn:
+    id: tab-today
+    optional: true
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-128-today-other-lang
+- tapOn:
+    id: tab-fasting
+    optional: true
+- takeScreenshot: ${SHOT}-129-fasting-other-lang
+- tapOn:
+    id: tab-recipes
+    optional: true
+- takeScreenshot: ${SHOT}-130-recipes-other-lang
+- tapOn:
+    id: tab-today
+    optional: true
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-language
+    timeout: 10000
+- tapOn:
+    id: settings-language
+- tapOn:
+    id: lang-system
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: weight-unit
+    optional: true
+- takeScreenshot: ${SHOT}-131-language-back-to-system
+- tapOn:
+    id: header-back
+
+# --- notifications ---
+- scrollUntilVisible:
+    element:
+      id: settings-notifications
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: settings-notifications
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-132-notifications
+- scroll
+- takeScreenshot: ${SHOT}-133-notifications-2
+- tapOn:
+    id: header-back
+
+# --- data export: the system share sheet with the JSON file ---
+- scrollUntilVisible:
+    element:
+      id: settings-export
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: settings-export
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${SHOT}-134-export-share-sheet
+- tapOn:
+    text: "Close|Kapat|Cancel|Vazgeç"
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: settings-screen
+    commands:
+      - swipe:
+          start: 50%, 40%
+          end: 50%, 95%
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+
+# --- Terms, Privacy, KVKK ---
+- scrollUntilVisible:
+    element:
+      id: settings-terms
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: settings-terms
+- extendedWaitUntil:
+    visible:
+      id: header-back
+    timeout: 5000
+- takeScreenshot: ${SHOT}-135-terms
+- tapOn:
+    id: header-back
+- scrollUntilVisible:
+    element:
+      id: settings-policy
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: settings-policy
+- extendedWaitUntil:
+    visible:
+      id: header-back
+    timeout: 5000
+- takeScreenshot: ${SHOT}-136-privacy
+- tapOn:
+    id: header-back
+- scrollUntilVisible:
+    element:
+      id: settings-kvkk
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: settings-kvkk
+- extendedWaitUntil:
+    visible:
+      id: header-back
+    timeout: 5000
+- takeScreenshot: ${SHOT}-137-kvkk
+- tapOn:
+    id: header-back
+- scrollUntilVisible:
+    element:
+      id: settings-about
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: settings-about
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-138-about
+- tapOn:
+    id: header-back
+    optional: true
+
+# --- business side, up to its set-up screen (the sign-in screen asks the business API, so it is not opened) ---
+- scrollUntilVisible:
+    element:
+      id: settings-use-type
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: settings-use-type
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 5000
+- tapOn:
+    id: who-business
+- takeScreenshot: ${SHOT}-140-who-business
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding-business
+    timeout: 5000
+- takeScreenshot: ${SHOT}-141-business-setup
+# the kind first (owner msg 418), then the name field appears
+- tapOn:
+    id: type-cafe
+- tapOn:
+    id: business-name
+- inputText: Kahve Durağı
+- takeScreenshot: ${SHOT}-142-business-keyboard
+- hideKeyboard
+- takeScreenshot: ${SHOT}-143-business-filled
+# leave without "Devam" (that opens the business sign-in)
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 300
+- waitForAnimationToEnd:
+    timeout: 2000
+- runFlow:
+    when:
+      visible:
+        id: onboarding-who
+    commands:
+      - takeScreenshot: ${SHOT}-144-back-on-who
+      - tapOn:
+          id: who-back
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-145-back-from-business
+
+# --- background and foreground ---
+- pressKey: home
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-146-after-foreground

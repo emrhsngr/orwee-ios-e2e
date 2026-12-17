@@ -1,0 +1,42 @@
+# QA 1176 (iOS tester derlemesi): ödeme ekranından uygulamaya geçiş, 1162 akışlarıyla aynı yol: derlemenin
+# "Dev: skip paywall" düğmesi varsa o (simülatör satın alamaz; gerçek ödeme ekranı odeme-kenar.yaml'da, mağaza
+# derlemesinde), yoksa katalog modunun abonelik koşulları + cayma kutusu + Başlat. Ödeme ekranında başlar.
+appId: ai.orwee.app
+---
+- scrollUntilVisible:
+    element:
+      id: offer-dev-bypass
+    direction: DOWN
+    timeout: 12000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: offer-dev-bypass
+    commands:
+      - tapOn:
+          id: offer-dev-bypass
+- runFlow:
+    when:
+      visible:
+        id: offer-start
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: offer-terms-check
+          commands:
+            - tapOn:
+                id: offer-terms-check
+            - tapOn:
+                id: agreement-jump-end
+            - tapOn:
+                id: offer-terms-approve
+                enabled: true
+      - tapOn:
+          id: offer-consents-waiver
+          optional: true
+      - tapOn:
+          id: offer-start
+          enabled: true
+          optional: true

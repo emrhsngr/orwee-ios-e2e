@@ -1,0 +1,21 @@
+# QA 1176 (Android): answers a system permission dialog with "Don't allow" when one is up (English or Turkish system
+# language), with a screenshot of the dialog. Nothing happens when no dialog came (a permission already refused for
+# good does not ask again: that is a case the calling flow checks).
+# env: SHOT
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible:
+      text: "Don.t allow|Deny|İzin verme"
+    timeout: 6000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        text: "Don.t allow|Deny|İzin verme"
+    commands:
+      - takeScreenshot: ${SHOT}
+      - tapOn:
+          text: "Don.t allow|Deny|İzin verme"
+      - waitForAnimationToEnd:
+          timeout: 2000

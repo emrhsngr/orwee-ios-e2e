@@ -1,0 +1,168 @@
+# Cold start of a fresh install to the end of sign-up: the mascot film, "Kimin için?", every sign-up step
+# ((onboarding)/start.tsx, walked as a loop, so new or moved questions do not break it), the terms + privacy row (scrolled to the end and approved) and "Daha sonra".
+# A screenshot of every step. Ends on whatever the app shows next (the paywall in a store build).
+# env: SHOT (screenshot name prefix), NOTIFY ("yes" answers the reminder question with the system dialog)
+appId: ai.orwee.app
+---
+# the first-launch film ((onboarding)/intro-video.tsx)
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 30000
+- takeScreenshot: ${SHOT}-01-intro-film
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: intro-video
+    commands:
+      - tapOn:
+          id: intro-video-tap
+
+# Kimin için?
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 15000
+- takeScreenshot: ${SHOT}-02-who
+- tapOn:
+    id: who-personal
+- takeScreenshot: ${SHOT}-03-who-personal
+- tapOn:
+    id: who-continue
+
+# Sign-up steps ((onboarding)/start.tsx), walked as a loop so the flow follows the order the app has today (it changes
+# often): on every screen one screenshot, then the answer this run gives when that question is up, then Devam.
+# Answers: female, a bit active, 1-2 days, first option of the "tracked / improve / struggle / sweet / often /
+# log plan / eat out" questions, metric, lose weight (steady), not sensitive, balanced, no restriction,
+# tried fasting, 7 days, Sat+Sun weekend, "not now" for Health, "no" for the burn question.
+- repeat:
+    while:
+      notVisible:
+        id: ob-later
+    times: 70
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - evalScript: ${output.step = (output.step || 0) + 1; output.n = String(output.step).padStart(2, '0')}
+      - takeScreenshot: ${SHOT}-ob-${output.n}
+      # single and multi choice answers (the first option where the fold could hide a later one on an iPhone SE)
+      - runFlow:
+          when:
+            visible:
+              id: "ob-(sex-female|act-light|ex-sometimes|tracked-quit|improve-look|struggle-night|units-metric|goal-lose|sensitive-none|sweet-chocolate|diet-balanced|often-overeat|logplan-every|eatout-home|fast-tried|days-7|weekend-satSun)"
+          commands:
+            - tapOn:
+                id: "ob-(sex-female|act-light|ex-sometimes|tracked-quit|improve-look|struggle-night|units-metric|goal-lose|sensitive-none|sweet-chocolate|diet-balanced|often-overeat|logplan-every|eatout-home|fast-tried|days-7|weekend-satSun)"
+      - runFlow:
+          when:
+            visible:
+              id: "ob-restrict-.*"
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: ob-restrict-none
+                direction: DOWN
+                timeout: 8000
+            - tapOn:
+                id: ob-restrict-none
+      # the name step (first, optional): skipped
+      - runFlow:
+          when:
+            visible:
+              id: ob-name-skip
+          commands:
+            - tapOn:
+                id: ob-name-skip
+      # the reminder question: the system dialog (NOTIFY=yes) or "not now"
+      - runFlow:
+          when:
+            visible:
+              id: ob-notify-yes
+          commands:
+            - runFlow:
+                when:
+                  true: ${NOTIFY == 'yes'}
+                commands:
+                  - tapOn:
+                      id: ob-notify-yes
+                  - extendedWaitUntil:
+                      visible:
+                        text: "Allow|İzin Ver"
+                      timeout: 8000
+                      optional: true
+                  - runFlow:
+                      file: system-alert.yaml
+                      env:
+                        SHOT: ${SHOT}-ob-notify-system-dialog
+            - runFlow:
+                when:
+                  true: ${NOTIFY != 'yes'}
+                commands:
+                  - tapOn:
+                      id: ob-notify-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-health-skip
+          commands:
+            - tapOn:
+                id: ob-health-skip
+      - runFlow:
+          when:
+            visible:
+              id: ob-burn-no
+          commands:
+            - tapOn:
+                id: ob-burn-no
+      # "Canlı özet" (only on builds with the Live Activity target): no Devam, answer moves on
+      # GLANCE=yes starts the Live Activity (glance.yaml shoots it from outside the app); otherwise "no"
+      - runFlow:
+          when:
+            visible:
+              id: ob-glance-no
+          commands:
+            - runFlow:
+                when:
+                  true: ${GLANCE == 'yes'}
+                commands:
+                  - tapOn:
+                      id: ob-glance-yes
+            - runFlow:
+                when:
+                  true: ${GLANCE != 'yes'}
+                commands:
+                  - tapOn:
+                      id: ob-glance-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-next
+              enabled: true
+          commands:
+            - tapOn:
+                id: ob-next
+                enabled: true
+- takeScreenshot: ${SHOT}-29-building
+- extendedWaitUntil:
+    visible:
+      id: ob-later
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-30-plan
+- scroll
+- takeScreenshot: ${SHOT}-31-plan-scrolled
+# Koşullar + Gizlilik: nothing pre-ticked; the buttons stay off until the row is read to the end and approved
+- runFlow:
+    file: accept-agreement.yaml
+    env:
+      ROW: legal-accept-box
+      APPROVE: legal-accept-approve
+      SHOT: ${SHOT}-32-legal
+- takeScreenshot: ${SHOT}-33-plan-legal-ticked
+- tapOn:
+    id: ob-later
+    enabled: true

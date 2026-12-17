@@ -1,0 +1,255 @@
+# QA 1162 (iOS simulator, STORE build ios-sim: no bypass, the paywall is the real one). Sign-up (signup.yaml), then
+# the paywall itself the way a user meets it: both plan cards (the yearly card whole on screen?), the X → the exit
+# gift → its close, swipe-down and the iOS edge swipe (no way around it), Geri yükle, Koşullar / Gizlilik open and come
+# back, the subscription terms + waiver, the buy button (a simulator has no Apple account: whatever iOS answers is
+# recorded), background / relaunch come back to the paywall. Never enters the app (that is the store's job).
+# env: EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- runFlow:
+    file: signup.yaml
+
+# --- the paywall at first sight ---
+- assertVisible:
+    id: offer-yearly
+- assertVisible:
+    id: offer-monthly
+- assertNotVisible:
+    id: offer-dev-bypass
+- takeScreenshot: ${SHOT}-20-paywall-plans
+- tapOn:
+    id: offer-monthly
+- takeScreenshot: ${SHOT}-21-monthly-picked
+- tapOn:
+    id: offer-yearly
+- takeScreenshot: ${SHOT}-22-yearly-picked
+- runFlow:
+    when:
+      visible:
+        id: offer-trial
+    commands:
+      - takeScreenshot: ${SHOT}-23-trial-shown
+- runFlow:
+    when:
+      notVisible:
+        id: offer-trial
+    commands:
+      - takeScreenshot: ${SHOT}-23-no-trial-switch
+
+# --- X: the exit gift, opened, closed ---
+- runFlow:
+    when:
+      visible:
+        id: offer-exit
+    commands:
+      - tapOn:
+          id: offer-exit
+      - extendedWaitUntil:
+          visible:
+            id: exit-gift
+          timeout: 8000
+          optional: true
+      - takeScreenshot: ${SHOT}-24-x-gift
+      - tapOn:
+          id: exit-gift-open-btn
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-25-gift-open
+      - tapOn:
+          id: exit-gift-close
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-26-gift-closed
+- runFlow:
+    when:
+      notVisible:
+        id: offer-exit
+    commands:
+      - takeScreenshot: ${SHOT}-24-NO-X-on-paywall
+
+# --- no way around it: swipe down, iOS edge swipe ---
+- swipe:
+    start: 50%, 15%
+    end: 50%, 90%
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-27-after-swipe-down
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-28-after-edge-swipe
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|exit-gift
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: offer-screen|exit-gift
+    commands:
+      - takeScreenshot: ${SHOT}-28b-ESCAPED-paywall
+      - stopApp
+      - launchApp:
+          stopApp: false
+      - extendedWaitUntil:
+          visible:
+            id: offer-screen|pretrial-next
+          timeout: 40000
+      - tapOn:
+          id: pretrial-next
+          optional: true
+      - tapOn:
+          id: pretrial-next
+          optional: true
+- tapOn:
+    id: exit-gift-close
+    optional: true
+
+# --- links below the plans: Geri yükle, Koşullar, Gizlilik ---
+- runFlow:
+    file: paywall-end.yaml
+    env:
+      SHOT: ${SHOT}-30-paywall-links
+- tapOn:
+    id: offer-restore
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${SHOT}-31-restore
+- runFlow:
+    file: ../sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-31b-restore-system
+- tapOn:
+    text: "OK|Tamam"
+    optional: true
+- runFlow:
+    file: paywall-end.yaml
+    env:
+      SHOT: ${SHOT}-31c-paywall-end
+- tapOn:
+    id: offer-terms
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-32-terms
+- tapOn:
+    id: header-back|agreement-close
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      notVisible:
+        id: offer-screen
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 85%, 50%
+          duration: 400
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-33-terms-back
+- runFlow:
+    file: paywall-end.yaml
+    env:
+      SHOT: ${SHOT}-33b-paywall-end
+- tapOn:
+    id: offer-privacy
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-34-privacy
+- tapOn:
+    id: header-back|agreement-close
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      notVisible:
+        id: offer-screen
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 85%, 50%
+          duration: 400
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 10000
+
+# --- the two boxes, then the buy button ---
+- scrollUntilVisible:
+    element:
+      id: offer-start
+    direction: DOWN
+    timeout: 10000
+- runFlow:
+    when:
+      visible:
+        id: offer-terms-check
+    commands:
+      - tapOn:
+          id: offer-terms-check
+      - extendedWaitUntil:
+          visible:
+            id: agreement-jump-end
+          timeout: 10000
+      - takeScreenshot: ${SHOT}-35-sub-terms-reader
+      - tapOn:
+          id: agreement-jump-end
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - tapOn:
+          id: offer-terms-approve
+          enabled: true
+- tapOn:
+    id: offer-consents-waiver
+    optional: true
+- takeScreenshot: ${SHOT}-36-boxes
+- tapOn:
+    id: offer-start
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${SHOT}-37-buy-pressed
+- extendedWaitUntil:
+    visible:
+      text: ".*(Apple|App Store|Sign In|Giriş|Oturum|Subscribe|Abone|Cancel|Vazgeç|İptal|Confirm|Onayla).*"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${SHOT}-38-buy-system
+- tapOn:
+    text: "Cancel|Vazgeç|İptal"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-39-buy-result
+
+# --- background / relaunch come back to the paywall ---
+- pressKey: home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 15000
+- takeScreenshot: ${SHOT}-40-after-background
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|pretrial-next
+    timeout: 40000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-41-after-relaunch
+- assertNotVisible:
+    id: offer-dev-bypass

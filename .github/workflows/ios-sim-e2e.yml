@@ -1,0 +1,139 @@
+# Public copy of the private repo's ios-sim-e2e.yml (tools/ios-e2e-public/sync.py): iOS simulator runs of the
+# app's Maestro flows against EAS simulator builds. Edited there, copied here.
+# iOS simulator end-to-end run of the real app code (apps/mobile/e2e/maestro). Never on a push: macOS minutes count ten
+# times against the Actions quota. The push trigger below exists only so that GitHub registers this workflow from a
+# branch other than the default one (workflow_dispatch needs a registered workflow); the job is skipped for it.
+# The two simulator builds (eas.json profiles ios-sim = store behaviour, ios-sim-tester = paywall bypass) come from:
+#   - build-ios.yml in the same run (it calls this workflow with `sim_artifact`), or
+#   - an earlier build-ios.yml run:  gh workflow run ios-sim-e2e.yml --ref design/calai-pass -f build_run_id=<run id>
+#   - EAS cloud builds (.tar.gz URLs):  -f release_url=... -f tester_url=...
+# Output artifact: per device + language, per flow, screenshots, video, app log (+ crash / exception lines), Maestro's
+# report; the app's crash reports. The job fails when a flow fails or the app crashed.
+name: ios-sim-e2e
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: 'run id of a build-ios.yml run that built ios-sim + ios-sim-tester (empty: use the URLs)'
+        default: ''
+      release_url:
+        description: 'or: ios-sim build (.tar.gz URL from EAS)'
+        default: ''
+      tester_url:
+        description: 'or: ios-sim-tester build (.tar.gz URL from EAS)'
+        default: ''
+      runs:
+        description: 'comma list of <device>-<lang>; device 16pro | se, lang tr | en'
+        default: '16pro-tr,se-en'
+      suite:
+        description: 'classic (run-ios.sh) | 1162 (owner A-Z walk: 1162/run-1162.sh, mail.tm codes, business path) | 1176 (critical side paths) | 1176-ek (extra paths)'
+        default: 'classic'
+      flows:
+        description: 'suite 1162 only: comma list of release | bireysel | isletme (empty: all)'
+        default: ''
+      budget_min:
+        description: 'suite 1162 only: minutes the flows may run, then stopped with their frames kept (0: no limit)'
+        default: '0'
+
+permissions:
+  contents: read
+  actions: read # download a build from another run
+
+concurrency:
+  group: ios-sim-e2e
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 110
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: |
+            apps/mobile/e2e/maestro
+            apps/mobile/e2e/1176
+            apps/mobile/e2e/1155-isletme/fixtures
+            apps/mobile/assets/dishes/adana-kebap.jpg
+          sparse-checkout-cone-mode: false
+
+      - name: Builds from this run
+        if: inputs.sim_artifact != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: ${{ inputs.sim_artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/builds
+      - name: Builds from another run
+        if: inputs.sim_artifact == '' && inputs.build_run_id != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: ios-build-ios-sim*
+          merge-multiple: true
+          path: ${{ runner.temp }}/builds
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+      - name: Builds from EAS
+        if: inputs.sim_artifact == '' && inputs.build_run_id == ''
+        env:
+          RELEASE_URL: ${{ inputs.release_url }}
+          TESTER_URL: ${{ inputs.tester_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/builds"
+          for kind in ios-sim ios-sim-tester; do
+            url=RELEASE_URL; [ "$kind" = ios-sim-tester ] && url=TESTER_URL
+            case "${!url}" in https://expo.dev/artifacts/*|https://*.expo.dev/*) ;; *) echo "not an EAS artifact URL: $kind" >&2; exit 1 ;; esac
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/builds/orwee-$kind.tar.gz" "${!url}"
+          done
+
+      - name: Unpack
+        run: |
+          set -euo pipefail
+          for kind in release tester; do
+            file=orwee-ios-sim.tar.gz; [ "$kind" = tester ] && file=orwee-ios-sim-tester.tar.gz
+            mkdir -p "$RUNNER_TEMP/$kind"
+            tar -xzf "$RUNNER_TEMP/builds/$file" -C "$RUNNER_TEMP/$kind"
+            app="$(find "$RUNNER_TEMP/$kind" -maxdepth 3 -name '*.app' -type d | head -1)"
+            test -n "$app"
+            echo "$(echo "$kind" | tr a-z A-Z)_APP=$app" >> "$GITHUB_ENV"
+            /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' -c 'Print CFBundleShortVersionString' -c 'Print CFBundleVersion' "$app/Info.plist"
+          done
+
+      - name: Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run
+        env:
+          RUNS: ${{ inputs.runs }}
+          SUITE: ${{ inputs.suite }}
+          IN_FLOWS: ${{ inputs.flows }}
+          IN_BUDGET: ${{ inputs.budget_min }}
+        run: |
+          case "$RUNS" in *[!a-z0-9,-]*) echo "bad runs input" >&2; exit 1 ;; esac
+          case "$IN_FLOWS" in *[!a-z,]*) echo "bad flows input" >&2; exit 1 ;; esac
+          case "${IN_BUDGET:-0}" in *[!0-9]*) echo "bad budget_min input" >&2; exit 1 ;; esac
+          case "$SUITE" in
+            1162) FLOWS="${IN_FLOWS:-release,bireysel,isletme}" BUDGET_S=$(( ${IN_BUDGET:-0} * 60 )) \
+                    bash apps/mobile/e2e/maestro/1162/run-1162.sh "$RELEASE_APP" "$TESTER_APP" "$RUNNER_TEMP/out" "$RUNS" ;;
+            1176) bash apps/mobile/e2e/1176/ios/run-1176.sh "$RELEASE_APP" "$TESTER_APP" "$RUNNER_TEMP/out" "$RUNS" ;;
+            1176-ek) PAKET=ek bash apps/mobile/e2e/1176/ios/run-1176.sh "$RELEASE_APP" "$TESTER_APP" "$RUNNER_TEMP/out" "$RUNS" ;;
+            classic|'') bash apps/mobile/e2e/maestro/run-ios.sh "$RELEASE_APP" "$TESTER_APP" "$RUNNER_TEMP/out" "$RUNS" ;;
+            *) echo "bad suite input" >&2; exit 1 ;;
+          esac
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ios-sim-e2e
+          path: ${{ runner.temp }}/out
+          retention-days: 1

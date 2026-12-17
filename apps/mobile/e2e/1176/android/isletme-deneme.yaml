@@ -1,0 +1,86 @@
+# QA 1176 — Y-I19 işletme kullanım bazlı deneme (3 tekli tarif, KARARLAR §10 [313]): kalan hak yazıyor mu, 3 tarif
+# hesaplanıyor mu, 4.'de kilit → ödeme ekranı geliyor mu. ÜRÜN KODU VE DENEME KORUMASI DEĞİŞMEZ (lider kararı 1176).
+# Koruma: aynı alan adında 30 günde 3 kişi + cihaz başına bir deneme (apps/business/app/pipeline/trials.py). mail.tm'in
+# tek alan adı (euploading.com) dolu; bu yüzden kutu başka sağlayıcı / alan adından açılır (../geciciposta.py: mail.tm,
+# mail.gw, Guerrilla Mail; kişisel adres asla). Koşucu denenmemiş ilk alan adını seçer (.tmp/deneme-alanlari.json),
+# İLK KAREDE (kayıt biter bitmez) o alan adının hakkı açık mı bakılır: ödeme ekranı geldiyse hak kapalı → kare
+# "X-I19-DENEME-YOK-<alan>" ve akış durur; koşucu alanı "kapalı" diye yazar, sonraki koşu bir sonrakini dener.
+# Not: Expo Go'nun cihaz kimliği pm clear ile yenilenir mi bilinmiyor; cihaz sayacı da hakkı kapatabilir (kare söyler).
+#   python apps/mobile/e2e/1176/android/run_1176_android.py <serial> <metro-port> isletme-deneme.yaml
+#   (isteğe bağlı: QA_MAIL_PROVIDER=guerrilla QA_MAIL_DOMAIN=sharklasers.com)
+# env: METRO, EMAIL, MAILPW, MAIL_PROVIDER, DOMAIN, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: isletme-kayit.yaml
+    env:
+      NAME: "QA Deneme 1176"
+      SHOT: ${SHOT}-I19-kayit
+# ilk kare: bu alan adının deneme hakkı açık mı
+- takeScreenshot: ${SHOT}-I19-ilk-kare-${DOMAIN}
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I19-DENEME-YOK-${DOMAIN}
+      - assertVisible:
+          id: never-there-deneme-yok
+- tapOn:
+    id: biz-tab-add
+- takeScreenshot: ${SHOT}-I19-kalan-hak-${DOMAIN}
+- runFlow:
+    when:
+      visible:
+        id: biz-add-unchecked|biz-add-locked
+    commands:
+      - takeScreenshot: ${SHOT}-X-I19-HAK-OKUNAMADI-${DOMAIN}
+- evalScript: ${output.r = 0}
+- repeat:
+    times: 3
+    commands:
+      - evalScript: ${output.r = output.r + 1}
+      - tapOn:
+          id: biz-tab-add
+      - tapOn:
+          id: biz-add-recipe
+      - tapOn:
+          id: biz-new-name
+      - inputText: "Deneme tarifi ${output.r}"
+      - tapOn:
+          id: biz-new-next
+      - tapOn:
+          id: biz-new-text
+      - inputText: "Sut 1000 g"
+      - pressKey: Enter
+      - inputText: "Toz seker 100 g"
+      - hideKeyboard
+      - tapOn:
+          id: biz-new-next
+      - tapOn:
+          id: biz-new-state-direct
+      - tapOn:
+          id: biz-new-submit
+      - extendedWaitUntil:
+          visible:
+            id: biz-product|biz-new-error|offer-screen
+          timeout: 90000
+      - takeScreenshot: ${SHOT}-I19-tarif-${output.r}
+      - back
+- tapOn:
+    id: biz-tab-add
+- takeScreenshot: ${SHOT}-I19-hak-bitti
+- tapOn:
+    id: biz-add-recipe
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-I19-dorduncu-kilit
+- runFlow:
+    when:
+      notVisible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I19-HAK-BITINCE-KILIT-YOK

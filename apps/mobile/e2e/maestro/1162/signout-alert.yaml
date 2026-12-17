@@ -1,0 +1,36 @@
+# QA 1162 (iOS): answers the "Çıkış yap" confirmation (a native two-button alert: Vazgeç left, Çıkış yap right). The row
+# behind the alert carries the same words, so the button is picked as the one right of Vazgeç; if that does not take
+# the app out, the second "Çıkış yap" on screen (the alert's) is tapped. env: SHOT, DONE (ids of the signed-out screen)
+appId: ai.orwee.app
+---
+- extendedWaitUntil:
+    visible:
+      text: "Vazgeç|İptal|Cancel"
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}
+- tapOn:
+    text: "Çıkış yap|Sign out"
+    rightOf:
+      text: "Vazgeç|İptal|Cancel"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: ${DONE}
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: ${DONE}
+    commands:
+      - takeScreenshot: ${SHOT}-retry
+      - tapOn:
+          text: "Çıkış yap|Sign out"
+          index: 1
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: ${DONE}
+          timeout: 8000
+          optional: true

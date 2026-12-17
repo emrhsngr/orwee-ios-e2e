@@ -1,0 +1,314 @@
+# QA 1176 (iOS simülatör, tester derlemesi) — KRİTİK PAKET 3/3: işletme kaydı ve dosya yüklemenin yan yolları.
+# Tür seçilmeden Devam → 2 harfli ad → geçersiz e-posta → yanlış kod → yeniden gönder pasif → ödeme ekranında öldür-aç
+# → geçiş → Dosyadan yükle: gerçek PDF, bozuk PDF (run-1176.sh "iPhone'umda" klasörüne koyar) → anlamsız tarif →
+# Fotoğraf: rıza + iOS kamera izni "İzin Verme" (biz/scan izin yönetmiyor: çökme/sessizlik adayı) → çıkış.
+# env: EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      camera: unset
+      photos: allow
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 60000
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 30000
+- tapOn:
+    id: who-business
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding-business
+    timeout: 10000
+- takeScreenshot: ${SHOT}-I01-tur-secilmedi
+- runFlow:
+    when:
+      visible:
+        id: business-continue
+        enabled: true
+    commands:
+      - takeScreenshot: ${SHOT}-X-I01-TURSUZ-DEVAM-AKTIF
+- tapOn:
+    id: type-bakery
+- scrollUntilVisible:
+    element:
+      id: business-name
+    direction: DOWN
+- tapOn:
+    id: business-name
+- inputText: "QA"
+- tapOn:
+    id: business-hero
+    optional: true
+- tapOn:
+    id: business-continue
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 15000
+- runFlow:
+    file: ../../maestro/sub/accept-agreement.yaml
+    env:
+      ROW: legal-accept
+      APPROVE: legal-accept-approve
+      SHOT: ${SHOT}-I04
+- scrollUntilVisible:
+    element:
+      id: biz-email
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: biz-email
+- extendedWaitUntil:
+    visible:
+      id: biz-email-screen
+    timeout: 10000
+- tapOn:
+    id: biz-email-input
+- inputText: "qa1176@ornek"
+- tapOn:
+    id: biz-signup
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-I06-gecersiz-eposta
+- tapOn:
+    id: biz-email-input
+- eraseText: 40
+- inputText: ${EMAIL}
+- hideKeyboard:
+    optional: true
+- takeScreenshot: ${SHOT}-I07-iki-harf-ad
+- runFlow:
+    when:
+      visible:
+        id: biz-signup
+        enabled: true
+    commands:
+      - takeScreenshot: ${SHOT}-X-I07-KISA-ADLA-KAYIT-AKTIF
+- tapOn:
+    id: biz-name
+- eraseText: 10
+- inputText: "QA iOS 1176"
+- hideKeyboard:
+    optional: true
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: biz-signup
+- extendedWaitUntil:
+    visible:
+      id: biz-code
+    timeout: 25000
+- tapOn:
+    id: biz-code-input
+- inputText: "000000"
+- tapOn:
+    id: biz-code-verify
+- extendedWaitUntil:
+    visible:
+      id: biz-code-error
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-I09-yanlis-kod
+# Y-I10 yeniden gönder pasif
+- assertVisible:
+    id: biz-code-resend
+    enabled: false
+- tapOn:
+    id: biz-code-input
+- eraseText: 10
+- runFlow:
+    file: ../../maestro/1162/code.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: I08
+      INPUT: biz-code-input
+      VERIFY: biz-code-verify
+# Y-I18 ödeme ekranında öldür-aç
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|biz-products
+    timeout: 30000
+- takeScreenshot: ${SHOT}-I12-odeme
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|biz-login|biz-products|onboarding-who
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-I18-oldur-ac
+- runFlow:
+    when:
+      notVisible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I18-ODEMEYE-DONMEDI
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - runFlow:
+          file: odeme-gec.yaml
+- extendedWaitUntil:
+    visible:
+      id: biz-products|biz-add|biz-account
+    timeout: 30000
+# Y-I40 gerçek PDF, Y-I42 bozuk PDF
+- tapOn:
+    id: biz-tab-add
+- extendedWaitUntil:
+    visible:
+      id: biz-add
+    timeout: 10000
+- runFlow:
+    file: ../../maestro/1162/upload.yaml
+    env:
+      FILE: "recete.*"
+      TAG: I40
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-upload
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: biz-bulk-upload
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-results|biz-bulk-error
+    timeout: 150000
+    optional: true
+- takeScreenshot: ${SHOT}-I40-pdf-sonuc
+- tapOn:
+    id: header-back
+    optional: true
+- tapOn:
+    id: biz-tab-add
+    optional: true
+- runFlow:
+    file: ../../maestro/1162/upload.yaml
+    env:
+      FILE: "bozuk.*"
+      TAG: I42
+- tapOn:
+    id: biz-bulk-upload
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-results|biz-bulk-error
+    timeout: 150000
+    optional: true
+- takeScreenshot: ${SHOT}-I42-bozuk-pdf
+- tapOn:
+    id: header-back
+    optional: true
+# Y-I21 anlamsız tarif
+- tapOn:
+    id: biz-tab-add
+    optional: true
+- tapOn:
+    id: biz-add-recipe
+- tapOn:
+    id: biz-new-name
+- inputText: "Anlamsiz 1176"
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-text
+- inputText: "asdf qwer zxcv"
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-state-direct
+    optional: true
+- tapOn:
+    id: biz-new-submit
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-new-error|biz-product
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-I21-anlamsiz-tarif
+- runFlow:
+    when:
+      visible:
+        id: biz-product
+    commands:
+      - takeScreenshot: ${SHOT}-X-I21-ANLAMSIZ-TARIF-URUN-OLDU
+- tapOn:
+    id: biz-new-back|header-back
+    optional: true
+- tapOn:
+    id: biz-new-back|header-back
+    optional: true
+- tapOn:
+    id: biz-new-back|header-back
+    optional: true
+# Y-I49 ürün fotoğrafı: rıza, kamera izni reddi
+- tapOn:
+    id: biz-tab-add
+    optional: true
+- tapOn:
+    id: biz-add-scan
+- extendedWaitUntil:
+    visible:
+      id: biz-scan
+    timeout: 10000
+- tapOn:
+    id: biz-scan-mode-plate
+- tapOn:
+    id: biz-scan-camera
+- tapOn:
+    id: ai-accept
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Don[’']t Allow|İzin Verme"
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-I49-kamera-penceresi
+- tapOn:
+    text: "Don[’']t Allow|İzin Verme"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-I49-kamera-red-sonrasi
+- runFlow:
+    when:
+      notVisible:
+        id: biz-scan
+    commands:
+      - takeScreenshot: ${SHOT}-X-I49-TARAMA-EKRANI-KAYBOLDU
+# çıkış
+- tapOn:
+    id: header-back
+    optional: true
+- tapOn:
+    id: biz-tab-account
+- scrollUntilVisible:
+    element:
+      id: biz-signout
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: biz-signout
+- runFlow:
+    file: ../../maestro/1162/signout-alert.yaml
+    env:
+      SHOT: ${SHOT}-I59-cikis-onay
+      DONE: biz-login
+- takeScreenshot: ${SHOT}-I59-cikis

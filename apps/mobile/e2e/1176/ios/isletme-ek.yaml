@@ -1,0 +1,636 @@
+# QA 1176 ikinci dalga — iOS simülatör (tester derlemesi), İŞLETME: kritik pakette olmayan satırlar (ek paket).
+# Sıra: tür ekranında Giriş yap (I64) + kayıt ↔ giriş (I11) + Google notu (I05) → kayıt → ödeme ekranı: fiyat metni
+# (I12), Geri yükle (I15), Ayarlar → Hesap (I14), tek kutuyla Abone ol pasif (I16) → geçiş → gramlı tarif: porsiyon 0
+# (I24), elle değer (I25), kopyala (I32), PDF paylaş (I31), düzenle (I28 I27) → aynı ad (I22) → gramsız liste (I23)
+# → ürün sil (I30) → dosya: xlsx (I39), okunamayan satır (I41), 15 MB (I43), .doc (I44) → foto rızası (I48) → metin
+# modu + rapor (I50 I51) → arama (I55) → çıktı sil / zip (I34 I35) → ad / ülke (I56 I57) → dil EN (I58) → hesap sil (I60).
+# env: EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      photos: allow
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 60000
+- tapOn:
+    id: intro-video-skip
+    optional: true
+# Y-I64 / Y-I11 / Y-I05
+- tapOn:
+    id: who-business
+- tapOn:
+    id: who-signin
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-I64-isletme-giris
+- tapOn:
+    id: biz-login-switch
+    optional: true
+- takeScreenshot: ${SHOT}-I11-gecis
+- tapOn:
+    id: biz-login-back
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: who-business
+    optional: true
+- tapOn:
+    id: who-continue
+- tapOn:
+    id: type-bakery
+- scrollUntilVisible:
+    element:
+      id: business-name
+    direction: DOWN
+- tapOn:
+    id: business-name
+- inputText: "QA iOS Ek 1176"
+- tapOn:
+    id: business-continue
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 15000
+- runFlow:
+    file: ../../maestro/sub/accept-agreement.yaml
+    env:
+      ROW: legal-accept
+      APPROVE: legal-accept-approve
+      SHOT: ${SHOT}-I04
+- tapOn:
+    id: biz-google
+    optional: true
+- takeScreenshot: ${SHOT}-I05-google
+- scrollUntilVisible:
+    element:
+      id: biz-email
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: biz-email
+- tapOn:
+    id: biz-email-input
+- inputText: ${EMAIL}
+- hideKeyboard:
+    optional: true
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: biz-signup
+- extendedWaitUntil:
+    visible:
+      id: biz-code
+    timeout: 25000
+- runFlow:
+    file: ../../maestro/1162/code.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: I08
+      INPUT: biz-code-input
+      VERIFY: biz-code-verify
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|biz-products
+    timeout: 30000
+# Y-I12 fiyat, Y-I15 geri yükle, Y-I16 tek kutu, Y-I14 Ayarlar
+- takeScreenshot: ${SHOT}-I12-fiyatlar
+- runFlow:
+    when:
+      notVisible: ".*6\\.999.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-I12-YILLIK-6999-YOK
+- scrollUntilVisible:
+    element:
+      id: offer-restore
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: offer-restore
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-I15-geri-yukle
+- tapOn:
+    id: offer-consents-waiver
+    optional: true
+- takeScreenshot: ${SHOT}-I16-tek-kutu
+- runFlow:
+    when:
+      visible:
+        id: offer-start
+        enabled: true
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: offer-terms-check
+          commands:
+            - takeScreenshot: ${SHOT}-X-I16-TEK-KUTUYLA-ABONE-AKTIF
+- tapOn:
+    id: offer-consents-waiver
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: offer-settings
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: offer-settings
+- extendedWaitUntil:
+    visible:
+      id: biz-account
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-I14-ayarlar-hesap
+- tapOn:
+    id: biz-tab-products
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: odeme-gec.yaml
+- extendedWaitUntil:
+    visible:
+      id: biz-products|biz-add|biz-account
+    timeout: 30000
+# gramlı tarif
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-recipe
+- tapOn:
+    id: biz-new-name
+- inputText: "Sutlac Ek iOS"
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-text
+- inputText: "Sut 1000 g"
+- pressKey: Enter
+- inputText: "Toz seker 150 g"
+- pressKey: Enter
+- inputText: "Pirinc 80 g"
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-state-direct
+    optional: true
+- tapOn:
+    id: biz-new-submit
+- extendedWaitUntil:
+    visible:
+      id: biz-product|biz-new-error
+    timeout: 90000
+# Y-I24 porsiyon 0
+- tapOn:
+    id: biz-portion
+    optional: true
+- tapOn:
+    id: biz-portion-input
+    optional: true
+- inputText: "0"
+- takeScreenshot: ${SHOT}-I24-porsiyon-0
+- swipe:
+    start: 50%, 40%
+    end: 50%, 95%
+    duration: 400
+# Y-I25 elle değer
+- scrollUntilVisible:
+    element:
+      id: "biz-missing-.*"
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: "biz-missing-.*"
+    index: 0
+    optional: true
+- tapOn:
+    id: biz-manual-fat_g
+    optional: true
+- inputText: "2"
+- tapOn:
+    id: biz-manual-saturated_fat_g
+    optional: true
+- inputText: "5"
+- takeScreenshot: ${SHOT}-I25-doymus-yag
+- swipe:
+    start: 50%, 40%
+    end: 50%, 95%
+    duration: 400
+# Y-I32 kopyala, Y-I31 PDF paylaş
+- scrollUntilVisible:
+    element:
+      id: biz-copy-table
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: biz-copy-table
+    optional: true
+- takeScreenshot: ${SHOT}-I32-kopyala
+- tapOn:
+    id: biz-save
+    optional: true
+- tapOn:
+    id: biz-share-top|biz-share
+    optional: true
+- tapOn:
+    id: biz-share-pdf
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: ".*\\.pdf|Save to Files|Dosyalar.a Kaydet|Copy|Kopyala"
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-I31-pdf-paylas
+- swipe:
+    start: 50%, 40%
+    end: 50%, 95%
+    duration: 400
+- tapOn:
+    text: "Close|Kapat"
+    optional: true
+# Y-I28 / I27 düzenle
+- scrollUntilVisible:
+    element:
+      id: biz-edit
+    direction: UP
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: biz-edit
+    optional: true
+- takeScreenshot: ${SHOT}-I28-duzenle
+- tapOn:
+    id: biz-edit-state
+    optional: true
+- tapOn:
+    id: biz-edit-loss
+    optional: true
+- inputText: "150"
+- takeScreenshot: ${SHOT}-I27-kayip-150
+- tapOn:
+    id: header-back
+    optional: true
+# Y-I30 ürün sil: Vazgeç, sonra sil
+- scrollUntilVisible:
+    element:
+      id: biz-delete-product
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: biz-delete-product
+    optional: true
+- takeScreenshot: ${SHOT}-I30-sil-onay
+- tapOn:
+    text: "Vazgeç"
+    optional: true
+- tapOn:
+    id: biz-delete-product
+    optional: true
+- tapOn:
+    text: "Sil"
+    optional: true
+- takeScreenshot: ${SHOT}-I30b-silindi
+# Y-I22 aynı ad (iki kez aynı ad), Y-I23 gramsız liste
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-recipe
+- tapOn:
+    id: biz-new-name
+- inputText: "Ayni Ad iOS"
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-text
+- inputText: "Sut 900 g"
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-state-direct
+    optional: true
+- tapOn:
+    id: biz-new-submit
+- extendedWaitUntil:
+    visible:
+      id: biz-product|biz-new-error
+    timeout: 90000
+- tapOn:
+    id: biz-tab-add
+    optional: true
+- tapOn:
+    id: header-back
+    optional: true
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-recipe
+- tapOn:
+    id: biz-new-name
+- inputText: "Ayni Ad iOS"
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-text
+- inputText: "Sut 800 g"
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-state-direct
+    optional: true
+- tapOn:
+    id: biz-new-submit
+- extendedWaitUntil:
+    visible:
+      id: biz-new-exists|biz-product|biz-new-error
+    timeout: 90000
+- takeScreenshot: ${SHOT}-I22-ayni-ad
+- tapOn:
+    id: biz-new-exists-copy
+    optional: true
+- tapOn:
+    id: header-back
+    optional: true
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-list
+    optional: true
+- tapOn:
+    id: biz-new-name
+    optional: true
+- inputText: "Simit"
+- tapOn:
+    id: biz-new-next
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-I23-gramsiz-liste
+- tapOn:
+    id: biz-new-back
+    optional: true
+- tapOn:
+    id: biz-new-back
+    optional: true
+# dosyalar: Y-I39 xlsx, Y-I41 okunamayan satır, Y-I43 15 MB, Y-I44 .doc
+- tapOn:
+    id: biz-tab-add
+- runFlow:
+    file: ../../maestro/1162/upload.yaml
+    env:
+      FILE: "uc-recete.*"
+      TAG: I39
+- tapOn:
+    id: biz-bulk-upload
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-results|biz-bulk-error
+    timeout: 150000
+    optional: true
+- takeScreenshot: ${SHOT}-I39-xlsx
+- tapOn:
+    id: header-back
+    optional: true
+- tapOn:
+    id: biz-tab-add
+- runFlow:
+    file: ../../maestro/1162/upload.yaml
+    env:
+      FILE: "okunamayan.*"
+      TAG: I41
+- tapOn:
+    id: biz-bulk-upload
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-results|biz-bulk-error
+    timeout: 150000
+    optional: true
+- takeScreenshot: ${SHOT}-I41-okunamayan
+- tapOn:
+    id: header-back
+    optional: true
+- tapOn:
+    id: biz-tab-add
+- runFlow:
+    file: ../../maestro/1162/upload.yaml
+    env:
+      FILE: "buyuk.*"
+      TAG: I43
+- tapOn:
+    id: biz-bulk-upload
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-results|biz-bulk-error
+    timeout: 180000
+    optional: true
+- takeScreenshot: ${SHOT}-I43-buyuk
+- tapOn:
+    id: header-back
+    optional: true
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-bulk
+- tapOn:
+    id: biz-bulk-pick
+- tapOn:
+    text: "Browse|Göz At|Gözat"
+    optional: true
+- tapOn:
+    text: "On My iPhone|iPhone[’']umda|iPhone[’']da|Bu iPhone[’']da"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-I44-doc-secici
+- tapOn:
+    text: "eski.*"
+    optional: true
+- takeScreenshot: ${SHOT}-I44b-doc-dokunuldu
+- runFlow:
+    when:
+      visible:
+        id: biz-bulk-file-0
+    commands:
+      - takeScreenshot: ${SHOT}-X-I44-DOC-SECILEBILDI
+- tapOn:
+    text: "Cancel|Vazgeç|İptal"
+    optional: true
+- tapOn:
+    id: header-back
+    optional: true
+# Y-I48 foto rızası, Y-I50 / I51 metin modu + rapor
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-scan
+- tapOn:
+    id: biz-scan-mode-plate
+- tapOn:
+    id: biz-scan-gallery
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-scan-consent-sheet
+    timeout: 5000
+    optional: true
+- takeScreenshot: ${SHOT}-I48-riza
+- tapOn:
+    id: ai-accept
+    optional: true
+- tapOn:
+    text: "Cancel|Vazgeç|İptal"
+    optional: true
+- tapOn:
+    id: biz-scan-mode-text
+- tapOn:
+    id: biz-scan-names
+- inputText: "Karniyarik"
+- pressKey: Enter
+- inputText: "Mercimek corbasi"
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: biz-scan-start
+- extendedWaitUntil:
+    visible:
+      id: "biz-scan-row-0|biz-scan-error"
+    timeout: 120000
+    optional: true
+- takeScreenshot: ${SHOT}-I50-adlar
+- tapOn:
+    id: biz-scan-confirm
+    enabled: true
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-scan-csv|biz-scan-doc-pdf
+    timeout: 120000
+    optional: true
+- tapOn:
+    id: biz-scan-doc-pdf
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${SHOT}-I51-rapor
+- swipe:
+    start: 50%, 40%
+    end: 50%, 95%
+    duration: 400
+- tapOn:
+    id: header-back
+    optional: true
+# Y-I55 arama, Y-I34 / I35 çıktılar
+- tapOn:
+    id: biz-tab-products
+- tapOn:
+    id: biz-products-search
+    optional: true
+- inputText: "qzx yok 1176"
+- takeScreenshot: ${SHOT}-I55-sonucsuz
+- tapOn:
+    id: biz-tab-outputs
+- tapOn:
+    id: "biz-output-[0-9]+"
+    index: 0
+    optional: true
+- tapOn:
+    id: "biz-output-delete-.*"
+    optional: true
+- takeScreenshot: ${SHOT}-I34-cikti-sil
+- tapOn:
+    text: "Sil"
+    optional: true
+- tapOn:
+    id: biz-outputs-all
+    optional: true
+- takeScreenshot: ${SHOT}-I35-tumunu-indir
+- swipe:
+    start: 50%, 40%
+    end: 50%, 95%
+    duration: 400
+# Y-I56 / I57 / I58, Y-I60
+- tapOn:
+    id: biz-tab-account
+- tapOn:
+    id: biz-account-name
+    optional: true
+- tapOn:
+    id: biz-name-input
+    optional: true
+- eraseText: 40
+- inputText: "QA"
+- takeScreenshot: ${SHOT}-I56-iki-harf
+- inputText: " Yeni"
+- tapOn:
+    id: biz-name-save
+    optional: true
+- tapOn:
+    id: biz-account-country
+    optional: true
+- takeScreenshot: ${SHOT}-I57-ulke
+- swipe:
+    start: 50%, 40%
+    end: 50%, 95%
+    duration: 400
+- tapOn:
+    id: biz-account-language
+    optional: true
+- tapOn:
+    id: lang-en
+    optional: true
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 400
+- tapOn:
+    id: biz-tab-products
+    optional: true
+- tapOn:
+    id: "biz-product-.*"
+    index: 0
+    optional: true
+- takeScreenshot: ${SHOT}-I58-en-urun
+- tapOn:
+    id: header-back
+    optional: true
+- tapOn:
+    id: biz-tab-account
+- scrollUntilVisible:
+    element:
+      id: biz-delete-account
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: biz-delete-account
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: biz-delete-approve
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 30000
+- takeScreenshot: ${SHOT}-I60-silindi

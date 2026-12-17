@@ -1,0 +1,191 @@
+# iOS kopyası: android/ akışından üretildi (Expo Go açılışı → launchApp; sorular / kod adımları ortak).
+# QA 1176 (sahip 1181: web kanıt değil) — Android Expo Go, İŞLETME tek cihaz oturumu telefonda (KARARLAR §11 764).
+# "İkinci telefon" = ../ikinci-cihaz.js (business.orwee.ai, kendi cihaz kimliği). Telefon kayıt + abone → ikinci cihaz
+# girer (yeni cihaz kodu e-postadan) → telefon yeniden açılınca giriş ekranı + "başka cihazda açıldı" (Y-I61) → telefon
+# yeniden girer: yeni cihaz kodu ekranı, önce yanlış kod (Y-I62), sonra doğru → ikinci cihazın oturumu kapanmış → sil.
+#   run-1176.sh (PAKET=iki-cihaz) isletme-iki-cihaz.yaml
+# env: METRO, EMAIL, MAILPW, MAIL_PROVIDER, SHOT
+appId: ai.orwee.app
+---
+- runFlow:
+    file: ../ios/isletme-kayit.yaml
+    env:
+      NAME: "QA Iki Cihaz 1176"
+      SHOT: ${SHOT}-kayit
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: offer-restore
+          direction: DOWN
+          centerElement: true
+      - runFlow:
+          when:
+            visible:
+              id: offer-terms-check
+          commands:
+            - runFlow:
+                file: ../../maestro/sub/accept-agreement.yaml
+                env:
+                  ROW: offer-terms-check
+                  APPROVE: offer-terms-approve
+                  SHOT: ${SHOT}-abone
+      - tapOn:
+          id: offer-consents-waiver
+      - tapOn:
+          id: offer-start
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 30000
+# --- Y-I61 ikinci cihaz girer → telefon çıkarılır ---
+- runFlow:
+    file: ../ikinci-cihaz.yaml
+    env:
+      MODE: isletme
+      SHOT: ${SHOT}-I61
+- runFlow:
+    when:
+      true: ${output.ik_ok == 'dogrudan'}
+    commands:
+      - takeScreenshot: ${SHOT}-X-I61-YENI-CIHAZ-KODU-ISTENMEDI
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: biz-login|biz-products|offer-screen
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-I61-yeniden-acilis
+- runFlow:
+    when:
+      notVisible:
+        id: biz-login-error
+    commands:
+      - takeScreenshot: ${SHOT}-X-I61-BASKA-CIHAZ-UYARISI-YOK
+# --- Y-I62 telefon yeni cihaz olarak girer: yanlış kod, sonra doğru ---
+- tapOn:
+    id: biz-email
+- runFlow:
+    when:
+      visible:
+        id: biz-signup
+    commands:
+      - tapOn:
+          id: biz-email-switch
+- tapOn:
+    id: biz-email-input
+- eraseText: 60
+- inputText: ${EMAIL}
+- hideKeyboard:
+    optional: true
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: biz-send-code
+- extendedWaitUntil:
+    visible:
+      id: biz-code
+    timeout: 25000
+- runFlow:
+    file: ../../maestro/1162/code.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: I62a
+      INPUT: biz-code-input
+      VERIFY: biz-code-verify
+- evalScript: ${output.after = String(Date.now() - 5000)}
+- extendedWaitUntil:
+    visible:
+      id: biz-device
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${SHOT}-I62-cihaz-kodu-ekrani
+- runFlow:
+    when:
+      notVisible:
+        id: biz-device
+    commands:
+      - takeScreenshot: ${SHOT}-X-I62-CIHAZ-KODU-ISTENMEDI
+- tapOn:
+    id: biz-device-input
+    optional: true
+- inputText: "000000"
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: biz-device-verify
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-device-error
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-I62-yanlis-cihaz-kodu
+- evalScript: ${output.code = ''}
+- repeat:
+    while:
+      true: ${output.code == ''}
+    times: 40
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: never-there-1176
+          timeout: 4000
+          optional: true
+      - runScript:
+          file: ../getcode.js
+          env:
+            EMAIL: ${EMAIL}
+            MAILPW: ${MAILPW}
+            AFTER: ${output.after}
+            MAIL_PROVIDER: ${MAIL_PROVIDER}
+- tapOn:
+    id: biz-device-input
+- eraseText: 10
+- inputText: ${output.code}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: biz-device-verify
+- extendedWaitUntil:
+    visible:
+      id: biz-products|offer-screen
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-I61c-telefon-girdi
+- runFlow:
+    file: ../ikinci-cihaz.yaml
+    env:
+      MODE: isletme-yokla
+      SHOT: ${SHOT}-I61d
+- runFlow:
+    when:
+      true: ${output.ik_ok != 'kapandi'}
+    commands:
+      - takeScreenshot: ${SHOT}-X-I61-IKINCI-CIHAZ-HALA-ACIK
+# --- sil ---
+- tapOn:
+    id: biz-tab-account
+- scrollUntilVisible:
+    element:
+      id: biz-delete-account
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: biz-delete-account
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: biz-delete-approve
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 30000
+- takeScreenshot: ${SHOT}-I60-silindi

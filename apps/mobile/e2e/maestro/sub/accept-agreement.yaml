@@ -1,0 +1,30 @@
+# Opens an agreement row (components/Agreement.tsx AgreeRow), scrolls the text to its end the way a user does and
+# approves it. The approve button stays disabled until the end is reached, so the loop also proves that gate.
+# env: ROW (the row's testID), APPROVE (the approve button's testID), SHOT (screenshot name prefix)
+appId: ai.orwee.app
+---
+- tapOn:
+    id: ${ROW}
+- extendedWaitUntil:
+    visible:
+      id: agreement-text
+    timeout: 10000
+- takeScreenshot: ${SHOT}-reader-top
+- repeat:
+    while:
+      notVisible:
+        id: ${APPROVE}
+        enabled: true
+    times: 45
+    commands:
+      - swipe:
+          from:
+            id: agreement-text
+          direction: UP
+          duration: 150
+- takeScreenshot: ${SHOT}-reader-end
+- tapOn:
+    id: ${APPROVE}
+    enabled: true
+- waitForAnimationToEnd:
+    timeout: 3000

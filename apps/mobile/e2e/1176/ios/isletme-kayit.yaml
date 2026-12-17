@@ -1,0 +1,72 @@
+# QA 1176 (iOS, android/isletme-kayit.yaml kopyası): işletme kaydı, yan yol denemeden — Kimin için? → İşletme → tür + ad → koşullar → e-posta
+# kodu (mail.tm). Ödeme ekranında ya da Ürünler'de biter (deneme hakkı olan hesap ödeme ekranını görmez).
+# env: METRO, EMAIL, MAILPW, MAIL_PROVIDER (mailtm default; geciciposta.py), SHOT, NAME
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 60000
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 30000
+- tapOn:
+    id: who-business
+- tapOn:
+    id: who-continue
+- tapOn:
+    id: type-bakery
+- scrollUntilVisible:
+    element:
+      id: business-name
+    direction: DOWN
+- tapOn:
+    id: business-name
+- inputText: ${NAME}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: business-continue
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 15000
+- runFlow:
+    file: ../../maestro/sub/accept-agreement.yaml
+    env:
+      ROW: legal-accept
+      APPROVE: legal-accept-approve
+      SHOT: ${SHOT}-04
+- tapOn:
+    id: biz-email
+- tapOn:
+    id: biz-email-input
+- inputText: ${EMAIL}
+- hideKeyboard:
+    optional: true
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: biz-signup
+- extendedWaitUntil:
+    visible:
+      id: biz-code
+    timeout: 25000
+- runFlow:
+    file: ../../maestro/1162/code.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: "08"
+      INPUT: biz-code-input
+      VERIFY: biz-code-verify
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|biz-products
+    timeout: 30000
+- takeScreenshot: ${SHOT}-10-kayit-sonu

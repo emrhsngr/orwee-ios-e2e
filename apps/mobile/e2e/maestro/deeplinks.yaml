@@ -1,0 +1,101 @@
+# Cold starts of an install that is already signed up: three from the launcher, then one each through the deep links
+# the home-screen widget and the voice shortcut use (orwee://food-search, orwee://voice). Every start must
+# end on a real screen; a crash fails the run (run-ios.sh collects the crash reports).
+# A store build without a subscription lands on the paywall (the gate sends every route there): that counts as a
+# screen. The tester build then passes the paywall and opens the same link again, so the target screen is checked too.
+# env (passed by run-ios.sh): SHOT, BUILD (release | tester)
+appId: ai.orwee.app
+---
+# three launcher cold starts
+- repeat:
+    times: 3
+    commands:
+      - stopApp
+      - launchApp:
+          stopApp: false
+      - extendedWaitUntil:
+          visible:
+            id: offer-screen|today-screen|nudge-sheet
+          timeout: 30000
+      - evalScript: ${output.cold = (output.cold || 0) + 1}
+      - takeScreenshot: ${SHOT}-cold-${output.cold}
+
+# widget deep link, cold
+- stopApp
+- openLink: orwee://food-search
+- runFlow:
+    file: sub/open-link-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: food-search|offer-screen
+    timeout: 30000
+- takeScreenshot: ${SHOT}-link-food-search-cold
+- runFlow:
+    when:
+      true: ${BUILD == 'tester'}
+    commands:
+      - runFlow:
+          file: sub/tester-enter.yaml
+      - openLink: orwee://food-search
+      - runFlow:
+          file: sub/open-link-confirm.yaml
+      - extendedWaitUntil:
+          visible:
+            id: food-search
+          timeout: 15000
+      - takeScreenshot: ${SHOT}-link-food-search
+
+# voice deep link, cold: a link only opens the screen (security round: another app must not turn the mic on),
+# the tap on the mic brings the microphone / speech prompts up
+- stopApp
+- openLink: orwee://voice
+- runFlow:
+    file: sub/open-link-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: voice-screen|offer-screen
+    timeout: 30000
+- tapOn:
+    id: voice-mic
+    optional: true
+- runFlow:
+    file: sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-link-voice-permission
+- runFlow:
+    file: sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-link-voice-permission-2
+- takeScreenshot: ${SHOT}-link-voice-cold
+- runFlow:
+    when:
+      true: ${BUILD == 'tester'}
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: offer-screen
+          commands:
+            - runFlow:
+                file: sub/tester-enter.yaml
+            - openLink: orwee://voice
+            - runFlow:
+                file: sub/open-link-confirm.yaml
+      - tapOn:
+          id: voice-mic
+          optional: true
+      - runFlow:
+          file: sub/system-alert.yaml
+          env:
+            SHOT: ${SHOT}-link-voice-permission-3
+      - runFlow:
+          file: sub/system-alert.yaml
+          env:
+            SHOT: ${SHOT}-link-voice-permission-4
+      - extendedWaitUntil:
+          visible:
+            id: voice-screen
+          timeout: 15000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-link-voice

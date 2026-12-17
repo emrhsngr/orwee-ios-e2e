@@ -1,0 +1,35 @@
+# QA 1162 (iOS): waits for this run's e-mail code (getcode.js reads the mail.tm inbox), types it, verifies.
+# env: EMAIL, MAILPW, AFTER, SHOT, TAG, INPUT (code field id), VERIFY (verify button id)
+appId: ai.orwee.app
+---
+- evalScript: ${output.code = ''}
+- repeat:
+    while:
+      true: ${output.code == ''}
+    times: 40
+    commands:
+      # a 4-second pause between mailbox reads (nothing on screen has this id)
+      - extendedWaitUntil:
+          visible:
+            id: never-there-1162
+          timeout: 4000
+          optional: true
+      - runScript:
+          file: getcode.js
+          env:
+            EMAIL: ${EMAIL}
+            MAILPW: ${MAILPW}
+            AFTER: ${AFTER}
+- assertTrue: ${output.code != ''}
+- tapOn:
+    id: ${INPUT}
+- inputText: ${output.code}
+# iOS-I3 (a59c764f1): the sixth digit puts the number pad away by itself; this frame is taken before any hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-${TAG}-code-typed
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: ${VERIFY}
+    optional: true

@@ -1,0 +1,450 @@
+# QA 1176 ikinci dalga — Android Expo Go, İŞLETME: isletme-kenar.yaml'ın kapsamadığı satırlar (kod = matris satırı).
+#   python apps/mobile/e2e/1176/android/run_1176_android.py <serial> <metro-port> isletme-ek.yaml
+# Sıra: kayıt + abone → ağsız açılış (I66) → gramlı tarif
+# → porsiyon 0 (I24) → elle değer doymuş yağ > yağ (I25) → kopyala (I32) → düzenle: gramlar (I28), pişme kaybı 150
+# (I27) → aynı adla ikinci ürün (I22) → gramsız liste (I23) → ürün sil Vazgeç / onay (I30) → okunamayan satır (I41) →
+# ağsız yükleme (I46) → metin modu + rapor (I50 I51) → arama sonuçsuz (I55) → çıktı sil / zip (I34 I35) → ad / ülke
+# (I56 I57) → hesap sil → kayıt ↔ giriş geçişi (I11) → Kimin için? > İşletme > Giriş yap (I64).
+# env: METRO, EMAIL, MAILPW, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: isletme-kayit.yaml
+    env:
+      NAME: "QA Android Ek 1176"
+      SHOT: ${SHOT}-kayit
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: offer-restore
+          direction: DOWN
+          centerElement: true
+      - runFlow:
+          when:
+            visible:
+              id: offer-terms-check
+          commands:
+            - runFlow:
+                file: ../../maestro/sub/accept-agreement.yaml
+                env:
+                  ROW: offer-terms-check
+                  APPROVE: offer-terms-approve
+                  SHOT: ${SHOT}-abone
+      - tapOn:
+          id: offer-consents-waiver
+      - tapOn:
+          id: offer-start
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 30000
+
+# --- Y-I66 ağsız açılış: ürünlere sızmaz ---
+- setAirplaneMode: enabled
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: offer-screen|biz-products|biz-login|onboarding-who
+      SHOT: ${SHOT}-I66-agsiz-acilis
+- setAirplaneMode: disabled
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: offer-screen|biz-products
+      SHOT: ${SHOT}-I66b-ag-geldi
+
+# --- gramlı tarif, Y-I24 porsiyon 0, Y-I25 elle değer, Y-I32 kopyala ---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-recipe
+- tapOn:
+    id: biz-new-name
+- inputText: "Sutlac Ek 1176"
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-text
+- inputText: "Sut 1000 g"
+- pressKey: Enter
+- inputText: "Toz seker 150 g"
+- pressKey: Enter
+- inputText: "Pirinc 80 g"
+- hideKeyboard
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-state-direct
+- tapOn:
+    id: biz-new-submit
+- extendedWaitUntil:
+    visible:
+      id: biz-product
+    timeout: 90000
+- tapOn:
+    id: biz-portion
+    optional: true
+- tapOn:
+    id: biz-portion-input
+    optional: true
+- inputText: "0"
+- hideKeyboard
+- takeScreenshot: ${SHOT}-I24-porsiyon-0
+- runFlow:
+    when:
+      visible:
+        id: biz-portion-save
+        enabled: true
+    commands:
+      - takeScreenshot: ${SHOT}-X-I24-PORSIYON-0-KAYDET-AKTIF
+- back
+- scrollUntilVisible:
+    element:
+      id: "biz-missing-.*"
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: "biz-missing-.*"
+    index: 0
+    optional: true
+- tapOn:
+    id: biz-manual-fat_g
+    optional: true
+- inputText: "2"
+- tapOn:
+    id: biz-manual-saturated_fat_g
+    optional: true
+- inputText: "5"
+- hideKeyboard
+- takeScreenshot: ${SHOT}-I25-doymus-yag-fazla
+- back
+- scrollUntilVisible:
+    element:
+      id: biz-copy-table
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: biz-copy-table
+    optional: true
+- takeScreenshot: ${SHOT}-I32-kopyalandi
+# --- Y-I28 düzenle: gramlar korunur, Y-I27 pişme kaybı 150 ---
+- scrollUntilVisible:
+    element:
+      id: biz-edit
+    direction: UP
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: biz-edit
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-edit-screen
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-I28-duzenle-gramlar
+- tapOn:
+    id: biz-edit-state
+    optional: true
+- tapOn:
+    id: biz-edit-loss
+    optional: true
+- inputText: "150"
+- hideKeyboard
+- takeScreenshot: ${SHOT}-I27-kayip-150
+- runFlow:
+    when:
+      visible:
+        id: biz-edit-save
+        enabled: true
+    commands:
+      - takeScreenshot: ${SHOT}-X-I27-KAYIP-150-KAYDET-AKTIF
+- back
+- back
+
+# --- Y-I22 aynı adla ikinci ürün ---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-recipe
+- tapOn:
+    id: biz-new-name
+- inputText: "Sutlac Ek 1176"
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-text
+- inputText: "Sut 900 g"
+- hideKeyboard
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-state-direct
+- tapOn:
+    id: biz-new-submit
+- extendedWaitUntil:
+    visible:
+      id: biz-new-exists|biz-product|biz-new-error
+    timeout: 90000
+- takeScreenshot: ${SHOT}-I22-ayni-ad
+- runFlow:
+    when:
+      notVisible:
+        id: biz-new-exists
+    commands:
+      - takeScreenshot: ${SHOT}-X-I22-AYNI-AD-SORULMADI
+- tapOn:
+    id: biz-new-exists-copy
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-product
+    timeout: 90000
+    optional: true
+
+# --- Y-I30 ürün sil: Vazgeç, sonra sil ---
+- scrollUntilVisible:
+    element:
+      id: biz-delete-product
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: biz-delete-product
+    optional: true
+- takeScreenshot: ${SHOT}-I30-sil-onay
+- tapOn: "Vazgeç|VAZGEÇ"
+- assertVisible:
+    id: biz-product
+- tapOn:
+    id: biz-delete-product
+- tapOn: "Sil|SİL"
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-I30b-silindi
+
+# --- Y-I23 gramsız malzeme listesi ---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-list
+    optional: true
+- tapOn:
+    id: biz-new-name
+    optional: true
+- inputText: "Simit"
+- tapOn:
+    id: biz-new-next
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-I23-gramsiz-liste
+- back
+- back
+
+# --- Y-I41 okunamayan satır, Y-I46 ağsız yükleme ---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-bulk
+- tapOn:
+    id: biz-bulk-pick
+- runFlow:
+    file: ../../1155-isletme/pick-file.yaml
+    env:
+      FILE: okunamayan-satir.txt
+- tapOn:
+    id: biz-bulk-upload
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-results|biz-bulk-error
+    timeout: 150000
+- takeScreenshot: ${SHOT}-I41-okunamayan-satir
+- back
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-bulk
+- tapOn:
+    id: biz-bulk-pick
+- runFlow:
+    file: ../../1155-isletme/pick-file.yaml
+    env:
+      FILE: kisir.txt
+- setAirplaneMode: enabled
+- tapOn:
+    id: biz-bulk-upload
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-error
+    timeout: 40000
+    optional: true
+- takeScreenshot: ${SHOT}-I46-agsiz-yukle
+- runFlow:
+    when:
+      notVisible:
+        id: biz-bulk-file-0
+    commands:
+      - takeScreenshot: ${SHOT}-X-I46-DOSYA-LISTEDEN-DUSTU
+- setAirplaneMode: disabled
+- back
+
+# --- Y-I50 metin modu (adlar) → Y-I51 rapor ---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-scan
+- tapOn:
+    id: biz-scan-mode-text
+- tapOn:
+    id: biz-scan-names
+- inputText: "Karniyarik"
+- pressKey: Enter
+- inputText: "Mercimek corbasi"
+- hideKeyboard
+- tapOn:
+    id: biz-scan-start
+- extendedWaitUntil:
+    visible:
+      id: "biz-scan-row-0|biz-scan-error"
+    timeout: 120000
+    optional: true
+- takeScreenshot: ${SHOT}-I50-adlar
+- tapOn:
+    id: biz-scan-confirm
+    enabled: true
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-scan-csv|biz-scan-doc-pdf
+    timeout: 120000
+    optional: true
+- tapOn:
+    id: biz-scan-doc-pdf
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${SHOT}-I51-rapor-pdf
+- back
+- back
+
+# --- Y-I55 sonuçsuz arama, Y-I34 çıktı sil, Y-I35 zip ---
+- tapOn:
+    id: biz-tab-products
+- tapOn:
+    id: biz-products-search
+    optional: true
+- inputText: "qzx yok 1176"
+- hideKeyboard
+- takeScreenshot: ${SHOT}-I55-sonucsuz
+- tapOn:
+    id: biz-tab-outputs
+- tapOn:
+    id: "biz-output-[0-9]+"
+    index: 0
+    optional: true
+- tapOn:
+    id: "biz-output-delete-.*"
+    optional: true
+- takeScreenshot: ${SHOT}-I34-cikti-sil-onay
+- tapOn:
+    text: "Sil|SİL"
+    optional: true
+- takeScreenshot: ${SHOT}-I34b-cikti-silindi
+- tapOn:
+    id: biz-outputs-all
+    optional: true
+- takeScreenshot: ${SHOT}-I35-tumunu-indir
+- tapOn:
+    id: "biz-archive-pdf"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${SHOT}-I35b-zip
+- back
+
+# --- Y-I56 ad, Y-I57 ülke, hesap sil ---
+- tapOn:
+    id: biz-tab-account
+- tapOn:
+    id: biz-account-name
+    optional: true
+- tapOn:
+    id: biz-name-input
+    optional: true
+- eraseText: 40
+- inputText: "QA"
+- takeScreenshot: ${SHOT}-I56-iki-harf
+- runFlow:
+    when:
+      visible:
+        id: biz-name-save
+        enabled: true
+    commands:
+      - takeScreenshot: ${SHOT}-X-I56-IKI-HARF-KAYDET-AKTIF
+- inputText: " Yeni Ad"
+- tapOn:
+    id: biz-name-save
+    optional: true
+- takeScreenshot: ${SHOT}-I56b-ad-kaydedildi
+- tapOn:
+    id: biz-account-country
+    optional: true
+- takeScreenshot: ${SHOT}-I57-ulke
+- back
+- scrollUntilVisible:
+    element:
+      id: biz-delete-account
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: biz-delete-account
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: biz-delete-approve
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 30000
+- takeScreenshot: ${SHOT}-I60-silindi
+# --- Y-I11 kayıt ↔ giriş geçişi, Y-I64 Kimin için? > İşletme > Giriş yap ---
+- tapOn:
+    id: biz-login-switch
+    optional: true
+- takeScreenshot: ${SHOT}-I11-kayit-giris-gecisi
+- tapOn:
+    id: biz-login-back
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: who-business
+    optional: true
+- tapOn:
+    id: who-signin
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-I64-isletme-giris

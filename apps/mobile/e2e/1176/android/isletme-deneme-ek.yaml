@@ -1,0 +1,144 @@
+# QA 1176 Y-I19 (devam, lider 1175 sonrası): isletme-deneme.yaml'ın bıraktığı hesapta (3 tarif hakkı bitti, Ürünler açık)
+# kalan deneme hakları da kullanılır: 1 dosya (Dosyadan yükle, kisir.txt) + 3 foto (Fotoğraf veya menü, menü fotoğrafı),
+# her adımda "Nasıl ekleyelim?" sayaç karesi; hepsi bitince "Ürün ekle" → ödeme ekranı. Uygulama verisi SİLİNMEZ
+# (run_1176_android.py pm clear yapar), bu yüzden doğrudan maestro ile koşulur:
+#   adb push apps/mobile/e2e/1155-isletme/fixtures/menu.jpg /sdcard/Pictures/menu-deneme.jpg  (+ medya taraması; en yeni
+#   resim galeride ilk kare olur)
+#   maestro --device <serial> test -e SHOT=d [-e SKIP_FILE=1] apps/mobile/e2e/1176/android/isletme-deneme-ek.yaml
+appId: host.exp.exponent
+---
+# isletme-deneme.yaml ends on the paywall (4th recipe): Android back opens the business Hesap (H19)
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - back
+# --- 1 dosya (SKIP_FILE=1: already used in an earlier run of this account) ---
+- runFlow:
+    when:
+      true: ${SKIP_FILE != '1'}
+    commands:
+      - tapOn:
+          id: biz-tab-add
+      - tapOn:
+          id: biz-add-bulk
+      - extendedWaitUntil:
+          visible:
+            id: biz-bulk
+          timeout: 10000
+      - tapOn:
+          id: biz-bulk-pick
+      - runFlow:
+          file: ../../1155-isletme/pick-file.yaml
+          env:
+            FILE: kisir.txt
+      - tapOn:
+          id: biz-bulk-upload
+      - extendedWaitUntil:
+          visible:
+            id: biz-bulk-results|biz-bulk-error
+          timeout: 180000
+      - takeScreenshot: ${SHOT}-I19-dosya-sonuc
+      - back
+      - tapOn:
+          id: biz-tab-add
+      - takeScreenshot: ${SHOT}-I19-sayac-dosya-sonrasi
+
+# --- 3 foto (menü) ---
+- evalScript: ${output.f = 0}
+# the last trial right used opens the paywall by itself (son tur 1175: after the 3rd photo report)
+- repeat:
+    while:
+      notVisible:
+        id: offer-screen
+    times: 3
+    commands:
+      - evalScript: ${output.f = output.f + 1}
+      - tapOn:
+          id: biz-tab-add
+      - tapOn:
+          id: biz-add-scan
+      - tapOn:
+          id: biz-scan-mode-menu
+      - tapOn:
+          id: biz-scan-gallery
+      - runFlow:
+          file: ../../1155-isletme/pick-photo.yaml
+      - extendedWaitUntil:
+          visible:
+            id: biz-scan-start
+            enabled: true
+          timeout: 20000
+      - tapOn:
+          id: biz-scan-start
+      - extendedWaitUntil:
+          visible:
+            id: biz-scan-confirm|offer-screen
+          timeout: 120000
+      - takeScreenshot: ${SHOT}-I19-foto-${output.f}
+      # the trial reckons one product per scan (red note on the match screen): every row but the first is set to
+      # Hariç tut (rows lower down come into view by scrolling)
+      - repeat:
+          times: 20
+          commands:
+            - runFlow:
+                when:
+                  visible:
+                    id: "biz-scan-exclude-([1-9]|[1-9][0-9])"
+                    text: "Hari. tut"
+                commands:
+                  - tapOn:
+                      id: "biz-scan-exclude-([1-9]|[1-9][0-9])"
+                      text: "Hari. tut"
+            - runFlow:
+                when:
+                  notVisible:
+                    id: "biz-scan-exclude-([1-9]|[1-9][0-9])"
+                    text: "Hari. tut"
+                commands:
+                  - scroll
+      - takeScreenshot: ${SHOT}-I19-foto-${output.f}-tek-urun
+      - runFlow:
+          when:
+            visible:
+              id: biz-scan-confirm
+          commands:
+            - tapOn:
+                id: biz-scan-confirm
+            - extendedWaitUntil:
+                visible: "Referans raporu.*"
+                timeout: 60000
+            - takeScreenshot: ${SHOT}-I19-foto-${output.f}-rapor
+            - back
+      - runFlow:
+          when:
+            notVisible:
+              id: offer-screen
+          commands:
+            - tapOn:
+                id: biz-tab-add
+            - takeScreenshot: ${SHOT}-I19-sayac-foto-${output.f}
+
+# --- hepsi bitti: ödeme ekranı ("Ücretsiz deneme hakkınız doldu"); açılmadıysa Ekle → Fotoğraf veya menü ---
+- runFlow:
+    when:
+      notVisible:
+        id: offer-screen
+    commands:
+      - tapOn:
+          id: biz-tab-add
+      - tapOn:
+          id: biz-add-scan
+      - extendedWaitUntil:
+          visible:
+            id: offer-screen
+          timeout: 15000
+          optional: true
+- takeScreenshot: ${SHOT}-I19-hepsi-bitti-kilit
+- runFlow:
+    when:
+      notVisible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I19-HEPSI-BITINCE-KILIT-YOK

@@ -1,0 +1,24 @@
+# Tester build, after tester-journey.yaml answered "Canlı özet" with yes (GLANCE=yes): the Live Activity it started,
+# seen from outside the app. Home screen: the Dynamic Island (iPhone 16 Pro; an iPhone SE has none, its activity shows
+# only on the lock screen, which run-ios.sh shoots afterwards). Expanded island: a long press on it.
+# env (passed by run-ios.sh): SHOT
+appId: ai.orwee.app
+---
+- stopApp
+- launchApp:
+    stopApp: false
+- runFlow:
+    file: sub/tester-enter.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
+- pressKey: home
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-island-compact
+# the island sits at the top centre; a long press expands it
+- longPressOn:
+    point: 50%, 3%
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-island-expanded
+- pressKey: home

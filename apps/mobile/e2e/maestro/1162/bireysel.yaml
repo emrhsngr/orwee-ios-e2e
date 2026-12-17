@@ -1,0 +1,233 @@
+# QA 1162 (iOS simulator, tester build ios-sim-tester): the personal path behind the paywall, same scope as the Android
+# SON TUR (e2e/1155/bireysel.yaml). Sign-up (signup.yaml, a new mail.tm inbox), the paywall looked at, then the
+# build's "Dev: skip paywall" (a simulator cannot buy; the store build's paywall is release.yaml) → the camera screen
+# with its permission (iOS system dialog) and the photo-analysis consent (declined: no paid scan) → Ana sayfa → Ara
+# (tabs, no result) → Tarifler / Oruç / Kilo / Topluluk → Ayarlar → Sağlık → Hesap → Çıkış.
+# iOS has no back key: the header's back arrow or the edge swipe (the iOS gesture) is used and recorded.
+# env: EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- runFlow:
+    file: signup.yaml
+- runFlow:
+    file: paywall-end.yaml
+    env:
+      SHOT: ${SHOT}-16-paywall-bottom
+- tapOn:
+    id: offer-dev-bypass
+
+# --- after the paywall: consent / camera permission / first-day sheet ---
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-22-after-paywall
+- runFlow:
+    when:
+      visible:
+        id: ai-consent|ai-decline
+    commands:
+      - takeScreenshot: ${SHOT}-22b-ai-consent
+      - tapOn:
+          id: ai-decline
+          optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Allow|İzin Ver|OK|Tamam"
+    timeout: 6000
+    optional: true
+- runFlow:
+    file: ../sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-23-camera-permission
+- runFlow:
+    when:
+      visible:
+        text: "OK|Tamam"
+    commands:
+      - takeScreenshot: ${SHOT}-23b-system-ok
+      - tapOn:
+          text: "OK|Tamam"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-23c-capture
+- tapOn:
+    id: capture-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen|nudge-sheet
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: nudge-sheet
+    commands:
+      - takeScreenshot: ${SHOT}-24-nudge
+      - tapOn:
+          id: nudge-close
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-25-today
+- scroll
+- takeScreenshot: ${SHOT}-25b-today-scrolled
+- swipe:
+    direction: DOWN
+
+# --- Ara: tabs, no result, back ---
+- tapOn:
+    id: fab-search
+- extendedWaitUntil:
+    visible:
+      id: food-search-input
+    timeout: 10000
+- takeScreenshot: ${SHOT}-26-search-tabs
+- tapOn:
+    id: food-search-input
+- inputText: qqzzxx yemegi
+- hideKeyboard:
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-27-search-empty
+- tapOn:
+    id: search-close
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- runFlow:
+    when:
+      notVisible:
+        id: tab-recipes
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 85%, 50%
+          duration: 400
+- takeScreenshot: ${SHOT}-28-search-back
+
+# --- tabs ---
+- tapOn:
+    id: tab-recipes
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-29-recipes
+- tapOn:
+    id: tab-fasting
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-30-fasting
+- tapOn:
+    text: "Devam"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-31-fasting-2
+- runFlow:
+    when:
+      notVisible:
+        id: tab-weight
+    commands:
+      - tapOn:
+          id: header-back
+          optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: tab-weight
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 85%, 50%
+          duration: 400
+- tapOn:
+    id: tab-weight
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-32-weight
+- tapOn:
+    id: tab-community
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-33-community
+- tapOn:
+    id: tab-today
+
+# --- Ayarlar → Sağlık → Hesap → Çıkış ---
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-34-settings
+- scrollUntilVisible:
+    element:
+      id: settings-health
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: ${SHOT}-34b-settings-health-row
+- tapOn:
+    id: settings-health
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-35-health
+- tapOn:
+    id: header-back
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- runFlow:
+    when:
+      notVisible:
+        id: settings-screen
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 85%, 50%
+          duration: 400
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: settings-account
+- extendedWaitUntil:
+    visible:
+      id: account-settings
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-36-account
+- scrollUntilVisible:
+    element:
+      id: account-signout
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: account-signout
+- runFlow:
+    file: signout-alert.yaml
+    env:
+      DONE: welcome-signin|onboarding-who|intro-video
+      SHOT: ${SHOT}-37-signout-confirm
+- extendedWaitUntil:
+    visible:
+      id: welcome-signin|onboarding-who|intro-video
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-38-signed-out

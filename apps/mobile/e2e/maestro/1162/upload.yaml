@@ -1,0 +1,88 @@
+# QA 1162 (iOS): Ekle > Dosyadan yükle with one file from the iOS Files picker (UIDocumentPicker). run-1162.sh copies the
+# fixtures into the simulator's "On My iPhone" (File Provider local storage) first. Starts on Ekle (biz-add).
+# A locked row opens the membership screen instead: recorded, then closed. env: FILE (name regex), TAG, SHOT
+appId: ai.orwee.app
+---
+- tapOn:
+    id: biz-add-bulk
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk|offer-screen
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-${TAG}-bulk
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-${TAG}-LOCKED-offer
+      - tapOn:
+          id: offer-exit|offer-close
+          optional: true
+      - swipe:
+          start: 50%, 15%
+          end: 50%, 90%
+          duration: 400
+- runFlow:
+    when:
+      visible:
+        id: biz-bulk-pick
+    commands:
+      - tapOn:
+          id: biz-bulk-pick
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: ${SHOT}-${TAG}a-picker
+      - tapOn:
+          text: "Browse|Göz At|Gözat"
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - tapOn:
+          text: "On My iPhone|iPhone[’']umda|iPhone[’']da|Bu iPhone[’']da"
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-${TAG}b-picker-folder
+      - tapOn:
+          text: ${FILE}
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2000
+      # multiple selection (a member): the picker waits for Open
+      - tapOn:
+          text: "Open|Aç"
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: biz-bulk-file-0
+          timeout: 15000
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ${SHOT}-${TAG}c-picked
+      - runFlow:
+          when:
+            notVisible:
+              id: biz-bulk
+          commands:
+            - takeScreenshot: ${SHOT}-${TAG}c-PICKER-STILL-OPEN
+            - tapOn:
+                text: "Cancel|Vazgeç|İptal"
+                optional: true
+      - tapOn:
+          id: biz-bulk-upload
+          enabled: true
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: biz-bulk-results|biz-bulk-error
+          timeout: 120000
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-${TAG}d-result
+      - scroll
+      - takeScreenshot: ${SHOT}-${TAG}e-result-scrolled

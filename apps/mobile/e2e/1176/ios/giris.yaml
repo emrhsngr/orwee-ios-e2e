@@ -1,0 +1,49 @@
+# QA 1176 (iOS): personal e-mail code sign-in from the account screen (account-screen on screen): address, code
+# request (a server rate answer is waited out), the mailed code (../../maestro/1162/code.yaml). env: EMAIL, MAILPW, SHOT, TAG
+appId: ai.orwee.app
+---
+- scrollUntilVisible:
+    element:
+      id: account-email
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: account-email
+- tapOn:
+    id: account-email-input
+- eraseText: 60
+- inputText: ${EMAIL}
+- hideKeyboard:
+    optional: true
+- evalScript: ${output.after = String(Date.now())}
+- repeat:
+    while:
+      notVisible:
+        id: account-code-input
+    times: 5
+    commands:
+      - tapOn:
+          id: account-email-send
+      - extendedWaitUntil:
+          visible:
+            id: account-code-input|account-email-error
+          timeout: 25000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: account-email-error
+          commands:
+            - extendedWaitUntil:
+                visible:
+                  id: never-there-1176
+                timeout: 65000
+                optional: true
+            - evalScript: ${output.after = String(Date.now())}
+- runFlow:
+    file: ../../maestro/1162/code.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: ${TAG}
+      INPUT: account-code-input
+      VERIFY: account-code-verify

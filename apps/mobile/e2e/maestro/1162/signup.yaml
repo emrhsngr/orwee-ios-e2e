@@ -1,0 +1,269 @@
+# QA 1162 (iOS simulator): the personal sign-up the owner's way, up to the paywall. Fresh install → film → Kimin için?
+# → Bireysel → hesap → e-posta kodu (a real mail.tm inbox) → yedek → every sign-up question (a loop, so a moved or new
+# question does not break it) → plan → sözleşme reader (its X, then "Sona git", approve) → Hadi başlayalım → the
+# pre-trial screens → ends with the paywall (offer-start) on screen. No `back` key on iOS: the reader's X is used.
+# env: EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: unset
+      camera: unset
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 60000
+- takeScreenshot: ${SHOT}-01-film
+- tapOn:
+    id: intro-video-skip
+    optional: true
+
+# --- Kimin için? -> Bireysel -> hesap -> e-posta kodu ---
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 30000
+- takeScreenshot: ${SHOT}-02-who
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: who-personal
+# run 50048683033 (release): the first tap, 0.7 s after the screen came (the film ended by itself), selected nothing
+- runFlow:
+    when:
+      visible:
+        id: who-continue
+        enabled: false
+    commands:
+      - takeScreenshot: ${SHOT}-02x-WHO-TAP-NOT-TAKEN
+      - tapOn:
+          id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+# first look, nothing scrolled (iOS-1, a59c764f1: Apple, Google and E-posta right under the title)
+- takeScreenshot: ${SHOT}-03-account-first-look
+- runFlow:
+    when:
+      notVisible:
+        id: account-email
+    commands:
+      - takeScreenshot: ${SHOT}-03x-EMAIL-NOT-ON-FIRST-SCREEN
+- runFlow:
+    when:
+      notVisible:
+        id: account-google
+    commands:
+      - takeScreenshot: ${SHOT}-03y-GOOGLE-NOT-ON-FIRST-SCREEN
+# kept for a smaller phone: scrolls only when the button is not in view
+# no centerElement on iOS: a screen that cannot scroll further never centres its last rows (runs 49998189505, 50002870627)
+- scrollUntilVisible:
+    element:
+      id: account-email
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: ${SHOT}-03b-account-scrolled
+- tapOn:
+    id: account-email
+- extendedWaitUntil:
+    visible:
+      id: account-email-input
+    timeout: 10000
+- tapOn:
+    id: account-email-input
+- inputText: ${EMAIL}
+- takeScreenshot: ${SHOT}-04-email-typed
+- hideKeyboard:
+    optional: true
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: account-email-send
+- extendedWaitUntil:
+    visible:
+      id: account-code-input
+    timeout: 20000
+- runFlow:
+    file: code.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: "05"
+      INPUT: account-code-input
+      VERIFY: account-code-verify
+- extendedWaitUntil:
+    visible:
+      id: backup-yes
+    timeout: 30000
+- takeScreenshot: ${SHOT}-06-backup
+- tapOn:
+    id: backup-yes
+
+# --- kayıt soruları (döngü) ---
+- repeat:
+    while:
+      notVisible:
+        id: ob-later|ob-first-scan
+    times: 75
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - evalScript: ${output.step = (output.step || 0) + 1; output.n = String(output.step).padStart(2, '0')}
+      - takeScreenshot: ${SHOT}-ob-${output.n}
+      - runFlow:
+          when:
+            visible:
+              id: "ob-(sex-female|act-light|ex-sometimes|tracked-quit|improve-look|struggle-night|units-metric|goal-lose|sweet-chocolate|diet-balanced|often-overeat|logplan-every|eatout-home|fast-tried|days-7|weekend-satSun|heard-friend|trainer-no|fibre-few)"
+          commands:
+            - tapOn:
+                id: "ob-(sex-female|act-light|ex-sometimes|tracked-quit|improve-look|struggle-night|units-metric|goal-lose|sweet-chocolate|diet-balanced|often-overeat|logplan-every|eatout-home|fast-tried|days-7|weekend-satSun|heard-friend|trainer-no|fibre-few)"
+      - runFlow:
+          when:
+            visible:
+              id: "ob-restrict-.*"
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: ob-restrict-none
+                direction: DOWN
+                timeout: 8000
+            - tapOn:
+                id: ob-restrict-none
+      - runFlow:
+          when:
+            visible:
+              id: ob-name-skip
+          commands:
+            - tapOn:
+                id: ob-name-skip
+      # the reminder question: the iOS system dialog is part of the real path (answered "Allow")
+      - runFlow:
+          when:
+            visible:
+              id: ob-notify-yes
+          commands:
+            - tapOn:
+                id: ob-notify-yes
+            - extendedWaitUntil:
+                visible:
+                  text: "Allow|İzin Ver"
+                timeout: 8000
+                optional: true
+            - runFlow:
+                file: ../sub/system-alert.yaml
+                env:
+                  SHOT: ${SHOT}-ob-${output.n}-notify-dialog
+      - runFlow:
+          when:
+            visible:
+              id: ob-health-skip
+          commands:
+            - takeScreenshot: ${SHOT}-ob-${output.n}-health
+            - tapOn:
+                id: ob-health-skip
+      - runFlow:
+          when:
+            visible:
+              id: ob-burn-no
+          commands:
+            - tapOn:
+                id: ob-burn-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-glance-no
+          commands:
+            - tapOn:
+                id: ob-glance-no
+      # run 50075382422: on "Davet kodunuz var mı?" the keyboard was up and Devam lay under it (10 taps on the keyboard)
+      - runFlow:
+          when:
+            visible:
+              id: ob-referral-input
+          commands:
+            - takeScreenshot: ${SHOT}-ob-${output.n}-referral
+            - hideKeyboard:
+                optional: true
+      - runFlow:
+          when:
+            visible:
+              id: ob-next
+              enabled: true
+          commands:
+            - tapOn:
+                id: ob-next
+                enabled: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-10-plan
+- scroll
+- takeScreenshot: ${SHOT}-10b-plan-scrolled
+
+# --- sözleşme: okuyucu, X ile kapat, yeniden aç, Sona git, onay; Hadi başlayalım ---
+- scrollUntilVisible:
+    element:
+      id: legal-accept-box
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: legal-accept-box
+- extendedWaitUntil:
+    visible:
+      id: agreement-text
+    timeout: 10000
+- takeScreenshot: ${SHOT}-11-reader
+- tapOn:
+    id: agreement-close
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-12-reader-closed
+- tapOn:
+    id: legal-accept-box
+- extendedWaitUntil:
+    visible:
+      id: agreement-jump-end
+    timeout: 10000
+- tapOn:
+    id: agreement-jump-end
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-13-reader-end
+- tapOn:
+    id: legal-accept-approve
+    enabled: true
+- takeScreenshot: ${SHOT}-13b-legal-ticked
+- evalScript: ${output.t0 = Date.now()}
+- tapOn:
+    id: ob-first-scan
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: pretrial-next|offer-screen
+    timeout: 60000
+- evalScript: ${output.wait = String(Math.round((Date.now() - output.t0) / 1000))}
+- takeScreenshot: ${SHOT}-14-pretrial-after-${output.wait}s
+- tapOn:
+    id: pretrial-next
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- runFlow:
+    when:
+      visible:
+        id: pretrial-next
+    commands:
+      - takeScreenshot: ${SHOT}-14b-pretrial-2
+      - tapOn:
+          id: pretrial-next
+- extendedWaitUntil:
+    visible:
+      id: offer-start
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-15-paywall

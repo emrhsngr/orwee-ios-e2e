@@ -1,0 +1,15 @@
+# Answers a system permission alert when one is up (iOS springboard alert, Android permission dialog), in
+# English or Turkish. Allow is matched as the whole label, so "Don't Allow" / "İzin Verme" never match it.
+# env: SHOT (screenshot name)
+appId: ai.orwee.app
+---
+- runFlow:
+    when:
+      visible:
+        text: "Allow|İzin Ver|Allow While Using App|Uygulamayı Kullanırken İzin Ver|Allow Full Access|Tam Erişime İzin Ver"
+    commands:
+      - takeScreenshot: ${SHOT}
+      - tapOn:
+          text: "Allow|İzin Ver|Allow While Using App|Uygulamayı Kullanırken İzin Ver|Allow Full Access|Tam Erişime İzin Ver"
+      - waitForAnimationToEnd:
+          timeout: 2000

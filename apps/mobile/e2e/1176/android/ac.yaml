@@ -1,0 +1,41 @@
+# QA 1176 (Android Expo Go): opens the project in Expo Go and waits for the app's first screen. Used at the start and
+# after every "killed / reopened" step (stopApp + this): Expo Go keeps the project's data, so the app comes back where
+# the user left it. Expo Go's first-run hint, its dev menu and a cold-Metro "Something went wrong" are handled (the same
+# loop as e2e/1155-isletme/isletme.yaml).
+# env: METRO (exp://127.0.0.1:<port>), WAIT (regex of the testIDs one of which must come up), SHOT
+appId: host.exp.exponent
+---
+- launchApp:
+    stopApp: false
+- openLink: ${METRO}
+- repeat:
+    while:
+      notVisible:
+        id: ${WAIT}
+    times: 60
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: ${WAIT}
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            visible: "Continue"
+          commands:
+            - tapOn: "Continue"
+      - runFlow:
+          when:
+            visible: "Go home"
+          commands:
+            - takeScreenshot: ${SHOT}-expo-go-menu
+            - back
+      - runFlow:
+          when:
+            visible: "Something went wrong.*"
+          commands:
+            - takeScreenshot: ${SHOT}-expo-go-error
+            - openLink: ${METRO}
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}

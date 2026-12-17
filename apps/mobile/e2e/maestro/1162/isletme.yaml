@@ -1,0 +1,539 @@
+# QA 1162 (iOS simulator, tester build ios-sim-tester): the business path. Fresh install → Kimin için? → İşletme → tür
+# (edge swipe back, then on) → kayıt (koşullar, a real mail.tm code) → the business paywall looked at, then the
+# build's "Dev: skip paywall" → gramlı tarif (Ekle) → product, Kaydet, E-onay → Ekle > Dosyadan yükle (a .docx, then a
+# .txt, from the iOS Files picker: the runner puts both in "On My iPhone") → Ekle > Fotoğraf / menü (a menu photo from
+# the gallery) → report → Tavsiye (advice cards) → Çıktılar → Hesap → Çıkış.
+# env: EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: unset
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 60000
+- tapOn:
+    id: intro-video-skip
+    optional: true
+
+# --- Kimin için? -> İşletme -> tür ---
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 30000
+- takeScreenshot: ${SHOT}-01-who
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: who-business
+# run 50048683033 (release): the first tap, 0.7 s after the screen came (the film ended by itself), selected nothing
+- runFlow:
+    when:
+      visible:
+        id: who-continue
+        enabled: false
+    commands:
+      - takeScreenshot: ${SHOT}-02x-WHO-TAP-NOT-TAKEN
+      - tapOn:
+          id: who-business
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding-business
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-02-type
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-03-type-edge-swipe
+- tapOn:
+    id: who-continue
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-business
+    timeout: 10000
+- tapOn:
+    id: type-bakery
+- waitForAnimationToEnd:
+    timeout: 2000
+# iOS-I1 (81e72d466): picking a kind scrolls the name field into view by itself; this frame, before any swipe, is the proof
+- takeScreenshot: ${SHOT}-03c-type-picked-first-look
+# run 50048683033: iOS reported the clipped field as visible and the tap landed on Devam; a real swipe (harmless at the end)
+- swipe:
+    start: 50%, 65%
+    end: 50%, 30%
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: business-name
+- assertVisible:
+    id: onboarding-business
+- inputText: QA iOS 1162
+- takeScreenshot: ${SHOT}-03a-name-typed
+- hideKeyboard:
+    optional: true
+- takeScreenshot: ${SHOT}-03b-type-filled
+# hideKeyboard on iOS can submit the name field, which already moves on to the sign-up (QA 1162 run 1)
+- tapOn:
+    id: business-continue
+    optional: true
+
+# --- kayıt ---
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+# first look, nothing scrolled (iOS-1, a59c764f1: the terms box and the three buttons on the first screen)
+- takeScreenshot: ${SHOT}-04-signup-first-look
+- runFlow:
+    when:
+      notVisible:
+        id: biz-email
+    commands:
+      - takeScreenshot: ${SHOT}-04x-EMAIL-NOT-ON-FIRST-SCREEN
+- scrollUntilVisible:
+    element:
+      id: legal-accept
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: legal-accept
+- extendedWaitUntil:
+    visible:
+      id: agreement-jump-end
+    timeout: 10000
+- takeScreenshot: ${SHOT}-05-reader
+- tapOn:
+    id: agreement-jump-end
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: legal-accept-approve
+    enabled: true
+- takeScreenshot: ${SHOT}-05b-legal-ticked
+# no centerElement on iOS: a screen that cannot scroll further never centres its last rows (runs 49998189505, 50002870627)
+- scrollUntilVisible:
+    element:
+      id: biz-email
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: ${SHOT}-06-signup-scrolled
+- tapOn:
+    id: biz-email
+- extendedWaitUntil:
+    visible:
+      id: biz-email-screen
+    timeout: 10000
+# iOS-I1: the name typed on the kind screen (03a) should be here; first look before anything is typed
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-06b-email-screen-name
+- runFlow:
+    when:
+      notVisible:
+        id: biz-name
+        text: "QA iOS 1162"
+    commands:
+      - takeScreenshot: ${SHOT}-06c-NAME-NOT-CARRIED
+      - tapOn:
+          id: biz-name
+          optional: true
+      # erase first: if the field did hold the name (a text match miss), typing again would double it
+      - eraseText: 40
+      - inputText: QA iOS 1162
+- tapOn:
+    id: biz-email-input
+- inputText: ${EMAIL}
+- hideKeyboard:
+    optional: true
+- takeScreenshot: ${SHOT}-07-email
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: biz-signup
+- extendedWaitUntil:
+    visible:
+      id: biz-code
+    timeout: 20000
+- runFlow:
+    file: code.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: "08"
+      INPUT: biz-code-input
+      VERIFY: biz-code-verify
+
+# --- business paywall: looked at, then the tester pass ---
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|biz-products
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-10-paywall
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      # run 50048683033: scrollUntilVisible did not move (frames 10 = 11) and the tap opened the terms reader:
+      # real swipes, then the button
+      - runFlow:
+          file: paywall-end.yaml
+          env:
+            SHOT: ${SHOT}-11-paywall-bottom
+      - tapOn:
+          id: offer-dev-bypass
+      - runFlow:
+          when:
+            visible:
+              id: agreement-close|offer-terms-check-reader
+          commands:
+            - takeScreenshot: ${SHOT}-11x-BYPASS-TAP-OPENED-READER
+            - tapOn:
+                id: agreement-close
+                optional: true
+            - tapOn:
+                id: offer-dev-bypass
+- extendedWaitUntil:
+    visible:
+      id: biz-products|biz-add|biz-account
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-15-products
+
+# --- menü/tarif: gramlı tarif ---
+- tapOn:
+    id: biz-tab-add
+- extendedWaitUntil:
+    visible:
+      id: biz-add
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-16-add
+- tapOn:
+    id: biz-add-recipe
+- extendedWaitUntil:
+    visible:
+      id: biz-new-name
+    timeout: 10000
+- tapOn:
+    id: biz-new-name
+- inputText: Sutlac
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-text
+- inputText: "Sut 1000 g"
+- pressKey: Enter
+- inputText: "Toz seker 150 g"
+- pressKey: Enter
+- inputText: "Pirinc 80 g"
+- hideKeyboard:
+    optional: true
+- takeScreenshot: ${SHOT}-17-recipe
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-next
+    optional: true
+- tapOn:
+    id: biz-new-state-direct
+- takeScreenshot: ${SHOT}-18-state
+- tapOn:
+    id: biz-new-submit
+- extendedWaitUntil:
+    visible:
+      id: biz-product|biz-new-error
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-19-product
+- scroll
+- takeScreenshot: ${SHOT}-19b-product-scrolled
+- tapOn:
+    id: biz-save
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    id: biz-approve
+    optional: true
+- tapOn:
+    id: biz-approve-confirm
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-20-approved
+
+# --- Ekle > Dosyadan yükle: the .docx ---
+- tapOn:
+    id: biz-tab-add
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: biz-add
+    commands:
+      - tapOn:
+          id: header-back
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - tapOn:
+          id: biz-tab-add
+          optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: biz-add
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 85%, 50%
+          duration: 400
+      - tapOn:
+          id: biz-tab-add
+- extendedWaitUntil:
+    visible:
+      id: biz-add
+    timeout: 10000
+- runFlow:
+    file: upload.yaml
+    env:
+      FILE: "tahinli-corek.*"
+      TAG: "21"
+# --- ... and the .txt ---
+- runFlow:
+    when:
+      notVisible:
+        id: biz-add
+    commands:
+      - tapOn:
+          id: header-back
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible:
+        id: biz-add|biz-tab-add
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 85%, 50%
+          duration: 400
+- tapOn:
+    id: biz-tab-add
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-add
+    timeout: 10000
+- runFlow:
+    file: upload.yaml
+    env:
+      FILE: "kisir.*"
+      TAG: "26"
+
+# --- Ekle > Fotoğraf / menü: a menu photo from the gallery → report ---
+- runFlow:
+    when:
+      notVisible:
+        id: biz-add|biz-tab-add
+    commands:
+      - tapOn:
+          id: header-back
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible:
+        id: biz-add|biz-tab-add
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 85%, 50%
+          duration: 400
+- tapOn:
+    id: biz-tab-add
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-add
+    timeout: 10000
+- tapOn:
+    id: biz-add-scan
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-31-scan
+- runFlow:
+    when:
+      visible:
+        id: biz-scan-mode
+    commands:
+      - tapOn:
+          id: biz-scan-mode-menu
+          optional: true
+      - scrollUntilVisible:
+          element:
+            id: biz-scan-gallery
+          direction: DOWN
+          timeout: 8000
+          optional: true
+      - tapOn:
+          id: biz-scan-gallery
+      - runFlow:
+          file: ../sub/system-alert.yaml
+          env:
+            SHOT: ${SHOT}-32-photos-permission
+      - extendedWaitUntil:
+          visible:
+            text: "Photos|Fotoğraflar|Albums|Albümler|Collections|Koleksiyonlar|Cancel|Vazgeç|İptal"
+          timeout: 25000
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: ${SHOT}-33-gallery-picker
+      # the runner put many copies of the menu photo in the gallery last: the picker opens on the newest
+      - tapOn:
+          point: 30%, 62%
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - tapOn:
+          text: "Add|Ekle|Done|Bitti"
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: biz-scan
+          timeout: 15000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-34-photo-picked
+      - scrollUntilVisible:
+          element:
+            id: biz-scan-start
+          direction: DOWN
+          timeout: 8000
+          optional: true
+      - tapOn:
+          id: biz-scan-start
+          enabled: true
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: "biz-scan-row-0|biz-scan-error"
+          timeout: 150000
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-35-scan-read
+      - scroll
+      - takeScreenshot: ${SHOT}-35b-scan-read-scrolled
+      - scrollUntilVisible:
+          element:
+            id: biz-scan-confirm
+          direction: DOWN
+          timeout: 10000
+          optional: true
+      - tapOn:
+          id: biz-scan-confirm
+          enabled: true
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: "biz-scan-csv|biz-scan-doc-pdf|biz-scan-error"
+          timeout: 90000
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-36-scan-report
+      - scroll
+      - takeScreenshot: ${SHOT}-36b-scan-report-scrolled
+      - scroll
+      - takeScreenshot: ${SHOT}-36c-scan-report-end
+
+# --- Tavsiye, Çıktılar, Hesap ---
+- tapOn:
+    id: header-back
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- runFlow:
+    when:
+      notVisible:
+        id: biz-tab-advice
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 85%, 50%
+          duration: 400
+- tapOn:
+    id: biz-tab-advice
+- extendedWaitUntil:
+    visible:
+      id: biz-advice
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: ${SHOT}-40-advice
+- scroll
+- takeScreenshot: ${SHOT}-41-advice-scrolled
+- scroll
+- takeScreenshot: ${SHOT}-42-advice-end
+- tapOn:
+    id: biz-tab-outputs
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-43-outputs
+- tapOn:
+    id: biz-tab-products
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-44-products
+- tapOn:
+    id: biz-tab-account
+- extendedWaitUntil:
+    visible:
+      id: biz-account
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-45-account
+- scroll
+- takeScreenshot: ${SHOT}-46-account-scrolled
+- scrollUntilVisible:
+    element:
+      id: biz-signout
+    direction: DOWN
+- tapOn:
+    id: biz-signout
+- runFlow:
+    file: signout-alert.yaml
+    env:
+      DONE: biz-login|onboarding-who|welcome-signin
+      SHOT: ${SHOT}-47-signout-confirm
+- extendedWaitUntil:
+    visible:
+      id: biz-login|onboarding-who|welcome-signin
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-48-signed-out

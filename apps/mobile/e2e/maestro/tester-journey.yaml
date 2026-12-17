@@ -1,0 +1,393 @@
+# Tester build (EAS profile ios-sim-tester / the tester APK): the screens behind the paywall, the way a user walks
+# them. Fresh install -> sign-up -> paywall (dev pass) -> Ana sayfa -> photo from the gallery -> result, fix,
+# save -> barcode typed by hand -> Tarifler -> Oruç (plan, start, end) -> Kilo -> the app killed and reopened:
+# the meal and the weight must still be there.
+# Needs a food photo in the gallery first (iOS: xcrun simctl addmedia; Android: adb push + media scan).
+# The photo scan and the barcode lookup use the live API of the build (api.orwee.ai); nothing of the business API.
+#   maestro test -e SHOT=16pro-tr tester-journey.yaml
+# env (all passed by run-ios.sh): SHOT, NOTIFY, GLANCE, BARCODE
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow:
+    file: sub/onboarding.yaml
+- runFlow:
+    file: sub/tester-enter.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-40-today
+# "Az önce yediniz mi?" may come up on the first day
+- runFlow:
+    when:
+      visible:
+        id: nudge-sheet
+    commands:
+      - takeScreenshot: ${SHOT}-41-nudge
+      - tapOn:
+          id: nudge-close
+- scroll
+- takeScreenshot: ${SHOT}-42-today-scrolled
+- scroll
+- takeScreenshot: ${SHOT}-43-today-bottom
+- swipe:
+    direction: DOWN
+- swipe:
+    direction: DOWN
+
+# --- photo from the gallery ---
+- tapOn:
+    id: fab-add
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|ai-consent
+    timeout: 15000
+- takeScreenshot: ${SHOT}-50-capture-first
+# the photo-analysis consent comes before the first photo
+- runFlow:
+    when:
+      visible:
+        id: ai-consent-check
+    commands:
+      - takeScreenshot: ${SHOT}-51-ai-consent
+      - runFlow:
+          file: sub/accept-agreement.yaml
+          env:
+            ROW: ai-consent-check
+            APPROVE: ai-accept
+            SHOT: ${SHOT}-52-ai-consent
+- runFlow:
+    file: sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-53-camera-permission
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-54-capture
+- runFlow:
+    when:
+      visible:
+        id: photo-tips-ok
+    commands:
+      - takeScreenshot: ${SHOT}-55-photo-tips
+      - tapOn:
+          id: photo-tips-ok
+- tapOn:
+    id: capture-gallery|capture-gallery-inline
+- runFlow:
+    file: sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-56-photos-permission
+# the system photo picker runs in its own process and can take a while to come up on a fresh simulator
+- extendedWaitUntil:
+    visible:
+      text: "Photos|Fotoğraflar|Albums|Albümler|Collections|Koleksiyonlar|Cancel|Vazgeç|İptal|Search|Ara"
+    timeout: 25000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-57-gallery-picker
+# the gallery holds many copies of the food photo (added by the runner) below the few system sample pictures:
+# the picker opens scrolled to the newest, so its lower half is that photo
+- runFlow:
+    when:
+      notVisible:
+        id: capture-screen
+    commands:
+      - tapOn:
+          point: 30%, 62%
+- extendedWaitUntil:
+    visible:
+      id: result-screen|result-loading
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${SHOT}-58-result-loading
+- extendedWaitUntil:
+    visible:
+      id: save-to-log|result-empty|result-outage|result-offline|result-rate|result-daily-limit|result-no-consent|capture-screen
+    timeout: 130000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-59-result
+- scroll
+- takeScreenshot: ${SHOT}-60-result-scrolled
+- runFlow:
+    when:
+      visible:
+        id: result-fix
+    commands:
+      - tapOn:
+          id: result-fix
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-61-fix
+      - runFlow:
+          when:
+            visible:
+              id: adjust-screen
+          commands:
+            - tapOn:
+                id: grams-input-.*
+                index: 0
+                optional: true
+            - takeScreenshot: ${SHOT}-62-adjust-keyboard
+            - hideKeyboard
+            - scroll
+            - takeScreenshot: ${SHOT}-63-adjust-scrolled
+            - tapOn:
+                id: adjust-done
+      - runFlow:
+          when:
+            notVisible:
+              id: save-to-log
+          commands:
+            - swipe:
+                direction: DOWN
+- extendedWaitUntil:
+    visible:
+      id: save-to-log
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-64-result-before-save
+- tapOn:
+    id: save-to-log
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-65-after-save
+- runFlow:
+    when:
+      visible:
+        id: streak-sheet
+    commands:
+      - takeScreenshot: ${SHOT}-66-streak
+      - tapOn:
+          id: streak-close
+# no photo came back (no picker): leave the camera
+- tapOn:
+    id: capture-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-67-today-with-meal
+
+# --- barcode typed by hand (a simulator has no camera) ---
+- tapOn:
+    id: fab-add
+- extendedWaitUntil:
+    visible:
+      id: add-sheet
+    timeout: 5000
+- takeScreenshot: ${SHOT}-70-add-sheet
+- tapOn:
+    id: add-barcode
+- runFlow:
+    file: sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-71-camera-permission
+- extendedWaitUntil:
+    visible:
+      id: barcode-manual
+    timeout: 10000
+- takeScreenshot: ${SHOT}-72-barcode-mode
+- tapOn:
+    id: barcode-manual
+- extendedWaitUntil:
+    visible:
+      id: barcode-input
+    timeout: 5000
+- inputText: ${BARCODE}
+- takeScreenshot: ${SHOT}-73-barcode-typed
+- tapOn:
+    id: barcode-lookup
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: result-screen|barcode-found|toast
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-74-barcode-result
+- scroll
+- takeScreenshot: ${SHOT}-75-barcode-result-scrolled
+- tapOn:
+    id: result-close|capture-close|header-back|header-close
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
+    optional: true
+
+# --- Tarifler ---
+- tapOn:
+    id: tab-recipes
+- extendedWaitUntil:
+    visible:
+      id: recipes-screen
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-80-recipes
+- scroll
+- takeScreenshot: ${SHOT}-81-recipes-scrolled
+- tapOn:
+    id: recipe-card-.*
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-82-recipe
+- scroll
+- takeScreenshot: ${SHOT}-83-recipe-scrolled
+# iOS back gesture from the left edge
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 300
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-84-after-back-gesture
+- runFlow:
+    when:
+      notVisible:
+        id: recipes-screen
+    commands:
+      - tapOn:
+          id: header-back|header-close
+          optional: true
+- tapOn:
+    id: recipes-filter
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-85-recipes-filter
+- swipe:
+    direction: DOWN
+
+# --- Oruç: plan, start, end ---
+- tapOn:
+    id: tab-fasting
+- extendedWaitUntil:
+    visible:
+      id: fasting-screen|fasting-setup
+    timeout: 10000
+- takeScreenshot: ${SHOT}-90-fasting
+- repeat:
+    while:
+      visible:
+        id: fasting-next
+    times: 8
+    commands:
+      - tapOn:
+          id: fasting-plan-16:8
+          optional: true
+      - takeScreenshot: ${SHOT}-91-fasting-setup
+      - tapOn:
+          id: fasting-next
+      - waitForAnimationToEnd:
+          timeout: 2000
+- extendedWaitUntil:
+    visible:
+      id: fasting-start|fasting-end
+    timeout: 10000
+- takeScreenshot: ${SHOT}-92-fasting-ready
+- tapOn:
+    id: fasting-start
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- runFlow:
+    when:
+      visible:
+        id: fasting-tip-ok
+    commands:
+      - takeScreenshot: ${SHOT}-93-fasting-tip
+      - tapOn:
+          id: fasting-tip-ok
+- runFlow:
+    when:
+      visible:
+        id: fasting-start-now
+    commands:
+      - takeScreenshot: ${SHOT}-94-fasting-start-sheet
+      - tapOn:
+          id: fasting-start-now
+- runFlow:
+    file: sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-95-fasting-notify-permission
+- extendedWaitUntil:
+    visible:
+      id: fasting-end
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-96-fasting-running
+- tapOn:
+    id: fasting-end
+- extendedWaitUntil:
+    visible:
+      id: fasting-end-confirm
+    timeout: 5000
+- takeScreenshot: ${SHOT}-97-fasting-end-sheet
+- tapOn:
+    id: fasting-end-confirm
+- extendedWaitUntil:
+    visible:
+      id: fasting-start
+    timeout: 10000
+- takeScreenshot: ${SHOT}-98-fasting-ended
+
+# --- Kilo ---
+- tapOn:
+    id: tab-weight
+- extendedWaitUntil:
+    visible:
+      id: weight-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-100-weight
+- tapOn:
+    id: weight-add
+- extendedWaitUntil:
+    visible:
+      id: weight-save
+    timeout: 5000
+- swipe:
+    from:
+      id: weight-wheel
+    direction: UP
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-101-weight-sheet
+- tapOn:
+    id: weight-save
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-102-weight-saved
+- assertVisible:
+    id: weight-row-.*
+    index: 0
+
+# --- killed and reopened: the data stays ---
+- stopApp
+- launchApp:
+    stopApp: false
+- runFlow:
+    file: sub/tester-enter.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-110-today-after-relaunch
+- tapOn:
+    id: tab-weight
+- extendedWaitUntil:
+    visible:
+      id: weight-row-.*
+      index: 0
+    timeout: 10000
+- takeScreenshot: ${SHOT}-111-weight-after-relaunch

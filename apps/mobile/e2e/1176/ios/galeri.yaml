@@ -1,0 +1,25 @@
+# QA 1176 (iOS): the system photo picker, the same way as e2e/maestro/tester-journey.yaml — the runner put many copies
+# of a dish photo in the gallery, the picker opens on the newest, its lower half is that photo. Starts on the capture
+# screen (capture-gallery). env: SHOT
+appId: ai.orwee.app
+---
+- tapOn:
+    id: capture-gallery|capture-gallery-inline
+- runFlow:
+    file: ../../maestro/sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-foto-izni
+- extendedWaitUntil:
+    visible:
+      text: "Photos|Fotoğraflar|Albums|Albümler|Collections|Koleksiyonlar|Cancel|Vazgeç|İptal|Search|Ara"
+    timeout: 25000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- runFlow:
+    when:
+      notVisible:
+        id: capture-screen
+    commands:
+      - tapOn:
+          point: 30%, 62%

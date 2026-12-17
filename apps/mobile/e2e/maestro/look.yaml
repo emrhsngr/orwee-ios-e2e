@@ -1,0 +1,115 @@
+# Read-only tour of the main screens of an install that is already signed up, for a look pass after the runner
+# changed a system setting (the largest Dynamic Type size, dark appearance): clipped or overflowing text, broken
+# colours. BUILD=release: the paywall and its Terms / subscription-terms dialogs. BUILD=tester: the app behind it.
+#   maestro test -e SHOT=16pro-tr-xxxl -e BUILD=tester look.yaml
+# env (all passed by run-ios.sh): SHOT, BUILD
+appId: ai.orwee.app
+---
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|today-screen|nudge-sheet
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      true: ${BUILD == 'release'}
+    commands:
+      - takeScreenshot: ${SHOT}-01-paywall
+      - scroll
+      - takeScreenshot: ${SHOT}-02-paywall-scrolled
+      - scroll
+      - takeScreenshot: ${SHOT}-03-paywall-bottom
+      - scroll
+      - takeScreenshot: ${SHOT}-04-paywall-end
+      - runFlow:
+          when:
+            visible:
+              id: offer-terms-check
+          commands:
+            - tapOn:
+                id: offer-terms-check
+            - waitForAnimationToEnd:
+                timeout: 2000
+            - takeScreenshot: ${SHOT}-05-subscription-terms-dialog
+            - tapOn:
+                id: agreement-cancel
+      - scrollUntilVisible:
+          element:
+            id: offer-terms
+          direction: DOWN
+          timeout: 10000
+      - tapOn:
+          id: offer-terms
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ${SHOT}-06-terms
+      - tapOn:
+          id: header-back
+- runFlow:
+    when:
+      true: ${BUILD == 'tester'}
+    commands:
+      - runFlow:
+          file: sub/tester-enter.yaml
+      - takeScreenshot: ${SHOT}-10-today
+      - scroll
+      - takeScreenshot: ${SHOT}-11-today-scrolled
+      - scroll
+      - takeScreenshot: ${SHOT}-12-today-bottom
+      - tapOn:
+          id: tab-fasting
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-13-fasting
+      - tapOn:
+          id: tab-weight
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-14-weight
+      - tapOn:
+          id: tab-recipes
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-15-recipes
+      - tapOn:
+          id: tab-today
+      - scrollUntilVisible:
+          element:
+            id: fab-add
+          direction: UP
+          timeout: 5000
+      - tapOn:
+          id: fab-add
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ${SHOT}-16-add-sheet
+      - swipe:
+          direction: DOWN
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - scrollUntilVisible:
+          element:
+            id: open-settings
+          direction: UP
+          timeout: 5000
+      - tapOn:
+          id: open-settings
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ${SHOT}-17-settings
+      - scroll
+      - takeScreenshot: ${SHOT}-18-settings-scrolled
+      - scrollUntilVisible:
+          element:
+            id: settings-terms
+          direction: DOWN
+          timeout: 10000
+      - tapOn:
+          id: settings-terms
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ${SHOT}-19-terms

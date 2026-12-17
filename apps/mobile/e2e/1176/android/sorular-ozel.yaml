@@ -1,0 +1,241 @@
+# QA 1176 (Android, ikinci dalga): kayıt soruları, uç cevaplarla. sorular.yaml ile aynı döngü; ek olarak:
+# Y-K24 31 harfli ad · Y-K28 doğum yılı tekerleğinin iki ucu · Y-K29 boy / kilo tekerleğinin uçları · Y-K30 hedef kiloyu
+# en aşağı (VKİ 18,5 altı uyarısı ob-target-low) · Y-K31 "hamileyim" (ob-note-pregnancy) · Y-K36 geçersiz davet kodu.
+# Her uçta kare; beklenmeyen durumda "X-" karesi. env: SHOT
+appId: host.exp.exponent
+---
+- evalScript: ${output.q = 0; output.birth = 0; output.height = 0; output.weight = 0; output.target = 0; output.sens = 0; output.ref = 0; output.name = 0}
+- repeat:
+    while:
+      notVisible:
+        id: ob-later|ob-first-scan|ob-plan
+    times: 90
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - evalScript: ${output.q = output.q + 1; output.n = String(output.q).padStart(2, '0')}
+      - takeScreenshot: ${SHOT}-${output.n}
+      # Y-K24 uzun ad
+      - runFlow:
+          when:
+            visible:
+              id: ob-name-input
+            true: ${output.name == 0}
+          commands:
+            - evalScript: ${output.name = 1}
+            - tapOn:
+                id: ob-name-input
+            - inputText: "Aysegul Nur Karadeniz Celikoglu"
+            - hideKeyboard
+            - tapOn:
+                id: ob-next
+            - waitForAnimationToEnd:
+                timeout: 2000
+            - takeScreenshot: ${SHOT}-K24-uzun-ad-sonraki-ekran
+      # Y-K28 doğum yılı: iki uç
+      - runFlow:
+          when:
+            visible:
+              id: ob-birth
+            true: ${output.birth == 0}
+          commands:
+            - evalScript: ${output.birth = 1}
+            - repeat:
+                times: 12
+                commands:
+                  - swipe:
+                      from:
+                        id: ob-birth
+                      direction: DOWN
+                      duration: 200
+            - takeScreenshot: ${SHOT}-K28-dogum-uc-1
+            - repeat:
+                times: 24
+                commands:
+                  - swipe:
+                      from:
+                        id: ob-birth
+                      direction: UP
+                      duration: 200
+            - takeScreenshot: ${SHOT}-K28-dogum-uc-2
+            - runFlow:
+                when:
+                  visible:
+                    id: ob-birth-note|ob-birth-older
+                commands:
+                  - takeScreenshot: ${SHOT}-K28-dogum-notu
+            - repeat:
+                times: 8
+                commands:
+                  - swipe:
+                      from:
+                        id: ob-birth
+                      direction: DOWN
+                      duration: 200
+      # Y-K29 boy / kilo uçları (sonra ortaya dönülür)
+      - runFlow:
+          when:
+            visible:
+              id: ob-height
+            true: ${output.height == 0}
+          commands:
+            - evalScript: ${output.height = 1}
+            - repeat:
+                times: 15
+                commands:
+                  - swipe:
+                      from:
+                        id: ob-height
+                      direction: UP
+                      duration: 200
+            - takeScreenshot: ${SHOT}-K29-boy-uc
+            - repeat:
+                times: 12
+                commands:
+                  - swipe:
+                      from:
+                        id: ob-height
+                      direction: DOWN
+                      duration: 200
+      - runFlow:
+          when:
+            visible:
+              id: ob-weight
+            true: ${output.weight == 0}
+          commands:
+            - evalScript: ${output.weight = 1}
+            - repeat:
+                times: 15
+                commands:
+                  - swipe:
+                      from:
+                        id: ob-weight
+                      direction: UP
+                      duration: 200
+            - takeScreenshot: ${SHOT}-K29-kilo-uc
+            - repeat:
+                times: 12
+                commands:
+                  - swipe:
+                      from:
+                        id: ob-weight
+                      direction: DOWN
+                      duration: 200
+      # Y-K30 hedef kilo en aşağı → VKİ 18,5 altı uyarısı
+      - runFlow:
+          when:
+            visible:
+              id: ob-target
+            true: ${output.target == 0}
+          commands:
+            - evalScript: ${output.target = 1}
+            - repeat:
+                times: 20
+                commands:
+                  - swipe:
+                      from:
+                        id: ob-target
+                      direction: DOWN
+                      duration: 200
+            - takeScreenshot: ${SHOT}-K30-hedef-dusuk
+            - runFlow:
+                when:
+                  notVisible:
+                    id: ob-target-low|ob-target-min
+                commands:
+                  - takeScreenshot: ${SHOT}-X-K30-DUSUK-HEDEF-UYARISI-YOK
+      # Y-K31 hamile → not
+      - runFlow:
+          when:
+            visible:
+              id: ob-sensitive
+            true: ${output.sens == 0}
+          commands:
+            - evalScript: ${output.sens = 1}
+            - scrollUntilVisible:
+                element:
+                  id: ob-sensitive-pregnant
+                direction: DOWN
+                timeout: 6000
+                optional: true
+            - tapOn:
+                id: ob-sensitive-pregnant
+                optional: true
+            - waitForAnimationToEnd:
+                timeout: 1500
+            - takeScreenshot: ${SHOT}-K31-hamile-notu
+            - runFlow:
+                when:
+                  notVisible:
+                    id: ob-note-pregnancy
+                commands:
+                  - takeScreenshot: ${SHOT}-X-K31-HAMILE-NOTU-YOK
+      # Y-K36 geçersiz davet kodu
+      - runFlow:
+          when:
+            visible:
+              id: ob-referral-input
+            true: ${output.ref == 0}
+          commands:
+            - evalScript: ${output.ref = 1}
+            - tapOn:
+                id: ob-referral-input
+            - inputText: "ZZZZ9999"
+            - hideKeyboard
+            - takeScreenshot: ${SHOT}-K36-davet-kodu
+      - runFlow:
+          when:
+            visible:
+              id: "ob-(sex-female|act-light|ex-sometimes|tracked-quit|improve-look|struggle-night|units-metric|goal-lose|sweet-chocolate|diet-balanced|often-overeat|logplan-every|eatout-home|fast-tried|days-7|weekend-satSun|heard-friend|trainer-no|fibre-few)"
+          commands:
+            - tapOn:
+                id: "ob-(sex-female|act-light|ex-sometimes|tracked-quit|improve-look|struggle-night|units-metric|goal-lose|sweet-chocolate|diet-balanced|often-overeat|logplan-every|eatout-home|fast-tried|days-7|weekend-satSun|heard-friend|trainer-no|fibre-few)"
+      - runFlow:
+          when:
+            visible:
+              id: "ob-restrict-.*"
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: ob-restrict-none
+                direction: DOWN
+                timeout: 8000
+            - tapOn:
+                id: ob-restrict-none
+      - runFlow:
+          when:
+            visible:
+              id: ob-notify-no
+          commands:
+            - tapOn:
+                id: ob-notify-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-health-skip
+          commands:
+            - tapOn:
+                id: ob-health-skip
+      - runFlow:
+          when:
+            visible:
+              id: ob-burn-no
+          commands:
+            - tapOn:
+                id: ob-burn-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-glance-no
+          commands:
+            - tapOn:
+                id: ob-glance-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-next
+              enabled: true
+          commands:
+            - tapOn:
+                id: ob-next
+                enabled: true

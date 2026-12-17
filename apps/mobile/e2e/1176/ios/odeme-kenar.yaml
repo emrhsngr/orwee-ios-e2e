@@ -1,0 +1,156 @@
+# QA 1176 (iOS simülatör, MAĞAZA derlemesi ios-sim: kısayol yok) — KRİTİK PAKET 2/3: ödeme ekranının yan yolları
+# (release.yaml'ın yürümediği): kutular işaretsiz Başlat → hiçbir şey; aylık → deneme kapanır, yıllık → açılır, aile;
+# X → hediye → kapat → X bir daha yok; öldür-aç → yine ödeme ekranı ve X yine yok; "Ayarlar" → Ayarlar > Hesap
+# (abonesiz kullanıcı kilitli kalmamalı) → geri kaydırma → ödeme ekranı; arkaya at → dön.
+# Kayıt: e2e/maestro/1162/signup.yaml (gerçek mail.tm kodu). env: EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- runFlow:
+    file: ../../maestro/1162/signup.yaml
+- takeScreenshot: ${SHOT}-O40-odeme
+# Y-O52 kutusuz Başlat
+- tapOn:
+    id: offer-start
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-O52-kutusuz-baslat
+- assertVisible:
+    id: offer-screen
+# Y-O42 / O43 / O44
+- tapOn:
+    id: offer-monthly
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-O42-aylik
+- runFlow:
+    when:
+      visible:
+        id: offer-no-pay
+    commands:
+      - takeScreenshot: ${SHOT}-X-O42-AYLIKTA-DENEME-YAZIYOR
+- tapOn:
+    id: offer-yearly
+- takeScreenshot: ${SHOT}-O43-yillik
+- scrollUntilVisible:
+    element:
+      id: offer-family
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: offer-family
+    optional: true
+- takeScreenshot: ${SHOT}-O44-aile
+- tapOn:
+    id: offer-yearly
+    optional: true
+# Y-O46 / O47 hediye bir kez
+- scrollUntilVisible:
+    element:
+      id: offer-exit
+    direction: UP
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: offer-exit
+    commands:
+      - tapOn:
+          id: offer-exit
+      - extendedWaitUntil:
+          visible:
+            id: exit-gift
+          timeout: 8000
+      - tapOn:
+          id: exit-gift-open-btn
+          optional: true
+      - takeScreenshot: ${SHOT}-O46-hediye
+      - tapOn:
+          id: exit-gift-close
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ${SHOT}-O47-hediye-kapandi
+      - runFlow:
+          when:
+            visible:
+              id: offer-exit
+          commands:
+            - takeScreenshot: ${SHOT}-X-O47-X-HALA-VAR
+- runFlow:
+    when:
+      notVisible:
+        id: exit-gift-close
+    commands:
+      - takeScreenshot: ${SHOT}-O46x-x-yoktu
+# Y-O57 öldür-aç
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|today-screen|welcome-screen|onboarding-who
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-O57-oldur-ac
+- runFlow:
+    when:
+      notVisible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-O57-ODEMEDEN-KACILDI
+- runFlow:
+    when:
+      visible:
+        id: offer-exit
+    commands:
+      - takeScreenshot: ${SHOT}-X-O47b-ACILISTA-X-YINE-VAR
+# Y-O59 Ayarlar → Hesap → geri
+- scrollUntilVisible:
+    element:
+      id: offer-settings
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: offer-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-O59-ayarlar
+- tapOn:
+    id: settings-account
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-O59b-hesap
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 2000
+- swipe:
+    start: 1%, 50%
+    end: 85%, 50%
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-O59c-geri
+# Y-O58 arkaya at → dön
+- pressKey: home
+- waitForAnimationToEnd:
+    timeout: 2000
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${SHOT}-O58-arkaplandan-donus

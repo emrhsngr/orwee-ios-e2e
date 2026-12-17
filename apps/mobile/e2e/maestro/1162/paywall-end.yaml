@@ -1,0 +1,17 @@
+# QA 1162 (iOS): the paywall's scroll to its end, by real swipes in the scroll part (the upper half: the two required
+# boxes and the buy button stay pinned at the bottom, R6-1 4a762107e). Run 6 (50048683033): scrollUntilVisible counted
+# the dev button / links as visible while they lay under the pinned buy area, never scrolled, and the tap opened the
+# terms reader. env: SHOT (frame name)
+appId: ai.orwee.app
+---
+- swipe:
+    start: 50%, 45%
+    end: 50%, 8%
+    duration: 500
+- swipe:
+    start: 50%, 45%
+    end: 50%, 8%
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}

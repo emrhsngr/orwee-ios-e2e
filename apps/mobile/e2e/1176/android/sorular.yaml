@@ -1,0 +1,88 @@
+# QA 1176: the sign-up questions (app/(onboarding)/start.tsx) answered in a loop, the same answers as
+# e2e/1155/bireysel.yaml, so a moved or a new question does not break it. Stops at the plan screen or after LIMIT
+# steps (LIMIT lets the calling flow stop half-way: back key, kill and reopen in the middle of the questions).
+# Reminders and Health are declined here (their dialogs are other flows' work). env: SHOT, LIMIT (steps, e.g. 4 or 99)
+appId: host.exp.exponent
+---
+- evalScript: ${output.q = 0}
+- repeat:
+    while:
+      notVisible:
+        id: ob-later|ob-first-scan|ob-plan
+      true: ${output.q < Number(LIMIT)}
+    times: 80
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - evalScript: ${output.q = output.q + 1; output.n = String(output.q).padStart(2, '0')}
+      - takeScreenshot: ${SHOT}-${output.n}
+      - runFlow:
+          when:
+            visible:
+              id: "ob-(sex-female|act-light|ex-sometimes|tracked-quit|improve-look|struggle-night|units-metric|goal-lose|sweet-chocolate|diet-balanced|often-overeat|logplan-every|eatout-home|fast-tried|days-7|weekend-satSun|heard-friend|trainer-no|fibre-few)"
+          commands:
+            - tapOn:
+                id: "ob-(sex-female|act-light|ex-sometimes|tracked-quit|improve-look|struggle-night|units-metric|goal-lose|sweet-chocolate|diet-balanced|often-overeat|logplan-every|eatout-home|fast-tried|days-7|weekend-satSun|heard-friend|trainer-no|fibre-few)"
+      - runFlow:
+          when:
+            visible:
+              id: "ob-restrict-.*"
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: ob-restrict-none
+                direction: DOWN
+                timeout: 8000
+            - tapOn:
+                id: ob-restrict-none
+      - runFlow:
+          when:
+            visible:
+              id: ob-name-skip
+          commands:
+            - tapOn:
+                id: ob-name-skip
+      - runFlow:
+          when:
+            visible:
+              id: ob-notify-no
+          commands:
+            - tapOn:
+                id: ob-notify-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-health-skip
+          commands:
+            - tapOn:
+                id: ob-health-skip
+      - runFlow:
+          when:
+            visible:
+              id: ob-burn-no
+          commands:
+            - tapOn:
+                id: ob-burn-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-glance-no
+          commands:
+            - tapOn:
+                id: ob-glance-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-referral-skip
+          commands:
+            - tapOn:
+                id: ob-referral-skip
+      - runFlow:
+          when:
+            visible:
+              id: ob-next
+              enabled: true
+          commands:
+            - tapOn:
+                id: ob-next
+                enabled: true

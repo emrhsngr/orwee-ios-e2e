@@ -1,0 +1,302 @@
+# iOS kopyası: android/ akışından üretildi (Expo Go açılışı → launchApp; sorular / kod adımları ortak).
+# QA 1176 (sahip 1181: web kanıt değil) — Android Expo Go, TEK CİHAZ OTURUMU telefonda (KARARLAR §10 759/761). "İkinci
+# telefon" = ../ikinci-cihaz.js: aynı hesap canlı sunucuya başka cihaz olarak girer (uygulamanın kullandığı uç noktalar,
+# kendi cihaz kimliği). Telefon kayıt olur → ikinci cihaz girer → telefon yeniden açılınca kilitli (Y-C71) → telefon
+# yeniden girer, verisi duruyor, ikinci cihazın oturumu kapanmış (Y-C72) → Tüm cihazlardan çık (Y-C68) → yeniden giriş
+# → ikinci cihaz yine girer → kilitli telefonda BAŞKA hesapla giriş: "Başka bir hesapla giriş yapılıyor" (Y-K22),
+# önce Vazgeç (kilitli kalır), sonra "Sil ve devam et". Hesaplar sunucuda kalır (koşucu adresleri yazar, lider temizler).
+#   run-1176.sh (PAKET=iki-cihaz) oturum-iki-cihaz.yaml
+# env: METRO, EMAIL, MAILPW, EMAIL2, MAILPW2, MAIL_PROVIDER, APP_KEY (koşucu .env'den okur, yazdırmaz), SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-00
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- tapOn:
+    id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- runFlow:
+    file: ../ios/giris.yaml
+    env:
+      TAG: "01"
+- extendedWaitUntil:
+    visible:
+      id: backup-yes
+    timeout: 30000
+- tapOn:
+    id: backup-yes
+- runFlow:
+    file: ../android/sorular.yaml
+    env:
+      LIMIT: "99"
+      SHOT: ${SHOT}-ob
+- tapOn:
+    id: legal-accept-box
+- tapOn:
+    id: agreement-jump-end
+- tapOn:
+    id: legal-accept-approve
+    enabled: true
+- tapOn:
+    id: ob-first-scan
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: pretrial-next|offer-screen
+    timeout: 60000
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: offer-terms-check
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: offer-terms-check
+    commands:
+      - tapOn:
+          id: offer-terms-check
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: offer-terms-approve
+          enabled: true
+- tapOn:
+    id: offer-consents-waiver
+- tapOn:
+    id: offer-start
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet
+    timeout: 30000
+- tapOn:
+    id: ai-decline
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+# a record that must survive the lock: weight 72
+- tapOn:
+    id: tab-weight
+- tapOn:
+    id: weight-add
+- tapOn:
+    id: weight-input
+    optional: true
+- eraseText: 8
+- inputText: "72"
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: weight-save
+- takeScreenshot: ${SHOT}-C71a-hazir
+
+# --- Y-C71 ikinci cihaz girer → telefon yeniden açılınca kilitli ---
+- runFlow:
+    file: ../ikinci-cihaz.yaml
+    env:
+      MODE: bireysel
+      SHOT: ${SHOT}-C71
+- runFlow:
+    when:
+      true: ${output.ik_ok != 'ok'}
+    commands:
+      - takeScreenshot: ${SHOT}-X-C71-IKINCI-CIHAZ-GIREMEDI
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: account-screen|today-screen|weight-screen
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-C71-yeniden-acilis
+- runFlow:
+    when:
+      notVisible:
+        id: account-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-C71-KILITLENMEDI
+- runFlow:
+    when:
+      visible:
+        id: account-back
+    commands:
+      - takeScreenshot: ${SHOT}-X-C71-KILITTE-GERI-YOLU-VAR
+
+# --- Y-C72 telefon yeniden girer: kilo duruyor, ikinci cihaz kapandı ---
+- runFlow:
+    when:
+      visible:
+        id: account-screen
+    commands:
+      - runFlow:
+          file: ../ios/giris.yaml
+          env:
+            TAG: C72
+- extendedWaitUntil:
+    visible:
+      id: today-screen|weight-screen|offer-screen|backup-yes
+    timeout: 40000
+- tapOn:
+    id: backup-yes
+    optional: true
+- tapOn:
+    id: tab-weight
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "weight-row-.*"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-C72-kilo-duruyor
+- runFlow:
+    when:
+      notVisible:
+        id: "weight-row-.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-C72-VERI-KAYBOLDU
+- runFlow:
+    file: ../ikinci-cihaz.yaml
+    env:
+      MODE: bireysel-yokla
+      SHOT: ${SHOT}-C72b
+- runFlow:
+    when:
+      true: ${output.ik_ok != 'kapandi'}
+    commands:
+      - takeScreenshot: ${SHOT}-X-C72b-IKINCI-CIHAZ-HALA-ACIK
+
+# --- Y-C68 Tüm cihazlardan çık ---
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-account
+- scrollUntilVisible:
+    element:
+      id: account-signout-all
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: account-signout-all
+- tapOn:
+    text: "Tüm cihazlardan çık|TÜM CİHAZLARDAN ÇIK"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|welcome-signin|onboarding-who|intro-video
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-C68-tum-cihazlardan-cikti
+
+# --- yeniden giriş, sonra Y-K22: ikinci cihaz girer, kilitli telefonda BAŞKA hesap ---
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- tapOn:
+    id: welcome-signin|who-signin
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- runFlow:
+    file: ../ios/giris.yaml
+    env:
+      TAG: K22a
+- extendedWaitUntil:
+    visible:
+      id: today-screen|offer-screen|backup-yes|onboarding-start
+    timeout: 40000
+- tapOn:
+    id: backup-yes
+    optional: true
+- runFlow:
+    file: ../ikinci-cihaz.yaml
+    env:
+      MODE: bireysel
+      SHOT: ${SHOT}-K22
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: account-screen|today-screen
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-K22-kilitli
+- runFlow:
+    file: ../ios/giris.yaml
+    env:
+      EMAIL: ${EMAIL2}
+      MAILPW: ${MAILPW2}
+      TAG: K22b
+- extendedWaitUntil:
+    visible: "Başka bir hesapla giriş yapılıyor|Sil ve devam et|SİL VE DEVAM ET"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${SHOT}-K22-yabanci-veri-sorusu
+- runFlow:
+    when:
+      notVisible: "Sil ve devam et|SİL VE DEVAM ET"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K22-SORU-YOK
+- tapOn:
+    text: "Vazgeç|VAZGEÇ"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-K22-vazgec-kilitli
+- runFlow:
+    when:
+      notVisible:
+        id: account-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-K22-VAZGECTE-KILIT-KALKTI
+- runFlow:
+    file: ../ios/giris.yaml
+    env:
+      EMAIL: ${EMAIL2}
+      MAILPW: ${MAILPW2}
+      TAG: K22c
+- tapOn:
+    text: "Sil ve devam et|SİL VE DEVAM ET"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: backup-yes|backup-merge|backup-replace|onboarding-start|onboarding-who
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-K22-sil-devam

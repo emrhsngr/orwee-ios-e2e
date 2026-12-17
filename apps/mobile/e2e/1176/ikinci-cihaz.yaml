@@ -1,0 +1,35 @@
+# QA 1176: runs ikinci-cihaz.js until it answers (the "second phone", see that file). The state of an earlier call is
+# cleared first unless MODE ends in -yokla (that one reads the refresh token the sign-in left). Sets output.ik_ok.
+# env: MODE, EMAIL, MAILPW, MAIL_PROVIDER, APP_KEY, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    when:
+      true: ${MODE.indexOf('yokla') < 0}
+    commands:
+      - evalScript: ${output.ik_ok = ''; output.ik_asked = ''; output.ik_step = ''; output.ik_ch = ''; output.ik_dev = ''}
+- evalScript: ${output.ik_ok = ''}
+- repeat:
+    while:
+      true: ${output.ik_ok == ''}
+    times: 40
+    commands:
+      - runScript:
+          file: ikinci-cihaz.js
+          env:
+            MODE: ${MODE}
+            EMAIL: ${EMAIL}
+            MAILPW: ${MAILPW}
+            MAIL_PROVIDER: ${MAIL_PROVIDER}
+            APP_KEY: ${APP_KEY}
+      - runFlow:
+          when:
+            true: ${output.ik_ok == ''}
+          commands:
+            - extendedWaitUntil:
+                visible:
+                  id: never-there-1176
+                timeout: 4000
+                optional: true
+- evalScript: ${output.ik_sonuc = MODE + '-' + output.ik_ok}
+- takeScreenshot: ${SHOT}-ikinci-cihaz-${output.ik_sonuc}

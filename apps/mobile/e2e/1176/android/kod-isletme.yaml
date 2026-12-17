@@ -1,0 +1,30 @@
+# QA 1176: the business code step (e2e/1155-isletme/code.yaml) with the provider-aware ../getcode.js: waits for this
+# run's code mail on mail.tm, mail.gw or Guerrilla Mail, types it, verifies. env: EMAIL, MAILPW, MAIL_PROVIDER, AFTER, SHOT, TAG
+appId: host.exp.exponent
+---
+- evalScript: ${output.code = ''}
+- repeat:
+    while:
+      true: ${output.code == ''}
+    times: 40
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: never-there-1176
+          timeout: 4000
+          optional: true
+      - runScript:
+          file: ../getcode.js
+          env:
+            EMAIL: ${EMAIL}
+            MAILPW: ${MAILPW}
+            AFTER: ${AFTER}
+            MAIL_PROVIDER: ${MAIL_PROVIDER}
+- assertTrue: ${output.code != ''}
+- tapOn:
+    id: biz-code-input
+- inputText: ${output.code}
+# a59c764f1: the sixth digit puts the keyboard away; hideKeyboard would press Android back and leave the code screen
+- takeScreenshot: ${SHOT}-${TAG}-code
+- tapOn:
+    id: biz-code-verify
