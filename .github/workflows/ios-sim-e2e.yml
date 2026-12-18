@@ -27,7 +27,7 @@ on:
         description: 'comma list of <device>-<lang>; device 16pro | se, lang tr | en'
         default: '16pro-tr,se-en'
       suite:
-        description: 'classic (run-ios.sh) | 1162 (owner A-Z walk: 1162/run-1162.sh, mail.tm codes, business path) | 1176 (critical side paths) | 1176-ek (extra paths)'
+        description: 'classic (run-ios.sh) | 1162 (owner A-Z walk: 1162/run-1162.sh, mail.tm codes, business path) | 1176 (critical side paths) | 1176-ek (extra paths) | 1176-ek2 (rows no iOS flow had)'
         default: 'classic'
       flows:
         description: 'suite 1162 only: comma list of release | bireysel | isletme (empty: all)'
@@ -35,6 +35,9 @@ on:
       budget_min:
         description: 'suite 1162 only: minutes the flows may run, then stopped with their frames kept (0: no limit)'
         default: '0'
+      flow:
+        description: 'suite 1176 only: one flow file of apps/mobile/e2e/1176/ios without .yaml (e.g. kayit-kenar); empty: the package'
+        default: ''
       runs_on:
         description: 'macOS runner: macos-15 (arm64) | macos-15-intel | macos-13 (the EAS simulator builds are x86_64 + arm64)'
         default: 'macos-15'
@@ -43,8 +46,9 @@ permissions:
   contents: read
   actions: read # download a build from another run
 
+# lead 1213: parallel jobs, one group per suite + flow (+ device), never cancelled
 concurrency:
-  group: ios-sim-e2e
+  group: ios-sim-e2e-${{ inputs.suite }}-${{ inputs.flow || inputs.flows || 'all' }}-${{ inputs.runs }}
   cancel-in-progress: false
 
 jobs:
@@ -119,16 +123,19 @@ jobs:
           RUNS: ${{ inputs.runs }}
           SUITE: ${{ inputs.suite }}
           IN_FLOWS: ${{ inputs.flows }}
+          IN_FLOW: ${{ inputs.flow }}
           IN_BUDGET: ${{ inputs.budget_min }}
         run: |
           case "$RUNS" in *[!a-z0-9,-]*) echo "bad runs input" >&2; exit 1 ;; esac
           case "$IN_FLOWS" in *[!a-z,]*) echo "bad flows input" >&2; exit 1 ;; esac
+          case "$IN_FLOW" in *[!a-z0-9-]*) echo "bad flow input" >&2; exit 1 ;; esac
           case "${IN_BUDGET:-0}" in *[!0-9]*) echo "bad budget_min input" >&2; exit 1 ;; esac
           case "$SUITE" in
             1162) FLOWS="${IN_FLOWS:-release,bireysel,isletme}" BUDGET_S=$(( ${IN_BUDGET:-0} * 60 )) \
                     bash apps/mobile/e2e/maestro/1162/run-1162.sh "$RELEASE_APP" "$TESTER_APP" "$RUNNER_TEMP/out" "$RUNS" ;;
-            1176) bash apps/mobile/e2e/1176/ios/run-1176.sh "$RELEASE_APP" "$TESTER_APP" "$RUNNER_TEMP/out" "$RUNS" ;;
+            1176) FLOW="$IN_FLOW" bash apps/mobile/e2e/1176/ios/run-1176.sh "$RELEASE_APP" "$TESTER_APP" "$RUNNER_TEMP/out" "$RUNS" ;;
             1176-ek) PAKET=ek bash apps/mobile/e2e/1176/ios/run-1176.sh "$RELEASE_APP" "$TESTER_APP" "$RUNNER_TEMP/out" "$RUNS" ;;
+            1176-ek2) PAKET=ek2 bash apps/mobile/e2e/1176/ios/run-1176.sh "$RELEASE_APP" "$TESTER_APP" "$RUNNER_TEMP/out" "$RUNS" ;;
             classic|'') bash apps/mobile/e2e/maestro/run-ios.sh "$RELEASE_APP" "$TESTER_APP" "$RUNNER_TEMP/out" "$RUNS" ;;
             *) echo "bad suite input" >&2; exit 1 ;;
           esac

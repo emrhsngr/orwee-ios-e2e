@@ -1,0 +1,819 @@
+# QA 1176 üçüncü dalga (sahip 1213: her yol iOS + Android kanıtlı) — iOS simülatör (tester derlemesi), BİREYSEL:
+# iOS akışı olmayan satırlar; Android karşılıkları android/bireysel-ek.yaml'dan taşındı (run-1176.sh PAKET=ek2).
+# iOS farkları: geri tuşu yok → geri.yaml (X / geri oku, yoksa kenar kaydırma); izin pencereleri sub/system-alert.yaml;
+# galeri iOS Photos (galeri.yaml, en yeni foto); etiket fotoğrafı (e2e/fixtures/etiket.jpg) akış içinde addMedia ile en yeniye konur.
+# Sıra: film sonuna kadar (A02) → Kimin için? seçimsiz (A03) → kayıt (1162/signup.yaml) → geçiş → rıza VER → paket
+# fotoğrafı → besin tablosu (U108, 1 ücretli tarama) → etiket olmayan foto → okunamadı (U91, 1 ücretli tarama) →
+# sesli yazarak (U98) → gün seçici ileri (U101) → öğün kopyala (U102) → tarif bulucu, domuz araması, filtre
+# (U103 U105 U106) → toplu tarif içe aktar → incele → planla (U107) → oruç: ileri saatli başlangıç (E109), başlat /
+# bitir / sil (E110) → İlerleme boş durum + hafta ileri sınırı (E116) → Sağlık derin bağlantısı (E117) → topluluk:
+# alınmış kullanıcı adı (F127), özel grup (F122), mesaj boş / 1000 harf (F124), şikâyet / engelle menüsü (F125), ayrıl
+# (F126), geçersiz kod (F123), istek (F128) → ayarlar: su hedefi (G137), hedefler (G138), taşıma kısa parola (G140),
+# destek boş metin (G141), PDF rapor (G142), cayma (G144), tanıtımı yeniden izle (G146) → hesap sil.
+# Ağ kesme gerektiren satır yok. Sapma kareleri "X-" önekli; akış durmaz. env: EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: unset
+      camera: unset
+      microphone: unset
+      photos: allow
+# --- Y-A02 film sonuna kadar (Geç'e basılmaz) ---
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 180000
+- takeScreenshot: ${SHOT}-A02-film-basi
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 120000
+    optional: true
+- takeScreenshot: ${SHOT}-A02-film-sonu
+- runFlow:
+    when:
+      notVisible:
+        id: onboarding-who
+    commands:
+      - takeScreenshot: ${SHOT}-X-A02-FILM-KENDILIGINDEN-BITMEDI
+      - tapOn:
+          id: intro-video-skip
+          optional: true
+# --- Y-A03 seçimsiz Devam ---
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 30000
+- takeScreenshot: ${SHOT}-A03-secimsiz
+- runFlow:
+    when:
+      visible:
+        id: who-continue
+        enabled: true
+    commands:
+      - tapOn:
+          id: who-continue
+      - takeScreenshot: ${SHOT}-X-A03-SECIMSIZ-DEVAM-ILERLEDI
+
+# --- kayıt (temiz kurulumdan, gerçek mail.tm kodu) → ödeme ekranı → geçiş ---
+- runFlow:
+    file: ../../maestro/1162/signup.yaml
+    env:
+      SHOT: ${SHOT}-kayit
+- runFlow:
+    file: odeme-gec.yaml
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet|ai-consent-sheet
+    timeout: 60000
+
+# --- rıza VER (tarama için), Y-U108 paket fotoğrafı → besin tablosu ---
+- runFlow:
+    when:
+      notVisible:
+        id: capture-screen|ai-consent-sheet
+    commands:
+      - tapOn:
+          id: nudge-close
+          optional: true
+      - tapOn:
+          id: fab-add
+- tapOn:
+    id: ai-consent-check
+    optional: true
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: ai-accept
+    optional: true
+- tapOn:
+    id: ai-accept
+    optional: true
+- runFlow:
+    file: ../../maestro/sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-kamera-izni
+- tapOn:
+    id: photo-tips-ok
+    optional: true
+- addMedia:
+    - ../../fixtures/etiket.jpg
+- tapOn:
+    id: mode-package
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-U108-paket-modu
+- runFlow:
+    file: galeri.yaml
+    env:
+      SHOT: ${SHOT}-U108
+- extendedWaitUntil:
+    visible:
+      id: save-to-log|label-retake|result-empty|result-outage|result-rate|result-not-recognised
+    timeout: 180000
+    optional: true
+- takeScreenshot: ${SHOT}-U108-besin-tablosu
+- runFlow:
+    when:
+      notVisible: ".*473.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-U108-ETIKETTEKI-473-KCAL-YOK
+- tapOn:
+    id: result-close
+    optional: true
+- tapOn:
+    text: "Kaydetmeden çık|Çık|Vazgeç"
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+
+# --- Y-U91 etiket olmayan fotoğraf → "okunamadı" + yeniden çek / elle gir ---
+- addMedia:
+    - ../../../assets/dishes/adana-kebap.jpg
+- tapOn:
+    id: fab-add
+    optional: true
+- tapOn:
+    id: mode-package
+    optional: true
+- runFlow:
+    file: galeri.yaml
+    env:
+      SHOT: ${SHOT}-U91
+- extendedWaitUntil:
+    visible:
+      id: label-retake|label-manual|save-to-log|result-not-recognised|result-empty
+    timeout: 180000
+    optional: true
+- takeScreenshot: ${SHOT}-U91-etiket-okunamadi
+- runFlow:
+    when:
+      notVisible:
+        id: label-retake|label-manual|result-not-recognised|result-empty
+    commands:
+      - takeScreenshot: ${SHOT}-X-U91-OKUNAMADI-YOLU-YOK
+- tapOn:
+    id: result-close
+    optional: true
+- tapOn:
+    text: "Kaydetmeden çık|Çık|Vazgeç"
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 30000
+    optional: true
+- tapOn:
+    id: streak-close
+    optional: true
+
+# --- Y-U98 sesli (yazarak) ---
+- tapOn:
+    id: fab-voice
+    optional: true
+# --- Y-U97 mikrofon izni reddi (lead 1213: run-1176.sh PAKET=ek2 revokes the microphone with simctl privacy) ---
+- extendedWaitUntil:
+    visible:
+      id: voice-notice
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-U97-mikrofon-red
+- runFlow:
+    when:
+      notVisible:
+        id: voice-settings
+    commands:
+      - takeScreenshot: ${SHOT}-X-U97-AYARLAR-YOK
+- tapOn:
+    id: voice-type-open
+    optional: true
+- tapOn:
+    id: voice-type
+    optional: true
+- inputText: "kahvaltida 2 yumurta ve 1 dilim ekmek"
+- tapOn:
+    id: voice-send
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: voice-confirm|voice-save
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-U98-sesli-satirlar
+- tapOn:
+    id: voice-save
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - runFlow:
+          file: geri.yaml
+
+# --- Y-G153 bildirime dokun (lead 1213: ag_anahtari.py /push, xcrun simctl push; "Tartılma" notu Kilo'yu açar) ---
+- runScript:
+    file: bildirim.js
+    env:
+      KIND: weighIn
+- extendedWaitUntil:
+    visible: "QA bildirim"
+    timeout: 15000
+    optional: true
+- tapOn:
+    text: "QA bildirim"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: weight-screen
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-G153-bildirim-kilo
+- runFlow:
+    when:
+      notVisible:
+        id: weight-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-G153-BILDIRIM-ACMADI
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - runFlow:
+          file: geri.yaml
+
+# --- Y-U101 gün seçici ileri, Y-U102 öğün kopyala ---
+- tapOn:
+    id: day-picker
+    optional: true
+- tapOn:
+    id: week-next
+    optional: true
+- tapOn:
+    id: week-next
+    optional: true
+- takeScreenshot: ${SHOT}-U101-iki-hafta-ileri
+- tapOn:
+    id: back-today
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - runFlow:
+          file: geri.yaml
+- scrollUntilVisible:
+    element:
+      id: "meal-menu-.*"
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: "meal-menu-.*"
+    index: 0
+    optional: true
+- tapOn:
+    id: meal-copy
+    optional: true
+- tapOn:
+    id: "copy-day-.*"
+    index: 0
+    optional: true
+- tapOn:
+    id: meal-copy-confirm
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-U102-ogun-kopyalandi
+
+# --- Y-U103 tarif bulucu, Y-U105 domuz araması, Y-U106 filtre ---
+- tapOn:
+    id: tab-recipes
+- tapOn:
+    id: recipes-finder
+    optional: true
+- tapOn:
+    id: finder-search
+    optional: true
+- inputText: "domates"
+- hideKeyboard:
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-U103-tarif-bulucu
+- runFlow:
+    file: geri.yaml
+- tapOn:
+    id: recipes-search
+    optional: true
+- inputText: "domuz"
+- hideKeyboard:
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-U105-domuz-aramasi
+- runFlow:
+    when:
+      visible: ".*[Dd]omuz.*[Ee]ti.*|.*[Jj]ambon.*|.*[Bb]acon.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-U105-DOMUZ-TARIFI-VAR
+- tapOn:
+    id: recipes-clear
+    optional: true
+- tapOn:
+    id: recipes-filter
+    optional: true
+- tapOn:
+    id: filter-kcal
+    optional: true
+- tapOn:
+    id: filter-apply
+    optional: true
+- takeScreenshot: ${SHOT}-U106-filtre
+
+# --- Y-U107 toplu tarif: yapıştır → incele → planla ---
+- tapOn:
+    id: recipes-paste-list
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: bulk-import
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: bulk-text
+    optional: true
+- inputText: "Mercimek corbasi: kirmizi mercimek 200 g, sogan 1 adet, su 1 litre"
+- hideKeyboard:
+    optional: true
+- takeScreenshot: ${SHOT}-U107-yapistirildi
+- tapOn:
+    id: bulk-parse
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: bulk-review|bulk-review-empty|bulk-errors
+    timeout: 120000
+    optional: true
+- takeScreenshot: ${SHOT}-U107b-incele
+- tapOn:
+    id: save-all
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: bulk-plan
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-U107c-planla
+- tapOn:
+    id: plan-save
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-U107d-planlandi
+- runFlow:
+    when:
+      notVisible:
+        id: recipes-screen|today-screen
+    commands:
+      - runFlow:
+          file: geri.yaml
+
+# --- Y-E109 oruç: ileri saatli başlangıç, Y-E110 başlat / bitir / sil ---
+- tapOn:
+    id: tab-fasting
+- tapOn:
+    id: fasting-next
+    optional: true
+- tapOn:
+    id: fasting-start
+    optional: true
+- tapOn:
+    id: fasting-start-other
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: time-hour
+    timeout: 10000
+    optional: true
+# saat tekerleği yukarı kaydırılır = ileri saat (şimdiden sonrası)
+- swipe:
+    from:
+      id: time-hour
+    direction: UP
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-E109-ileri-saat
+- runFlow:
+    when:
+      notVisible:
+        id: fasting-start-problem
+    commands:
+      - takeScreenshot: ${SHOT}-X-E109-GELECEK-UYARISI-YOK
+- runFlow:
+    when:
+      visible:
+        id: fasting-start-at
+        enabled: true
+    commands:
+      - takeScreenshot: ${SHOT}-X-E109-ILERI-SAATLE-BASLAT-AKTIF
+- tapOn:
+    id: fasting-sheet-back
+    optional: true
+- tapOn:
+    id: fasting-sheet-cancel
+    optional: true
+- tapOn:
+    id: fasting-start
+    optional: true
+- tapOn:
+    id: fasting-start-now
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: fasting-end
+    optional: true
+- tapOn:
+    id: fasting-end-confirm
+    optional: true
+- tapOn:
+    id: fasting-history
+    optional: true
+- tapOn:
+    id: fasting-record-0
+    optional: true
+- tapOn:
+    id: fasting-record-delete
+    optional: true
+- takeScreenshot: ${SHOT}-E110-oruc-sil-onay
+- tapOn:
+    id: fasting-delete-confirm
+    optional: true
+- takeScreenshot: ${SHOT}-E110b-oruc-silindi
+- runFlow:
+    when:
+      notVisible:
+        id: fasting-screen
+    commands:
+      - runFlow:
+          file: geri.yaml
+
+# --- Y-E116 İlerleme: boş durum, hafta ileri sınırı ---
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: open-progress|macros-open
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: progress-screen|week-sheet
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-E116-ilerleme
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          id: week-next|week-sheet-next
+          optional: true
+- takeScreenshot: ${SHOT}-E116b-hafta-ileri-siniri
+- runFlow:
+    file: geri.yaml
+
+# --- Y-E117 Sağlık sayfası (veri yok), derin bağlantıyla ---
+- openLink: orwee://health
+- runFlow:
+    file: ../../maestro/sub/open-link-confirm.yaml
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-E117-saglik
+- runFlow:
+    file: geri.yaml
+
+# --- topluluk: Y-F127 alınmış ad, Y-F122 özel grup, Y-F124 mesaj, Y-F125 şikâyet / engelle, Y-F126 ayrıl,
+#     Y-F123 geçersiz kod, Y-F128 istek ---
+- tapOn:
+    id: tab-community
+- tapOn:
+    id: community-new-group
+    optional: true
+- tapOn:
+    id: community-join-go
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: profile-name|guidelines-agree|new-group
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: profile-name
+    commands:
+      - tapOn:
+          id: profile-name
+      - inputText: "QA 1176"
+      - tapOn:
+          id: profile-username
+      - inputText: "orwee"
+      - hideKeyboard:
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2500
+      - takeScreenshot: ${SHOT}-F127-alinmis-ad
+      - tapOn:
+          id: profile-username
+      - eraseText: 10
+      - evalScript: ${output.u = 'qa' + String(Date.now()).slice(-8)}
+      - inputText: ${output.u}
+      - hideKeyboard:
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2500
+      - tapOn:
+          id: profile-save
+          enabled: true
+- tapOn:
+    id: guidelines-agree
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: new-group
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: new-group-name
+    optional: true
+- inputText: "QA Grup iOS 1176"
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: new-group-create
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: new-group-done
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-F122-grup-kuruldu
+- tapOn:
+    id: new-group-open
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: group-screen
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: composer-send
+        enabled: true
+    commands:
+      - takeScreenshot: ${SHOT}-X-F124-BOS-MESAJ-GONDER-AKTIF
+- tapOn:
+    id: composer-input
+    optional: true
+- inputText: "Merhaba iOS 1176"
+- tapOn:
+    id: composer-send
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-F124-mesaj
+- tapOn:
+    id: group-menu
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-F125-grup-menusu
+- tapOn:
+    id: group-leave
+    optional: true
+- takeScreenshot: ${SHOT}-F126-ayril-onay
+- tapOn:
+    id: group-leave-yes
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-F126b-ayrildi
+- tapOn:
+    id: community-join-code
+    optional: true
+- tapOn:
+    id: join-code-input
+    optional: true
+- inputText: "ZZZZ9999"
+- tapOn:
+    id: join-code-submit
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-F123-gecersiz-kod
+- runFlow:
+    file: geri.yaml
+- tapOn:
+    id: community-requests
+    optional: true
+- tapOn:
+    id: requests-new
+    optional: true
+- tapOn:
+    id: request-title
+    optional: true
+- inputText: "QA istek iOS 1176"
+- tapOn:
+    id: request-body
+    optional: true
+- inputText: "Test istegi, silinebilir."
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: request-submit
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-F128-istek
+- runFlow:
+    file: geri.yaml
+- tapOn:
+    id: tab-today
+
+# --- ayarlar: Y-G137 su hedefi, Y-G138 hedefler, Y-G140 taşıma kısa parola, Y-G142 rapor, Y-G144 cayma,
+#     Y-G141 destek, Y-G146 tanıtım ---
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: settings-water
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: settings-water
+- repeat:
+    times: 25
+    commands:
+      - tapOn:
+          id: water-goal
+          optional: true
+- takeScreenshot: ${SHOT}-G137-su-hedefi
+- runFlow:
+    file: geri.yaml
+- tapOn:
+    id: settings-goals
+    optional: true
+- takeScreenshot: ${SHOT}-G138-hedefler
+- runFlow:
+    file: geri.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-transfer
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: settings-transfer
+    optional: true
+- tapOn:
+    id: transfer-pw
+    optional: true
+- inputText: "kisa"
+- tapOn:
+    id: transfer-pw2
+    optional: true
+- inputText: "kisa"
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: transfer-create
+    optional: true
+- takeScreenshot: ${SHOT}-G140-kisa-parola
+- runFlow:
+    file: geri.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-report
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: settings-report
+    optional: true
+- tapOn:
+    id: report-next
+    optional: true
+- tapOn:
+    id: report-create
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: ${SHOT}-G142-rapor
+# iOS paylaşım sayfası açıldıysa kapatılır
+- tapOn:
+    text: "Close|Kapat|Vazgeç|Cancel"
+    optional: true
+- runFlow:
+    file: geri.yaml
+- runFlow:
+    when:
+      notVisible:
+        id: settings-screen
+    commands:
+      - runFlow:
+          file: geri.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-withdrawal
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: settings-withdrawal
+    optional: true
+- takeScreenshot: ${SHOT}-G144-cayma
+- runFlow:
+    file: geri.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-support
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: settings-support
+    optional: true
+- takeScreenshot: ${SHOT}-G141-destek
+- runFlow:
+    file: geri.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-replay-intro
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: settings-replay-intro
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-G146-tanitim
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 30000
+    optional: true
+
+# --- hesap sil (iOS onay penceresi "Kalıcı olarak sil") ---
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 40000
+- tapOn:
+    id: settings-account
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: account-delete
+- tapOn:
+    text: "Kalıcı olarak sil"
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|welcome-signin|onboarding-who|intro-video
+    timeout: 60000
+- takeScreenshot: ${SHOT}-hesap-silindi

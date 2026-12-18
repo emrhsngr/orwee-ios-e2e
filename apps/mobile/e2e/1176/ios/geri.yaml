@@ -1,0 +1,23 @@
+# QA 1176 (iOS): Android'in geri tuşunun karşılığı. iOS'ta geri tuşu yok: ekranın kapat (X) / geri oku; ikisi de yoksa
+# sol kenardan kaydırma (yığın geri hareketi). Tek bir geri adımı: X/ok basıldıysa kaydırma yapılmaz.
+appId: ai.orwee.app
+---
+- evalScript: ${output.geri = 0}
+- runFlow:
+    when:
+      visible:
+        id: header-close|header-back
+    commands:
+      - tapOn:
+          id: header-close|header-back
+      - evalScript: ${output.geri = 1}
+- runFlow:
+    when:
+      true: ${output.geri == 0}
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 85%, 50%
+          duration: 400
+- waitForAnimationToEnd:
+    timeout: 1500

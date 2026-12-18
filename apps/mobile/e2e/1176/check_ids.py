@@ -4,7 +4,7 @@ Reads the ids from apps/mobile/src (testID / approveTestID / `testID: '…'`, st
 becomes the pattern biz-output-.+) and checks every `id:` of e2e/1176/**/*.yaml plus the ids the web scripts click.
 A flow id may be a Maestro regex ("a|b", "entry-(?!sheet).+", "biz-output-[0-9]+"): its top-level alternatives are
 checked one by one; a regex alternative passes when a code id (or a sample of a template id) matches it.
-Not checked: ids that come from env (${…}) and the deliberate never-there-* waits.
+Not checked: ids that come from env (${…}) and the deliberate never-there-* waits, Android system dialog ids (android:id/…).
 
   python apps/mobile/e2e/1176/check_ids.py        → exit 1 and the list when an id is not in the code
 """
@@ -118,7 +118,7 @@ def main() -> int:
     pool = sorted(static) + samples
     bad = []
     for where, fid in flow_ids():
-        if '${' in fid or fid.startswith('never-there'):
+        if '${' in fid or fid.startswith(('never-there', 'android:id/')):
             continue
         for alt in alternatives(fid):
             lits = expand(alt)

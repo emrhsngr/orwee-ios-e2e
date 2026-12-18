@@ -1,0 +1,28 @@
+# QA 1176 Y-K16 iOS (lead 1213: "simülatörde ağ kesilemez" artık değil): the code request without a network says
+# "İnternet yok. Bağlanınca tekrar deneyin." and no code is sent. The network is cut through ag_anahtari.py (must be
+# running with sudo on the runner). Start: the e-mail step of the personal sign-in on screen. env: EMAIL, SHOT
+appId: ai.orwee.app
+---
+- extendedWaitUntil:
+    visible:
+      id: account-email-screen
+    timeout: 20000
+- tapOn:
+    id: account-email-input
+- eraseText: 60
+- inputText: ${EMAIL}
+- hideKeyboard
+# AGSIZ-BASLA
+- runScript: ag-kes.js
+- tapOn:
+    id: account-email-send
+- extendedWaitUntil:
+    visible:
+      id: account-email-error
+    timeout: 25000
+- takeScreenshot: ${SHOT}-K16-agsiz-kod
+- assertVisible: "İnternet yok.*"
+- assertNotVisible:
+    id: account-code-input
+# AGSIZ-BITTI
+- runScript: ag-ac.js

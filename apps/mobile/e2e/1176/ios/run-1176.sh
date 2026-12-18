@@ -13,6 +13,8 @@ set -o pipefail
 RELEASE_APP="$1"; TESTER_APP="$2"; OUT="$3"; RUNS="${4:-16pro-tr}"
 # PAKET=kritik (default, the three flows above, ~50 min) | ek (second wave: bireysel-ek.yaml + isletme-ek.yaml on the
 # tester build, ~65 min: a second run, after the critical one)
+# | ek2 (third wave, owner 1213: bireysel-ek2.yaml, the rows no iOS flow had, ~45 min; 2 paid scans)
+# | 1213 (lead 1213: k16-agsiz, k17-429; UZUN=1 adds k10-sure, +11 min; needs sudo for ag_anahtari.py)
 # | iki-cihaz (oturum-iki-cihaz.yaml + isletme-iki-cihaz.yaml: the second phone is ../ikinci-cihaz.js; the personal
 # one needs the app key the build carries, given as ORWEE_APP_KEY, never printed; ~35 min)
 PAKET="${PAKET:-kritik}"
@@ -87,6 +89,15 @@ flow() { # udid dir name flow.yaml [maestro -e args...]
   kill -INT "$vid" 2>/dev/null; wait "$vid" 2>/dev/null
   kill "$logp" 2>/dev/null; wait "$logp" 2>/dev/null
   grep -E "ReactNativeJS|RCTFatal|Unhandled|SIGABRT|EXC_[A-Z]|[Cc]rash(ed)? |Terminating app" "$dir/$name/app.log" > "$dir/$name/app-errors.log" || true
+  # Y-G155 (lider 1213): the system log of this flow's time window, scanned for a crash / kill of the app (the stream
+  # above sees only the app's own process; a crash is written by ReportCrash / runningboardd / SpringBoard)
+  xcrun simctl spawn "$udid" log show --last "$((SECONDS - started + 30))s" --style compact \
+    --predicate "process == \"$EXE\" OR process == \"ReportCrash\" OR process == \"runningboardd\" OR process == \"SpringBoard\"" \
+    2>/dev/null | grep -E "Terminating app due to|RCTFatal|EXC_(BAD_ACCESS|CRASH|BREAKPOINT)|SIGABRT|SIGSEGV|$EXE.*(crash|jetsam)|(crash|jetsam).*$EXE" \
+    > "$dir/$name/cokme.log" || true
+  if [ -s "$dir/$name/cokme.log" ]; then
+    mkdir -p "$dir/$name/shots"; cp "$dir/$name/cokme.log" "$dir/$name/shots/$name-X-G155-COKME.log"
+  fi
   if [ -s "$dir/$name/video.mp4" ] && avconvert --preset PresetLowQuality --source "$dir/$name/video.mp4" --output "$dir/$name/video-small.mp4" --replace >/dev/null 2>&1; then
     rm -f "$dir/$name/video.mp4"
   fi
@@ -95,12 +106,21 @@ flow() { # udid dir name flow.yaml [maestro -e args...]
   [ $rc -eq 0 ] || { result=FAIL; FAILED+=("$name"); }
   # "X-" screenshots: a step that did not behave as the code says (the flow goes on; the matrix row is open)
   local flags
-  flags="$(find "$dir/$name/shots" -name '*-X-*.png' 2>/dev/null | wc -l | tr -d ' ')"
+  flags="$(find "$dir/$name/shots" \( -name '*-X-*.png' -o -name '*-X-G155-*.log' \) 2>/dev/null | wc -l | tr -d ' ')"
   printf '%-30s %s  %4ss  shots=%s  sapma(X-)=%s  error-lines=%s\n' "$name" "$result" "$((SECONDS - started))" \
     "$(find "$dir/$name/shots" -name '*.png' 2>/dev/null | wc -l | tr -d ' ')" "$flags" "$(wc -l < "$dir/$name/app-errors.log" | tr -d ' ')" | tee -a "$SUMMARY"
-  find "$dir/$name/shots" -name '*-X-*.png' -exec basename {} \; 2>/dev/null | sed 's/^/    /' | tee -a "$SUMMARY"
+  find "$dir/$name/shots" \( -name '*-X-*.png' -o -name '*-X-G155-*.log' \) -exec basename {} \; 2>/dev/null | sed 's/^/    /' | tee -a "$SUMMARY"
   [ $rc -eq 0 ] || { echo "--- $name: last lines" >> "$SUMMARY"; tail -25 "$dir/$name/maestro.txt" >> "$SUMMARY"; }
 }
+
+# lead 1213: the network switch / notification helper (ag_anahtari.py) for the packages whose flows call it
+HELPER=""
+if [ "$PAKET" != iki-cihaz ]; then   # kritik: isletme-kenar I54; ek2: G153; 1213: K16
+  sudo -n BUNDLE="$BUNDLE" python3 "$HERE/ag_anahtari.py" > "$OUT/ag-anahtari.log" 2>&1 &
+  HELPER=$!
+  sleep 1
+  trap 'sudo -n kill "$HELPER" 2>/dev/null; true' EXIT
+fi
 
 IFS=',' read -ra LIST <<< "$RUNS"
 for run in "${LIST[@]}"; do
@@ -125,11 +145,38 @@ for run in "${LIST[@]}"; do
   read -r E1 P1 <<< "$(inbox)"; sleep 3; read -r E2 P2 <<< "$(inbox)"; sleep 3; read -r E3 P3 <<< "$(inbox)"
   [ -n "$E3" ] || { echo "mail.tm inbox could not be made" | tee -a "$SUMMARY"; exit 1; }
 
-  if [ "$PAKET" = iki-cihaz ]; then
+  if [ -n "${FLOW:-}" ]; then
+    # lead 1213: one flow file per job (parallel jobs in the public repo); the store build only for odeme-kenar
+    case "$FLOW" in
+      odeme-kenar) app="$RELEASE_APP"; tag=o ;; kayit-kenar) app="$TESTER_APP"; tag=k ;; isletme-kenar) app="$TESTER_APP"; tag=i ;;
+      bireysel-ek) app="$TESTER_APP"; tag=be ;; isletme-ek) app="$TESTER_APP"; tag=ie ;; bireysel-ek2) app="$TESTER_APP"; tag=b2 ;;
+      *) app="$TESTER_APP"; tag="$FLOW" ;;
+    esac
+    [ -f "$HERE/$FLOW.yaml" ] || { echo "no flow $FLOW.yaml" | tee -a "$SUMMARY"; exit 1; }
+    xcrun simctl install "$udid" "$app"
+    [ "$FLOW" = bireysel-ek2 ] && { xcrun simctl privacy "$udid" revoke microphone "$BUNDLE" || true; }
+    flow "$udid" "$dir" "$run-$FLOW" "$FLOW.yaml" -e SHOT="$run-$tag" -e EMAIL="$E1" -e MAILPW="$P1" -e MAIL_PROVIDER=mailtm
+  elif [ "$PAKET" = iki-cihaz ]; then
     xcrun simctl install "$udid" "$TESTER_APP"
     flow "$udid" "$dir" "$run-oturum-iki-cihaz" oturum-iki-cihaz.yaml -e SHOT="$run-oc" -e EMAIL="$E1" -e MAILPW="$P1" \
       -e EMAIL2="$E3" -e MAILPW2="$P3" -e MAIL_PROVIDER=mailtm -e APP_KEY="${ORWEE_APP_KEY:-}"
     flow "$udid" "$dir" "$run-isletme-iki-cihaz" isletme-iki-cihaz.yaml -e SHOT="$run-ic" -e EMAIL="$E2" -e MAILPW="$P2" -e MAIL_PROVIDER=mailtm
+  elif [ "$PAKET" = ek2 ]; then
+    xcrun simctl install "$udid" "$TESTER_APP"
+    # lead 1213: Y-U97 (microphone refused) and Y-G153 (notification tap through ag_anahtari.py /push)
+    xcrun simctl privacy "$udid" revoke microphone "$BUNDLE" || true
+    flow "$udid" "$dir" "$run-bireysel-ek2" bireysel-ek2.yaml -e SHOT="$run-b2" -e EMAIL="$E1" -e MAILPW="$P1"
+  elif [ "$PAKET" = 1213 ]; then
+    # lead 1213: the short rows that were "otomasyon dışı" (each flow from a fresh install's e-mail step)
+    xcrun simctl install "$udid" "$TESTER_APP"
+    flow "$udid" "$dir" "$run-k16" eposta-adimi.yaml -e SHOT="$run-k16"
+    flow "$udid" "$dir" "$run-k16b" k16-agsiz.yaml -e SHOT="$run-k16" -e EMAIL="$E1"
+    flow "$udid" "$dir" "$run-k17" eposta-adimi.yaml -e SHOT="$run-k17"
+    flow "$udid" "$dir" "$run-k17b" k17-429.yaml -e SHOT="$run-k17" -e EMAIL="$E2"
+    if [ "${UZUN:-0}" = 1 ]; then   # weekly long package: +11 min
+      flow "$udid" "$dir" "$run-k10" eposta-adimi.yaml -e SHOT="$run-k10"
+      flow "$udid" "$dir" "$run-k10b" k10-sure.yaml -e SHOT="$run-k10" -e EMAIL="$E3" -e MAILPW="$P3" -e MAIL_PROVIDER=mailtm
+    fi
   elif [ "$PAKET" = ek ]; then
     xcrun simctl install "$udid" "$TESTER_APP"
     flow "$udid" "$dir" "$run-bireysel-ek" bireysel-ek.yaml -e SHOT="$run-be" -e EMAIL="$E1" -e MAILPW="$P1"

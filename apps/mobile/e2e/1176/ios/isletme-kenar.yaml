@@ -216,6 +216,45 @@ appId: ai.orwee.app
 - tapOn:
     id: header-back
     optional: true
+# Y-I54 ağ yok: Ürünler ve Çıktılar (lead 1213: ag_anahtari.py keser; hata ile "boş" aynı anda görünmemeli)
+- runScript: ag-kes.js
+- tapOn:
+    id: biz-tab-outputs
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-I54-agsiz-ciktilar
+- runFlow:
+    when:
+      visible:
+        id: biz-outputs-empty
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: biz-outputs-error
+          commands:
+            - takeScreenshot: ${SHOT}-X-I54-HATA-VE-BOS-BIRLIKTE
+- tapOn:
+    id: biz-tab-products
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-I54b-agsiz-urunler
+- runFlow:
+    when:
+      visible:
+        id: biz-products-empty
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: biz-products-error
+          commands:
+            - takeScreenshot: ${SHOT}-X-I54b-HATA-VE-BOS-BIRLIKTE
+- runScript: ag-ac.js
+- waitForAnimationToEnd:
+    timeout: 4000
 # Y-I21 anlamsız tarif
 - tapOn:
     id: biz-tab-add

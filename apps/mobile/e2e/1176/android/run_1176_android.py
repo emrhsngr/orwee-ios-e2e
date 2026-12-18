@@ -22,6 +22,7 @@ sys.path.insert(0, str(E2E))
 sys.path.insert(0, str(HERE.parent))
 from tempmail import Inbox  # noqa: E402
 import fixtures_1176  # noqa: E402
+import cokme  # noqa: E402  Y-G155
 
 SERIAL, PORT, FLOW = sys.argv[1], sys.argv[2], sys.argv[3]
 SHOT = sys.argv[4] if len(sys.argv) > 4 else 'a'
@@ -102,18 +103,17 @@ cmd = [MAESTRO, '--device', SERIAL, 'test', '--test-output-dir', str(SHORT), '--
        '-e', f'MAIL_PROVIDER={provider}', '-e', f'DOMAIN={domain}',
        '-e', f'EMAIL2={box2.address}', '-e', f'MAILPW2={box2.password}', '-e', f'APP_KEY={app_key}',
        str(HERE / FLOW)]
+cokme.temizle([ADB, '-s', SERIAL])  # Y-G155: the logs of this run only
 r = subprocess.run(cmd, env=env, cwd=str(SHORT))
 adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable', check=False)
 OUT.mkdir(parents=True, exist_ok=True)
-# Y-G155: Android's crash buffer of this run (an app crash in Expo Go lands here)
-crash = subprocess.run([ADB, '-s', SERIAL, 'logcat', '-d', '-b', 'crash'], capture_output=True, text=True, errors='replace').stdout
-(OUT / 'crash-buffer.txt').write_text(crash, encoding='utf-8')
-print('crash buffer lines:', len([x for x in crash.splitlines() if x.strip()]))
+# Y-G155: an Expo Go crash / ANR during the run is a deviation (cokme.py)
+crash_hits = cokme.tara([ADB, '-s', SERIAL], OUT, SHOT)
 OUT.mkdir(parents=True, exist_ok=True)
 shots = sorted(SHORT.rglob('*.png'))
 for f in shots:
     shutil.copy2(f, OUT / f.name)
-flags = [f.name for f in shots if f.name.startswith(f'{SHOT}-X-')]
+flags = [f.name for f in shots if f.name.startswith(f'{SHOT}-X-')] + ([f'{SHOT}-X-G155 (cokme-gunluk.txt)'] if crash_hits else [])
 if Path(FLOW).stem == 'isletme-deneme':
     names = ' '.join(f.name for f in shots)
     tried[domain] = 'kapali' if 'X-I19-DENEME-YOK' in names else 'acik' if 'I19-tarif-1' in names else 'belirsiz'

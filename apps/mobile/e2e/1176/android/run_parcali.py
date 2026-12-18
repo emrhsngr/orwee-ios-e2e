@@ -29,6 +29,7 @@ sys.path.insert(0, str(E2E))
 sys.path.insert(0, str(HERE.parent))
 from tempmail import Inbox  # noqa: E402
 import fixtures_1176  # noqa: E402
+import cokme  # noqa: E402  Y-G155
 
 SERIAL, PORT, FLOW = sys.argv[1], sys.argv[2], sys.argv[3]
 SHOT = sys.argv[4] if len(sys.argv) > 4 else 'a'
@@ -119,6 +120,7 @@ common = ['-e', f'METRO=exp://127.0.0.1:{PORT}', '-e', f'EMAIL={box.address}', '
           '-e', 'MAIL_PROVIDER=mailtm', '-e', f'DOMAIN={box.address.split("@")[1]}',
           '-e', f'EMAIL2={box2.address}', '-e', f'MAILPW2={box2.password}', '-e', f'APP_KEY={app_key}']
 
+cokme.temizle([ADB, '-s', SERIAL])  # Y-G155: the logs of this run only
 rc, verified = 0, False
 for i, (offline, part) in enumerate(parts, 1):
     pf = HERE / f'_parca-{i}-{Path(FLOW).name}'
@@ -149,7 +151,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 shots = sorted(SHORT.rglob('*.png'))
 for f in shots:
     shutil.copy2(f, OUT / f.name)
-flags = [f.name for f in shots if f.name.startswith(f'{SHOT}-X-')]
+crash_hits = cokme.tara([ADB, '-s', SERIAL], OUT, SHOT)  # Y-G155
+flags = [f.name for f in shots if f.name.startswith(f'{SHOT}-X-')] + ([f'{SHOT}-X-G155 (cokme-gunluk.txt)'] if crash_hits else [])
 print('screens ->', OUT, len(shots), 'exit', rc)
 print('sapmalar (X-):', len(flags))
 for x in flags:

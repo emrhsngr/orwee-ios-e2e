@@ -1,0 +1,45 @@
+# QA 1176 Y-K17 iOS (lead 1213: "otomasyon dışı" değil): the server's 429 on the phone, made for real. Code mails are limited
+# to 5 per address + network address in 15 min (apps/api accounts/routes.ts mailPerEmailIp); the 6th request answers
+# 429 with Retry-After and the screen says "Çok sık denendi. N dk sonra tekrar deneyin." (lib/account/flow.ts).
+# Start: the e-mail step of the personal sign-in on screen (account-email-screen). Use an inbox of its own (EMAIL): it
+# gets 5 code mails and stays locked for 15 min. env: EMAIL, SHOT
+appId: ai.orwee.app
+---
+- extendedWaitUntil:
+    visible:
+      id: account-email-screen
+    timeout: 20000
+- tapOn:
+    id: account-email-input
+- eraseText: 60
+- inputText: ${EMAIL}
+- hideKeyboard
+# five sends go out (each opens the code step; "E-postayı değiştir" goes back with the address kept), the sixth is 429
+- repeat:
+    times: 6
+    while:
+      notVisible:
+        id: account-email-error
+    commands:
+      - tapOn:
+          id: account-email-send
+      - extendedWaitUntil:
+          visible:
+            id: account-code-input|account-email-error
+          timeout: 25000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: account-code-change
+          commands:
+            - tapOn:
+                id: account-code-change
+            - extendedWaitUntil:
+                visible:
+                  id: account-email-screen
+                timeout: 10000
+- takeScreenshot: ${SHOT}-K17-429
+- assertVisible:
+    id: account-email-error
+- assertVisible: ".*\\d+ dk sonra.*"

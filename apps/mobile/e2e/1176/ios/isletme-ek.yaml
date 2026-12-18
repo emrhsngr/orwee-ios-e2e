@@ -196,6 +196,52 @@ appId: ai.orwee.app
     visible:
       id: biz-product|biz-new-error
     timeout: 180000
+# Y-I29 çevirileri düzenle (sahip 1213 üçüncü dalga: iOS'ta akışı yoktu)
+- scrollUntilVisible:
+    element:
+      id: biz-translations
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: biz-translations
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-translations-sheet
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-I29-ceviriler
+- tapOn:
+    id: "biz-translation-.+"
+    index: 0
+    optional: true
+- inputText: " QA"
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: biz-translations-save
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-I29b-ceviri-kaydedildi
+- runFlow:
+    when:
+      visible:
+        id: biz-translations-sheet
+    commands:
+      - takeScreenshot: ${SHOT}-X-I29-KAYDET-SONRASI-SAYFA-ACIK
+      - swipe:
+          start: 50%, 40%
+          end: 50%, 95%
+          duration: 400
+- scrollUntilVisible:
+    element:
+      id: biz-portion
+    direction: UP
+    timeout: 20000
+    optional: true
 # Y-I24 porsiyon 0
 - tapOn:
     id: biz-portion

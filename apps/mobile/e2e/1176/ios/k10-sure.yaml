@@ -1,0 +1,39 @@
+# QA 1176 Y-K10 (lead 1213, weekly long package only: +11 min): an e-mail code older than its 10 minutes is refused with
+# "Kodun süresi doldu. Yeni kod isteyin." The code is read from the inbox, typed after 11 minutes. Start: the e-mail
+# step on screen (eposta-adimi.yaml). env: EMAIL, MAILPW, SHOT, MAIL_PROVIDER (optional)
+appId: ai.orwee.app
+---
+- tapOn:
+    id: account-email-input
+- eraseText: 60
+- inputText: ${EMAIL}
+- hideKeyboard
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: account-email-send
+- extendedWaitUntil:
+    visible:
+      id: account-code-input
+    timeout: 30000
+# the code's 10 minutes run out (CODE_TTL_MS, apps/api accounts/service.ts); nothing on screen has this id
+- extendedWaitUntil:
+    visible:
+      id: k10-never-there
+    timeout: 660000
+    optional: true
+- runFlow:
+    file: kod.yaml
+    env:
+      EMAIL: ${EMAIL}
+      MAILPW: ${MAILPW}
+      AFTER: ${output.after}
+      SHOT: ${SHOT}-K10
+      TAG: k10
+      INPUT: account-code-input
+      VERIFY: account-code-verify
+- extendedWaitUntil:
+    visible:
+      id: account-code-error
+    timeout: 20000
+- takeScreenshot: ${SHOT}-K10-sure-doldu
+- assertVisible: "Kodun süresi doldu.*"

@@ -1,0 +1,472 @@
+# QA 1176 üçüncü dalga (sahip 1213: her yol iOS + Android kanıtlı) — Android Expo Go, BİREYSEL: hiçbir Android akışında
+# olmayan satırlar (iOS karşılığı ios/bireysel-ek2.yaml). Ağ kesme gerektiren satır yok (run_parcali gerekmez).
+#   python apps/mobile/e2e/1176/android/run_1176_android.py <serial> <metro-port> bireysel-ek2.yaml
+# Sıra: kayıt (1155/odeme-durak.yaml, NOTIFY=yes: hatırlatma "Evet" + sistem penceresinde "İzin verme" → akış sürer,
+# K33) → deneme başlat → "Az önce yediniz mi?" penceresi kapatılır, öldür-aç sonrası aynı gün yine çıkmaz (U75) → rıza
+# VER → paket fotoğrafı → besin tablosu (U108, 1 ücretli tarama) → etiket olmayan foto → okunamadı (U91, 1 ücretli
+# tarama) → elle ürün adı 130 harf → 120'de durur (U96) → tarif porsiyon 0,5 alt / 20 üst sınır → günlüğe ekle (U104)
+# → toplu tarif yapıştır → incele → planla (U107) → oruç ileri saatli başlangıç (E109) → topluluk: herkese açık grupta
+# başkasının mesajını şikâyet et / engelle (F125) → hesap sil (1155/delete.yaml).
+# Fotoğraflar akış içinde addMedia ile cihaza konur (en yeni olan seçicide ilk karede): e2e/fixtures/etiket.jpg,
+# e2e/fixtures/plate.jpg. Sapma kareleri "X-" önekli; akış durmaz.
+# env: METRO, EMAIL, MAILPW, SHOT
+appId: host.exp.exponent
+---
+# --- kayıt + Y-K33 hatırlatma Evet + sistem izni reddi ---
+- runFlow:
+    file: ../../1155/odeme-durak.yaml
+    env:
+      NOTIFY: "yes"
+- extendedWaitUntil:
+    visible:
+      id: offer-start
+    timeout: 20000
+- takeScreenshot: ${SHOT}-K33-akis-surdu-odeme
+
+# --- deneme başlat ---
+- scrollUntilVisible:
+    element:
+      id: offer-terms-check
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: offer-terms-check
+    commands:
+      - tapOn:
+          id: offer-terms-check
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: offer-terms-approve
+          enabled: true
+- tapOn:
+    id: offer-consents-waiver
+- tapOn:
+    id: offer-start
+
+# --- rıza ekranı burada reddedilmez: önce ana sayfa (U75) için kapatılır ---
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent-sheet|nudge-sheet
+    timeout: 60000
+- tapOn:
+    text: "Reddet"
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: capture-screen
+    commands:
+      - tapOn:
+          id: capture-close
+          optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen|nudge-sheet
+    commands:
+      - back
+
+# --- Y-U75 "Az önce yediniz mi?": kapatılır, aynı gün yine çıkmaz ---
+- extendedWaitUntil:
+    visible:
+      id: nudge-sheet
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${SHOT}-U75-az-once-yediniz-mi
+- runFlow:
+    when:
+      notVisible:
+        id: nudge-sheet
+    commands:
+      - takeScreenshot: ${SHOT}-X-U75-PENCERE-CIKMADI
+- tapOn:
+    id: nudge-close
+    optional: true
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: today-screen|nudge-sheet|offer-screen
+      SHOT: ${SHOT}-U75b-oldur-ac
+- extendedWaitUntil:
+    visible:
+      id: nudge-sheet
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-U75b-ikinci-acilis
+- runFlow:
+    when:
+      visible:
+        id: nudge-sheet
+    commands:
+      - takeScreenshot: ${SHOT}-X-U75-AYNI-GUN-YINE-CIKTI
+      - tapOn:
+          id: nudge-close
+
+# --- rıza VER, Y-U108 paket fotoğrafı → besin tablosu (1 ücretli tarama) ---
+- addMedia:
+    - ../../fixtures/etiket.jpg
+- tapOn:
+    id: fab-add
+- tapOn:
+    id: ai-consent-check
+    optional: true
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: ai-accept
+    optional: true
+- tapOn:
+    id: ai-accept
+    optional: true
+- runFlow: expo-izin.yaml
+- tapOn:
+    id: photo-tips-ok
+    optional: true
+- runFlow: expo-izin.yaml
+- tapOn:
+    id: mode-package
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-U108-paket-modu
+- tapOn:
+    id: capture-gallery|capture-gallery-inline
+- runFlow:
+    file: ../../1155-isletme/pick-photo.yaml
+- extendedWaitUntil:
+    visible:
+      id: save-to-log|label-retake|label-manual|result-empty|result-outage|result-rate|result-not-recognised|choice-0
+    timeout: 120000
+    optional: true
+- extendedWaitUntil:
+    visible: "Orwee sizi tan.*"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible: "Orwee sizi tan.*"
+    commands:
+      - tapOn: "Şimdi değil"
+- takeScreenshot: ${SHOT}-U108-besin-tablosu
+- runFlow:
+    when:
+      notVisible: ".*473.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-U108-ETIKETTEKI-473-KCAL-YOK
+- tapOn:
+    id: result-close
+    optional: true
+- tapOn:
+    text: "Kaydetmeden çık|Çık"
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+
+# --- Y-U91 etiket olmayan fotoğraf (tabak) paket modunda → okunamadı + yeniden çek / elle gir ---
+- addMedia:
+    - ../../fixtures/plate.jpg
+- tapOn:
+    id: fab-add
+    optional: true
+- runFlow: expo-izin.yaml
+- tapOn:
+    id: mode-package
+    optional: true
+- tapOn:
+    id: capture-gallery|capture-gallery-inline
+- runFlow:
+    file: ../../1155-isletme/pick-photo.yaml
+- extendedWaitUntil:
+    visible:
+      id: label-retake|label-manual|save-to-log|result-not-recognised|result-empty
+    timeout: 120000
+    optional: true
+- takeScreenshot: ${SHOT}-U91-etiket-okunamadi
+- runFlow:
+    when:
+      notVisible:
+        id: label-retake|label-manual|result-not-recognised|result-empty
+    commands:
+      - takeScreenshot: ${SHOT}-X-U91-OKUNAMADI-YOLU-YOK
+- tapOn:
+    id: result-close
+    optional: true
+- tapOn:
+    text: "Kaydetmeden çık|Çık"
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+    optional: true
+
+# --- Y-U96 elle ürün adı 130 harf → 120'de durur ---
+- tapOn:
+    id: fab-search
+- tapOn:
+    id: food-search-input
+- inputText: "zx yemegi ek2"
+- extendedWaitUntil:
+    visible:
+      id: empty-manual
+    timeout: 20000
+- tapOn:
+    id: empty-manual
+- tapOn:
+    id: product-name
+- eraseText: 40
+- inputText: "Cok uzun ad 0123456789 Cok uzun ad 0123456789 Cok uzun ad 0123456789 Cok uzun ad 0123456789 Cok uzun ad 0123456789 Cok uzun ad 012345"
+- hideKeyboard
+- takeScreenshot: ${SHOT}-U96-uzun-ad
+- copyTextFrom:
+    id: product-name
+- evalScript: ${output.adlen = String(maestro.copiedText.length)}
+- takeScreenshot: ${SHOT}-U96-ad-uzunlugu-${output.adlen}
+- runFlow:
+    when:
+      true: ${maestro.copiedText.length > 120}
+    commands:
+      - takeScreenshot: ${SHOT}-X-U96-AD-120-USTU
+- back
+- back
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
+    optional: true
+
+# --- Y-U104 tarif porsiyonu: alt sınır 0,5, üst sınır 20 → günlüğe ekle ---
+- tapOn:
+    id: tab-recipes
+- tapOn:
+    id: "recipe-card-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: dish-add
+    timeout: 15000
+- tapOn:
+    id: dish-add
+- extendedWaitUntil:
+    visible:
+      id: dish-log-confirm
+    timeout: 10000
+- repeat:
+    times: 6
+    commands:
+      - tapOn:
+          id: dish-portions-dec
+          optional: true
+- takeScreenshot: ${SHOT}-U104-porsiyon-alt
+- repeat:
+    times: 45
+    commands:
+      - tapOn:
+          id: dish-portions-inc
+          optional: true
+- takeScreenshot: ${SHOT}-U104b-porsiyon-ust
+- tapOn:
+    id: dish-log-confirm
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-U104c-gunluge-eklendi
+- tapOn:
+    text: "Devam"
+    optional: true
+
+# --- Y-U107 toplu tarif: yapıştır → incele → planla ---
+- tapOn:
+    id: tab-recipes
+    optional: true
+- tapOn:
+    id: recipes-paste-list
+- extendedWaitUntil:
+    visible:
+      id: bulk-import
+    timeout: 15000
+- tapOn:
+    id: bulk-text
+- inputText: "Mercimek corbasi: kirmizi mercimek 200 g, sogan 1 adet, su 1 litre"
+- hideKeyboard
+- takeScreenshot: ${SHOT}-U107-yapistirildi
+- tapOn:
+    id: bulk-parse
+- extendedWaitUntil:
+    visible:
+      id: bulk-review|bulk-review-empty|bulk-errors
+    timeout: 120000
+- takeScreenshot: ${SHOT}-U107b-incele
+- tapOn:
+    id: save-all
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: bulk-plan
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-U107c-planla
+- tapOn:
+    id: plan-save
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-U107d-planlandi
+- runFlow:
+    when:
+      notVisible:
+        id: recipes-screen|today-screen
+    commands:
+      - back
+
+# --- Y-E109 oruç: ileri saatli başlangıç → "gelecekte olamaz", kaydet pasif ---
+- tapOn:
+    id: tab-fasting
+- tapOn:
+    id: fasting-next
+    optional: true
+- tapOn:
+    id: fasting-start
+    optional: true
+- tapOn:
+    id: fasting-start-other
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: time-hour
+    timeout: 10000
+    optional: true
+# saat tekerleği yukarı kaydırılır = ileri saat (şimdiden sonrası)
+- swipe:
+    from:
+      id: time-hour
+    direction: UP
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-E109-ileri-saat
+- runFlow:
+    when:
+      notVisible:
+        id: fasting-start-problem
+    commands:
+      - takeScreenshot: ${SHOT}-X-E109-GELECEK-UYARISI-YOK
+- runFlow:
+    when:
+      visible:
+        id: fasting-start-at
+        enabled: true
+    commands:
+      - takeScreenshot: ${SHOT}-X-E109-ILERI-SAATLE-BASLAT-AKTIF
+- tapOn:
+    id: fasting-sheet-back
+    optional: true
+- tapOn:
+    id: fasting-sheet-cancel
+    optional: true
+- back
+
+# --- Y-F125 herkese açık grupta başkasının mesajı: şikâyet et, engelle ---
+- tapOn:
+    id: tab-community
+- extendedWaitUntil:
+    visible:
+      id: "group-.+"
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: "group-(?!screen|menu|tabs|cover|icon|join|leave|members|error|description).+"
+    index: 0
+    optional: true
+- tapOn:
+    id: group-join
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: profile-name|guidelines-agree|group-screen
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: profile-name
+    commands:
+      - tapOn:
+          id: profile-name
+      - inputText: "QA Ek2"
+      - tapOn:
+          id: profile-username
+      - evalScript: ${output.u = 'qe' + String(Date.now()).slice(-8)}
+      - inputText: ${output.u}
+      - hideKeyboard
+      - waitForAnimationToEnd:
+          timeout: 2500
+      - tapOn:
+          id: profile-save
+          enabled: true
+- tapOn:
+    id: guidelines-agree
+    optional: true
+- tapOn:
+    id: group-join
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "msg-.+"
+    timeout: 20000
+    optional: true
+- longPressOn:
+    id: "msg-[^-]+"
+    index: 0
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: community-actions
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-F125-mesaj-menusu
+- tapOn:
+    id: action-report
+    optional: true
+- takeScreenshot: ${SHOT}-F125b-sikayet-sebepleri
+- tapOn:
+    id: "reason-.+"
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ${SHOT}-F125c-sikayet-gonderildi
+- longPressOn:
+    id: "msg-[^-]+"
+    index: 0
+    optional: true
+- tapOn:
+    id: action-block
+    optional: true
+- takeScreenshot: ${SHOT}-F125d-engelle-onay
+- tapOn:
+    id: action-block-yes
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ${SHOT}-F125e-engellendi
+- runFlow:
+    when:
+      notVisible:
+        id: action-report|action-block|community-actions
+    commands:
+      - takeScreenshot: ${SHOT}-F125-not-baska-kisinin-mesaji-yoksa-satir-acik
+- back
+- back
+
+# --- hesap sil ---
+- runFlow:
+    file: ../../1155/delete.yaml
