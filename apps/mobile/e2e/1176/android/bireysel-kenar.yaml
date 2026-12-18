@@ -75,6 +75,11 @@ appId: host.exp.exponent
     visible:
       id: account-code-input
     timeout: 25000
+# --- Y-K12 yeniden gönder: süre dolmadan pasif (kod ekranında ilk iş, 60 sn sayaç) ---
+- takeScreenshot: ${SHOT}-K12-yeniden-gonder-pasif
+- assertVisible:
+    id: account-code-resend
+    enabled: false
 
 # --- Y-K09 yanlış kod ---
 - tapOn:
@@ -94,12 +99,6 @@ appId: host.exp.exponent
       notVisible: "Kod yanlış. Tekrar deneyin."
     commands:
       - takeScreenshot: ${SHOT}-X-K09-YANLIS-KOD-METNI-YOK
-
-# --- Y-K12 yeniden gönder: süre dolmadan pasif ---
-- assertVisible:
-    id: account-code-resend
-    enabled: false
-- takeScreenshot: ${SHOT}-K12-yeniden-gonder-pasif
 
 # --- Y-K14 kod adımında Android geri: e-posta adımına dönmeli (kodda kod adımı için geri tuşu karşılığı yok) ---
 - back

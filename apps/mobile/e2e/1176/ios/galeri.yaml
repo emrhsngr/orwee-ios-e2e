@@ -12,7 +12,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       text: "Photos|Fotoğraflar|Albums|Albümler|Collections|Koleksiyonlar|Cancel|Vazgeç|İptal|Search|Ara"
-    timeout: 25000
+    timeout: 50000
     optional: true
 - waitForAnimationToEnd:
     timeout: 4000

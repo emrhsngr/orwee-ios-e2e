@@ -152,7 +152,7 @@ def main() -> int:
 
         c = Tur(b, BASE, R, 'IB')
 
-        @adim('I61', 'IB aynı e-postayla girer: yeni cihaz kodu; IA çıkar')
+        @adim('I61', 'IB aynı e-postayla girer (ek cihaz kodu yok); IA çıkar')
         def _():
             c.ac()
             # Y-I64 Kimin için? > İşletme > Giriş yap
@@ -167,20 +167,8 @@ def main() -> int:
             c.tikla('biz-email', 1500)
             t1 = c.kod_iste(ki, 'biz-email-input', 'biz-send-code', 'biz-code-input')
             c.kod_yaz(ki, t1, 'biz-code-input', 'biz-code-verify')
-            asked = c.until(lambda: c.var('biz-device'), 30000)
-            R.check('I61b', 'ikinci cihazda giriş → "yeni cihaz" e-posta kodu istenir', asked, c.p.url.replace(BASE, ''), c.sh('ib-cihaz-kodu'))
-            if not asked:  # e-mail code sign-in needs no device code (docs/qa/1155-isletme: /biz/device only after Google / Apple)
-                R.check('I61c', 'IB e-posta koduyla doğrudan girer (cihaz kodu yalnız Google / Apple girişinde)', c.until(lambda: c.var('biz-products') or c.var('offer-screen'), 30000), c.p.url.replace(BASE, ''), c.sh('ib-girdi'))
-            if asked:
-                t2 = time.time() - 20
-                c.tid('biz-device-input').fill('000000')
-                c.tikla('biz-device-verify', 2500)
-                err = c.tid('biz-device-error').inner_text() if c.var('biz-device-error') else ''
-                R.check('I62', 'yanlış cihaz kodu → kodun yanlış olduğu yazar', bool(err), err, c.sh('ib-yanlis-cihaz-kodu'))
-                code, _m = ki.wait_code(after=t2)
-                c.tid('biz-device-input').fill(code)
-                c.tikla('biz-device-verify', 3000)
-                R.check('I61c', 'doğru cihaz koduyla IB girer', c.until(lambda: c.var('biz-products') or c.var('offer-screen'), 30000), c.p.url.replace(BASE, ''), c.sh('ib-girdi'))
+            # 6e9a4e563 (sahip 1192): no extra device code, the e-mail code signs the second device in at once
+            R.check('I61c', 'IB e-posta koduyla doğrudan girer (ek cihaz kodu yok)', c.until(lambda: c.var('biz-products') or c.var('offer-screen'), 30000), c.p.url.replace(BASE, ''), c.sh('ib-girdi'))
             a.arkaya_at()  # IA to the background and back, then uses the app (a reload would sign it out on web)
             a.tikla('biz-tab-outputs', 2000)
             a.tikla('biz-tab-products', 2000)

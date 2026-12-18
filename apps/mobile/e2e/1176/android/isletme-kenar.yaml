@@ -108,6 +108,11 @@ appId: host.exp.exponent
     visible:
       id: biz-code
     timeout: 25000
+# Y-I10 yeniden gönder pasif: kod ekranında ilk iş (60 sn sayaç)
+- takeScreenshot: ${SHOT}-I10-yeniden-gonder-pasif
+- assertVisible:
+    id: biz-code-resend
+    enabled: false
 
 # --- Y-I09 yanlış kod; Y-I10 yeniden gönder pasif ---
 - tapOn:
@@ -122,10 +127,6 @@ appId: host.exp.exponent
     timeout: 15000
     optional: true
 - takeScreenshot: ${SHOT}-I09-yanlis-kod
-- assertVisible:
-    id: biz-code-resend
-    enabled: false
-- takeScreenshot: ${SHOT}-I10-yeniden-gonder-pasif
 - tapOn:
     id: biz-code-input
 - eraseText: 10

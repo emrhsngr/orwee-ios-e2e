@@ -31,7 +31,7 @@ appId: ai.orwee.app
                 element:
                   id: ob-restrict-none
                 direction: DOWN
-                timeout: 8000
+                timeout: 20000
             - tapOn:
                 id: ob-restrict-none
       - runFlow:
@@ -52,7 +52,7 @@ appId: ai.orwee.app
             - extendedWaitUntil:
                 visible:
                   text: "Don[’']t Allow|İzin Verme"
-                timeout: 8000
+                timeout: 20000
                 optional: true
             - takeScreenshot: ${SHOT}-K33-bildirim-penceresi
             - tapOn:

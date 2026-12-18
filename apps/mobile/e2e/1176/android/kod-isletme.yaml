@@ -6,7 +6,7 @@ appId: host.exp.exponent
 - repeat:
     while:
       true: ${output.code == ''}
-    times: 40
+    times: 75
     commands:
       - extendedWaitUntil:
           visible:

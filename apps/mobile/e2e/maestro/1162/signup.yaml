@@ -19,7 +19,8 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: intro-video|onboarding-who
-    timeout: 60000
+    # Intel runner (run 50170820191): the app sat on its red launch screen past 60 s
+    timeout: 180000
 - takeScreenshot: ${SHOT}-01-film
 - tapOn:
     id: intro-video-skip

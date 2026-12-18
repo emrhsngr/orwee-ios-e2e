@@ -7,7 +7,7 @@ appId: ai.orwee.app
     element:
       id: offer-dev-bypass
     direction: DOWN
-    timeout: 12000
+    timeout: 24000
     optional: true
 - runFlow:
     when:

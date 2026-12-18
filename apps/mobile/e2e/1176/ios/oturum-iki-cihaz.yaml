@@ -15,7 +15,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: intro-video|onboarding-who
-    timeout: 60000
+    timeout: 180000
     optional: true
 - takeScreenshot: ${SHOT}-00
 - tapOn:
@@ -28,7 +28,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: account-screen
-    timeout: 15000
+    timeout: 30000
 - runFlow:
     file: ../ios/giris.yaml
     env:
@@ -36,7 +36,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: backup-yes
-    timeout: 30000
+    timeout: 60000
 - tapOn:
     id: backup-yes
 - runFlow:
@@ -57,7 +57,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: pretrial-next|offer-screen
-    timeout: 60000
+    timeout: 180000
 - tapOn:
     id: pretrial-next
     optional: true
@@ -68,7 +68,7 @@ appId: ai.orwee.app
     element:
       id: offer-terms-check
     direction: DOWN
-    timeout: 15000
+    timeout: 30000
     optional: true
 - runFlow:
     when:
@@ -89,7 +89,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: capture-screen|today-screen|ai-consent|nudge-sheet
-    timeout: 30000
+    timeout: 60000
 - tapOn:
     id: ai-decline
     optional: true
@@ -132,7 +132,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: account-screen|today-screen|weight-screen
-    timeout: 60000
+    timeout: 180000
     optional: true
 - takeScreenshot: ${SHOT}-C71-yeniden-acilis
 - runFlow:
@@ -161,7 +161,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: today-screen|weight-screen|offer-screen|backup-yes
-    timeout: 40000
+    timeout: 80000
 - tapOn:
     id: backup-yes
     optional: true
@@ -171,7 +171,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: "weight-row-.*"
-    timeout: 10000
+    timeout: 20000
     optional: true
 - takeScreenshot: ${SHOT}-C72-kilo-duruyor
 - runFlow:
@@ -200,7 +200,7 @@ appId: ai.orwee.app
     element:
       id: settings-account
     direction: UP
-    timeout: 15000
+    timeout: 30000
     centerElement: true
 - tapOn:
     id: settings-account
@@ -208,7 +208,7 @@ appId: ai.orwee.app
     element:
       id: account-signout-all
     direction: DOWN
-    timeout: 10000
+    timeout: 20000
 - tapOn:
     id: account-signout-all
 - tapOn:
@@ -217,7 +217,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: welcome-screen|welcome-signin|onboarding-who|intro-video
-    timeout: 30000
+    timeout: 60000
     optional: true
 - takeScreenshot: ${SHOT}-C68-tum-cihazlardan-cikti
 
@@ -231,7 +231,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: account-screen
-    timeout: 15000
+    timeout: 30000
 - runFlow:
     file: ../ios/giris.yaml
     env:
@@ -239,7 +239,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: today-screen|offer-screen|backup-yes|onboarding-start
-    timeout: 40000
+    timeout: 80000
 - tapOn:
     id: backup-yes
     optional: true
@@ -254,7 +254,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: account-screen|today-screen
-    timeout: 60000
+    timeout: 180000
     optional: true
 - takeScreenshot: ${SHOT}-K22-kilitli
 - runFlow:
@@ -265,7 +265,7 @@ appId: ai.orwee.app
       TAG: K22b
 - extendedWaitUntil:
     visible: "Başka bir hesapla giriş yapılıyor|Sil ve devam et|SİL VE DEVAM ET"
-    timeout: 20000
+    timeout: 40000
     optional: true
 - takeScreenshot: ${SHOT}-K22-yabanci-veri-sorusu
 - runFlow:
@@ -297,6 +297,6 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: backup-yes|backup-merge|backup-replace|onboarding-start|onboarding-who
-    timeout: 30000
+    timeout: 60000
     optional: true
 - takeScreenshot: ${SHOT}-K22-sil-devam

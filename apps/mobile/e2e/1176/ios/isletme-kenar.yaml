@@ -14,14 +14,14 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: intro-video|onboarding-who
-    timeout: 60000
+    timeout: 180000
 - tapOn:
     id: intro-video-skip
     optional: true
 - extendedWaitUntil:
     visible:
       id: onboarding-who
-    timeout: 30000
+    timeout: 180000
 - tapOn:
     id: who-business
 - tapOn:
@@ -29,7 +29,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: onboarding-business
-    timeout: 10000
+    timeout: 20000
 - takeScreenshot: ${SHOT}-I01-tur-secilmedi
 - runFlow:
     when:
@@ -55,7 +55,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: biz-login
-    timeout: 15000
+    timeout: 30000
 - runFlow:
     file: ../../maestro/sub/accept-agreement.yaml
     env:
@@ -66,13 +66,13 @@ appId: ai.orwee.app
     element:
       id: biz-email
     direction: DOWN
-    timeout: 10000
+    timeout: 20000
 - tapOn:
     id: biz-email
 - extendedWaitUntil:
     visible:
       id: biz-email-screen
-    timeout: 10000
+    timeout: 20000
 - tapOn:
     id: biz-email-input
 - inputText: "qa1176@ornek"
@@ -107,7 +107,12 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: biz-code
-    timeout: 25000
+    timeout: 50000
+# Y-I10 yeniden gönder pasif: kod ekranına gelir gelmez ilk iş (60 sn sayaç)
+- takeScreenshot: ${SHOT}-I10-yeniden-gonder-pasif
+- assertVisible:
+    id: biz-code-resend
+    enabled: false
 - tapOn:
     id: biz-code-input
 - inputText: "000000"
@@ -116,18 +121,14 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: biz-code-error
-    timeout: 15000
+    timeout: 30000
     optional: true
 - takeScreenshot: ${SHOT}-I09-yanlis-kod
-# Y-I10 yeniden gönder pasif
-- assertVisible:
-    id: biz-code-resend
-    enabled: false
 - tapOn:
     id: biz-code-input
 - eraseText: 10
 - runFlow:
-    file: ../../maestro/1162/code.yaml
+    file: kod.yaml
     env:
       AFTER: ${output.after}
       TAG: I08
@@ -137,7 +138,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: offer-screen|biz-products
-    timeout: 30000
+    timeout: 60000
 - takeScreenshot: ${SHOT}-I12-odeme
 - stopApp
 - launchApp:
@@ -145,7 +146,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: offer-screen|biz-login|biz-products|onboarding-who
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ${SHOT}-I18-oldur-ac
@@ -165,14 +166,14 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: biz-products|biz-add|biz-account
-    timeout: 30000
+    timeout: 60000
 # Y-I40 gerçek PDF, Y-I42 bozuk PDF
 - tapOn:
     id: biz-tab-add
 - extendedWaitUntil:
     visible:
       id: biz-add
-    timeout: 10000
+    timeout: 20000
 - runFlow:
     file: ../../maestro/1162/upload.yaml
     env:
@@ -181,7 +182,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: biz-bulk-upload
-    timeout: 10000
+    timeout: 20000
     optional: true
 - tapOn:
     id: biz-bulk-upload
@@ -189,7 +190,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: biz-bulk-results|biz-bulk-error
-    timeout: 150000
+    timeout: 180000
     optional: true
 - takeScreenshot: ${SHOT}-I40-pdf-sonuc
 - tapOn:
@@ -209,7 +210,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: biz-bulk-results|biz-bulk-error
-    timeout: 150000
+    timeout: 180000
     optional: true
 - takeScreenshot: ${SHOT}-I42-bozuk-pdf
 - tapOn:
@@ -240,7 +241,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: biz-new-error|biz-product
-    timeout: 60000
+    timeout: 180000
     optional: true
 - takeScreenshot: ${SHOT}-I21-anlamsiz-tarif
 - runFlow:
@@ -267,7 +268,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: biz-scan
-    timeout: 10000
+    timeout: 20000
 - tapOn:
     id: biz-scan-mode-plate
 - tapOn:
@@ -278,7 +279,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       text: "Don[’']t Allow|İzin Verme"
-    timeout: 8000
+    timeout: 20000
     optional: true
 - takeScreenshot: ${SHOT}-I49-kamera-penceresi
 - tapOn:
@@ -303,7 +304,7 @@ appId: ai.orwee.app
     element:
       id: biz-signout
     direction: DOWN
-    timeout: 15000
+    timeout: 30000
 - tapOn:
     id: biz-signout
 - runFlow:

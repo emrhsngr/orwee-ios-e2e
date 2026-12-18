@@ -12,7 +12,7 @@ appId: host.exp.exponent
 - repeat:
     while:
       true: ${output.ik_ok == ''}
-    times: 40
+    times: 75
     commands:
       - runScript:
           file: ikinci-cihaz.js

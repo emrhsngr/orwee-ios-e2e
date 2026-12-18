@@ -35,7 +35,7 @@ appId: ai.orwee.app
     element:
       id: offer-family
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
     optional: true
 - tapOn:
     id: offer-family
@@ -49,7 +49,7 @@ appId: ai.orwee.app
     element:
       id: offer-exit
     direction: UP
-    timeout: 8000
+    timeout: 20000
     optional: true
 - runFlow:
     when:
@@ -61,7 +61,7 @@ appId: ai.orwee.app
       - extendedWaitUntil:
           visible:
             id: exit-gift
-          timeout: 8000
+          timeout: 20000
       - tapOn:
           id: exit-gift-open-btn
           optional: true
@@ -90,7 +90,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: offer-screen|today-screen|welcome-screen|onboarding-who
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ${SHOT}-O57-oldur-ac
@@ -111,13 +111,13 @@ appId: ai.orwee.app
     element:
       id: offer-settings
     direction: DOWN
-    timeout: 15000
+    timeout: 30000
 - tapOn:
     id: offer-settings
 - extendedWaitUntil:
     visible:
       id: settings-screen
-    timeout: 10000
+    timeout: 20000
     optional: true
 - takeScreenshot: ${SHOT}-O59-ayarlar
 - tapOn:
@@ -139,7 +139,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: offer-screen
-    timeout: 15000
+    timeout: 30000
     optional: true
 - takeScreenshot: ${SHOT}-O59c-geri
 # Y-O58 arkaya at → dön
@@ -151,6 +151,6 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: offer-screen
-    timeout: 20000
+    timeout: 40000
     optional: true
 - takeScreenshot: ${SHOT}-O58-arkaplandan-donus

@@ -9,14 +9,14 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: intro-video|onboarding-who
-    timeout: 60000
+    timeout: 180000
 - tapOn:
     id: intro-video-skip
     optional: true
 - extendedWaitUntil:
     visible:
       id: onboarding-who
-    timeout: 30000
+    timeout: 180000
 - tapOn:
     id: who-business
 - tapOn:
@@ -37,7 +37,7 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: biz-login
-    timeout: 15000
+    timeout: 30000
 - runFlow:
     file: ../../maestro/sub/accept-agreement.yaml
     env:
@@ -57,9 +57,9 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: biz-code
-    timeout: 25000
+    timeout: 50000
 - runFlow:
-    file: ../../maestro/1162/code.yaml
+    file: kod.yaml
     env:
       AFTER: ${output.after}
       TAG: "08"
@@ -68,5 +68,5 @@ appId: ai.orwee.app
 - extendedWaitUntil:
     visible:
       id: offer-screen|biz-products
-    timeout: 30000
+    timeout: 60000
 - takeScreenshot: ${SHOT}-10-kayit-sonu
