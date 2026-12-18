@@ -217,12 +217,12 @@ appId: ai.orwee.app
     commands:
       - takeScreenshot: ${SHOT}-X-O41-YILLIK-1149-99-YOK
 # Y-P60
-- scrollUntilVisible:
-    element:
-      id: offer-family-code
-    direction: DOWN
-    timeout: 30000
-    optional: true
+# iOS: the links under the plans lie under the pinned buy area; scrollUntilVisible counts them visible and
+# never scrolls (1176 runs 50265653560, 50255203700) — real swipes in the scroll part
+- runFlow:
+    file: ../../maestro/1162/paywall-end.yaml
+    env:
+      SHOT: ${SHOT}-offer-family-code-kaydirma
 - tapOn:
     id: offer-family-code
     optional: true

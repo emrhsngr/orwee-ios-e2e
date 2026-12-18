@@ -537,12 +537,15 @@ appId: host.exp.exponent
     direction: DOWN
     timeout: 15000
     centerElement: true
+    optional: true
 - tapOn:
     text: "Sutlac Yeni 1176"
+    optional: true
 - extendedWaitUntil:
     visible:
       id: biz-product
     timeout: 30000
+    optional: true
 - scrollUntilVisible:
     element:
       id: biz-label

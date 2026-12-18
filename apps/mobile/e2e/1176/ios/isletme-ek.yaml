@@ -143,11 +143,12 @@ appId: ai.orwee.app
       notVisible: ".*6\\.999.*"
     commands:
       - takeScreenshot: ${SHOT}-X-I12-YILLIK-6999-YOK
-- scrollUntilVisible:
-    element:
-      id: offer-restore
-    direction: DOWN
-    timeout: 30000
+# iOS: the links under the plans lie under the pinned buy area; scrollUntilVisible counts them visible and
+# never scrolls (1176 runs 50265653560, 50255203700) — real swipes in the scroll part
+- runFlow:
+    file: ../../maestro/1162/paywall-end.yaml
+    env:
+      SHOT: ${SHOT}-offer-restore-kaydirma
 - tapOn:
     id: offer-restore
 - waitForAnimationToEnd:
@@ -172,11 +173,12 @@ appId: ai.orwee.app
 - tapOn:
     id: offer-consents-waiver
     optional: true
-- scrollUntilVisible:
-    element:
-      id: offer-settings
-    direction: DOWN
-    timeout: 30000
+# iOS: the links under the plans lie under the pinned buy area; scrollUntilVisible counts them visible and
+# never scrolls (1176 runs 50265653560, 50255203700) — real swipes in the scroll part
+- runFlow:
+    file: ../../maestro/1162/paywall-end.yaml
+    env:
+      SHOT: ${SHOT}-offer-settings-kaydirma
 - tapOn:
     id: offer-settings
 - extendedWaitUntil:

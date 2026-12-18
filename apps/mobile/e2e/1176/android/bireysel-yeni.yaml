@@ -869,3 +869,50 @@ appId: host.exp.exponent
       - takeScreenshot: ${SHOT}-X-G136-SAAT-SATIRLARI-ACILMADI
 - runFlow: bugune-don.yaml
 
+# --- Y-U86 tanınmadı: yemek olmayan fotoğraf (gerçek sunucu cevabı, taklit değil) ---
+# the runner puts a picture of the phone's own screen (Ayarlar: no food) into Pictures as the newest file; the plate
+# scan mode reads it: expected "Bu fotoğrafı şu an tanıyamadık" (result-not-recognised) or the empty result. 1 scan.
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+# ADB screencap -p /sdcard/Pictures/zz-ekran.png; touch /sdcard/Pictures/zz-ekran.png; content call --method scan_volume --uri content://media --arg external_primary
+- runFlow: bugune-don.yaml
+- tapOn:
+    id: fab-add
+- extendedWaitUntil:
+    visible:
+      id: capture-screen
+    timeout: 15000
+- runFlow: expo-izin.yaml
+- tapOn:
+    id: photo-tips-ok
+    optional: true
+- runFlow: expo-izin.yaml
+- tapOn:
+    id: mode-plate
+    optional: true
+- tapOn:
+    id: capture-gallery|capture-gallery-inline
+- runFlow:
+    file: ../../1155-isletme/pick-photo.yaml
+- extendedWaitUntil:
+    visible:
+      id: result-not-recognised|result-empty|save-to-log|choice-0
+    timeout: 90000
+    optional: true
+- takeScreenshot: ${SHOT}-U86-taninmadi
+- runFlow:
+    when:
+      notVisible:
+        id: result-not-recognised|result-empty
+    commands:
+      - takeScreenshot: ${SHOT}-X-U86-TANINMADI-GELMEDI
+- runFlow: bugune-don.yaml
+# ADB rm -f /sdcard/Pictures/zz-ekran.png; content call --method scan_volume --uri content://media --arg external_primary
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000

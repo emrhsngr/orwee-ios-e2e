@@ -94,6 +94,8 @@ if PARCA:
     body = ''.join(x for x in secs if x.startswith('# --- ') and any(re.search(rf'Y-{c}\b', x.split('\n', 1)[0]) for c in PARCA))
     if DEVAM == '1' and Path(FLOW).stem.startswith('bireysel'):
         body = '- runFlow: bugune-don.yaml\n' + body
+    elif DEVAM == '1' and Path(FLOW).stem.startswith('isletme'):
+        body = '- runFlow: sekmeye-don.yaml\n' + body
 # '# ADB <shell command>' (top level, gcp-android 18 Ara): the runner runs it on the device between two parts, e.g. the
 # clock (cmd alarm set-time, auto_time 0) or the font scale; both are put back when the run ends
 # '# YARIN-BASLA' / '# YARIN-BITIR' (Y-U75 once a day): the device clock 24 h ahead for the part between, then automatic
