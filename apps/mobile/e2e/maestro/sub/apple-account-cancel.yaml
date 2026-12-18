@@ -1,13 +1,14 @@
 # iOS simulator: "Geri yükle" (restore) or a purchase opens Apple's own "Apple Hesabı'na Giriş Yapın" sign-in (no
-# account on a simulator). It is cancelled. "Tamam" on the empty form only brings "Hem Apple Hesabı'nızı hem de
-# parolanızı girmeniz gerekiyor", a system alert that outlives the app: in run 50107461810 it sat over the next two
-# flows' fresh installs. Used after restore / buy and at the start of a flow. env: SHOT (frame name, taken if one is up)
+# account on a simulator). "Tamam" on the empty form only brings "Hem Apple Hesabı'nızı hem de parolanızı girmeniz
+# gerekiyor" (Vazgeç / Yeniden Dene), a system alert that outlives the app (runs 50107461810, 50237030503: it sat over
+# the next flows' fresh installs). The alerts' titles are not in Maestro's tree on iOS 26, their buttons are: the
+# follow-up is known by "Yeniden Dene" and cancelled. env: SHOT (frame name, taken if one is up)
 appId: ai.orwee.app
 ---
 - repeat:
     while:
       visible:
-        text: ".*(Apple Hesab|Apple Account|Apple ID|Apple Kimli).*"
+        text: "Yeniden Dene|Try Again"
     times: 4
     commands:
       - takeScreenshot: ${SHOT}
