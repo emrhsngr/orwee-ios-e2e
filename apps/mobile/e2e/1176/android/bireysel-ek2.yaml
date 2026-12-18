@@ -1,6 +1,6 @@
 # QA 1176 üçüncü dalga (sahip 1213: her yol iOS + Android kanıtlı) — Android Expo Go, BİREYSEL: hiçbir Android akışında
-# olmayan satırlar (iOS karşılığı ios/bireysel-ek2.yaml). Ağ kesme gerektiren satır yok (run_parcali gerekmez).
-#   python apps/mobile/e2e/1176/android/run_1176_android.py <serial> <metro-port> bireysel-ek2.yaml
+# olmayan satırlar (iOS karşılığı ios/bireysel-ek2.yaml). U75 ertesi gün ister: run_parcali YARIN parçası (saat +24 sa).
+#   python apps/mobile/e2e/1176/android/run_parcali.py <serial> <metro-port> bireysel-ek2.yaml
 # Sıra: kayıt (1155/odeme-durak.yaml, NOTIFY=yes: hatırlatma "Evet" + sistem penceresinde "İzin verme" → akış sürer,
 # K33) → deneme başlat → "Az önce yediniz mi?" penceresi kapatılır, öldür-aç sonrası aynı gün yine çıkmaz (U75) → rıza
 # VER → paket fotoğrafı → besin tablosu (U108, 1 ücretli tarama) → etiket olmayan foto → okunamadı (U91, 1 ücretli
@@ -71,10 +71,28 @@ appId: host.exp.exponent
       - back
 
 # --- Y-U75 "Az önce yediniz mi?": kapatılır, aynı gün yine çıkmaz ---
+# kayıt günü çıkmaz (tasarım: "Hadi başlayalım" kamerayı açtığı için start.tsx o günü "gösterildi" sayar); ertesi gün
+# kayıtsız ana sayfada çıkar: koşucu cihaz saatini 24 saat ileri alır (run_parcali YARIN), sonra otomatik saate döner
+- takeScreenshot: ${SHOT}-U75-kayit-gunu
+- runFlow:
+    when:
+      visible:
+        id: nudge-sheet
+    commands:
+      - takeScreenshot: ${SHOT}-X-U75-KAYIT-GUNU-CIKTI
+      - tapOn:
+          id: nudge-close
+# YARIN-BASLA
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: today-screen|nudge-sheet|offer-screen
+      SHOT: ${SHOT}-U75-ertesi-gun-acilis
 - extendedWaitUntil:
     visible:
       id: nudge-sheet
-    timeout: 20000
+    timeout: 15000
     optional: true
 - takeScreenshot: ${SHOT}-U75-az-once-yediniz-mi
 - runFlow:
@@ -82,7 +100,7 @@ appId: host.exp.exponent
       notVisible:
         id: nudge-sheet
     commands:
-      - takeScreenshot: ${SHOT}-X-U75-PENCERE-CIKMADI
+      - takeScreenshot: ${SHOT}-X-U75-ERTESI-GUN-PENCERE-CIKMADI
 - tapOn:
     id: nudge-close
     optional: true
@@ -97,7 +115,7 @@ appId: host.exp.exponent
       id: nudge-sheet
     timeout: 8000
     optional: true
-- takeScreenshot: ${SHOT}-U75b-ikinci-acilis
+- takeScreenshot: ${SHOT}-U75b-ayni-gun-ikinci-acilis
 - runFlow:
     when:
       visible:
@@ -106,12 +124,26 @@ appId: host.exp.exponent
       - takeScreenshot: ${SHOT}-X-U75-AYNI-GUN-YINE-CIKTI
       - tapOn:
           id: nudge-close
+# YARIN-BITIR
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: today-screen|nudge-sheet|offer-screen
+      SHOT: ${SHOT}-bugune-donus
+- tapOn:
+    id: nudge-close
+    optional: true
 
 # --- rıza VER, Y-U108 paket fotoğrafı → besin tablosu (1 ücretli tarama) ---
 - addMedia:
     - ../../fixtures/etiket.jpg
 - tapOn:
     id: fab-add
+# kayıtta rıza reddedildi: kamera ekranında "Fotoğraf analizi kapalı" → Aç → rıza sayfası
+- tapOn:
+    id: ai-locked-on
+    optional: true
 - tapOn:
     id: ai-consent-check
     optional: true
@@ -236,13 +268,16 @@ appId: host.exp.exponent
       true: ${maestro.copiedText.length > 120}
     commands:
       - takeScreenshot: ${SHOT}-X-U96-AD-120-USTU
-- back
-- back
-- extendedWaitUntil:
-    visible:
-      id: today-screen
-    timeout: 10000
-    optional: true
+# geri: ürün sayfası → arama → ana sayfa (bir fazla geri Expo Go'nun kendi ana ekranına çıkarır: koşullu)
+- repeat:
+    while:
+      notVisible:
+        id: today-screen
+    times: 3
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 1500
 
 # --- Y-U104 tarif porsiyonu: alt sınır 0,5, üst sınır 20 → günlüğe ekle ---
 - tapOn:
@@ -284,9 +319,16 @@ appId: host.exp.exponent
     optional: true
 
 # --- Y-U107 toplu tarif: yapıştır → incele → planla ---
+# ekledikten sonra tarif sayfası açık kalır: geri oku → Tarifler
+- tapOn:
+    id: dish-back
+    optional: true
 - tapOn:
     id: tab-recipes
     optional: true
+# toplu ekleme "Tariflerim" sayfasında
+- tapOn:
+    id: recipes-mine
 - tapOn:
     id: recipes-paste-list
 - extendedWaitUntil:
@@ -295,7 +337,8 @@ appId: host.exp.exponent
     timeout: 15000
 - tapOn:
     id: bulk-text
-- inputText: "Mercimek corbasi: kirmizi mercimek 200 g, sogan 1 adet, su 1 litre"
+- evalScript: ${output.tarif = 'Corba ' + String(Date.now()).slice(-6)}
+- inputText: "${output.tarif + ': kirmizi mercimek 200 g, sogan 1 adet, su 1 litre'}"
 - hideKeyboard
 - takeScreenshot: ${SHOT}-U107-yapistirildi
 - tapOn:
@@ -313,13 +356,41 @@ appId: host.exp.exponent
       id: bulk-plan
     timeout: 30000
     optional: true
+# tarifler sayfaya geç yüklenir (plan.tsx useAsync): satır gelene kadar beklenir
+- extendedWaitUntil:
+    visible:
+      id: "plan-day-.*"
+    timeout: 20000
+    optional: true
 - takeScreenshot: ${SHOT}-U107c-planla
+- runFlow:
+    when:
+      notVisible:
+        id: "plan-day-.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-U107-PLAN-SAYFASI-BOS
+# en az bir gün seçilmeden "Gün seçin" pasif
+- tapOn:
+    id: "plan-day-.*"
+    index: 0
+    optional: true
 - tapOn:
     id: plan-save
+    enabled: true
     optional: true
-- waitForAnimationToEnd:
-    timeout: 2000
+# kayıt bitince sayfa kapanır ve "… planlandı" bildirimi çıkar
+- extendedWaitUntil:
+    notVisible:
+      id: bulk-plan
+    timeout: 15000
+    optional: true
 - takeScreenshot: ${SHOT}-U107d-planlandi
+- runFlow:
+    when:
+      visible:
+        id: bulk-plan
+    commands:
+      - takeScreenshot: ${SHOT}-X-U107-PLAN-KAYDEDILMEDI
 - runFlow:
     when:
       notVisible:
@@ -330,9 +401,17 @@ appId: host.exp.exponent
 # --- Y-E109 oruç: ileri saatli başlangıç → "gelecekte olamaz", kaydet pasif ---
 - tapOn:
     id: tab-fasting
-- tapOn:
-    id: fasting-next
-    optional: true
+# ilk açılışta kurulum sihirbazı (tanıtım → aşamalar → plan → …): Devam ile sonuna kadar
+- repeat:
+    while:
+      visible:
+        id: fasting-setup
+    times: 8
+    commands:
+      - tapOn:
+          id: fasting-next
+      - waitForAnimationToEnd:
+          timeout: 1500
 - tapOn:
     id: fasting-start
     optional: true
@@ -389,6 +468,10 @@ appId: host.exp.exponent
 - tapOn:
     id: group-join
     optional: true
+# "Topluluğa katılmadan önce" (app/community/join.tsx) → Devam → profil
+- tapOn:
+    id: community-join-go
+    optional: true
 - extendedWaitUntil:
     visible:
       id: profile-name|guidelines-agree|group-screen
@@ -402,6 +485,12 @@ appId: host.exp.exponent
       - tapOn:
           id: profile-name
       - inputText: "QA Ek2"
+      - hideKeyboard
+      - scrollUntilVisible:
+          element:
+            id: profile-username
+          direction: DOWN
+          timeout: 8000
       - tapOn:
           id: profile-username
       - evalScript: ${output.u = 'qe' + String(Date.now()).slice(-8)}
@@ -468,5 +557,9 @@ appId: host.exp.exponent
 - back
 
 # --- hesap sil ---
+# günlük seri sayfası ("1 günlük seri") açık kalabilir
+- tapOn:
+    id: streak-close
+    optional: true
 - runFlow:
     file: ../../1155/delete.yaml

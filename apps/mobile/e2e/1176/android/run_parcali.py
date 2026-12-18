@@ -8,6 +8,13 @@ geri açılır. Akışta ağsız bölüm üst düzey iki yorum satırı arasınd
     ...ağsız adımlar (yalnız bekleme ve ekran kontrolü)...
     # AGSIZ-BITIR
 
+Aynı yolla YARIN bölümü (lider 1213, Y-U75 "günde bir" gibi gün değişimine bağlı satırlar): cihaz saati 24 saat ileri
+alınır (`settings put global auto_time 0` + `cmd alarm set-time`, kök gerekmez), parça bitince otomatik saate dönülür:
+
+    # YARIN-BASLA
+    ...ertesi gün adımları...
+    # YARIN-BITIR
+
 İlk ağsız parçadan önce API'nin cihazdan GERÇEKTEN ulaşılamadığı doğrulanır (ping + https; ulaşılabiliyorsa koşu durur).
 Hazırlık run_1176_android.py ile aynıdır (Expo Go verisi silinir, tr-TR, mail.tm kutuları, dosyalar). Parçalar arasında
 uygulama verisi korunur (Maestro yeni koşuda uygulamayı yeniden başlatmaz; her parça kaldığı ekrandan devam eder).
@@ -54,6 +61,16 @@ def net(on: bool) -> None:
     time.sleep(4)
 
 
+def wait_adb() -> None:
+    time.sleep(8)
+    for _ in range(15):
+        if 'ok' in adb('shell', 'echo', 'ok').stdout:
+            break
+        subprocess.run([ADB, 'start-server'], capture_output=True)
+        time.sleep(2)
+    print('cihaz saati:', adb('shell', 'date').stdout.strip(), flush=True)
+
+
 def api_reachable() -> bool:
     # a TCP connect to the API's https port from the device (toybox nc); the server answers no ICMP, so ping cannot decide
     r = adb('shell', f'nc -z -w 3 {API_HOST} 443; echo rc=$?')
@@ -79,6 +96,10 @@ if PARCA:
         body = '- runFlow: bugune-don.yaml\n' + body
 # '# ADB <shell command>' (top level, gcp-android 18 Ara): the runner runs it on the device between two parts, e.g. the
 # clock (cmd alarm set-time, auto_time 0) or the font scale; both are put back when the run ends
+# '# YARIN-BASLA' / '# YARIN-BITIR' (Y-U75 once a day): the device clock 24 h ahead for the part between, then automatic
+# (the time is worked out here: the device shell's arithmetic is 32-bit and overflows on milliseconds)
+body = body.replace('# YARIN-BASLA', f'# ADB settings put global auto_time 0; cmd alarm set-time {int(time.time() * 1000) + 86400000}')
+body = body.replace('# YARIN-BITIR', '# ADB settings put global auto_time 1')
 raw, cur, offline, pend = [], [], False, []
 for line in body.split('\n'):
     if line.strip() in ('# AGSIZ-BASLA', '# AGSIZ-BITIR') or line.startswith('# ADB '):
@@ -161,6 +182,8 @@ for i, (offline, part, cmds) in enumerate(parts, 1):
     pf.write_text(head + part + '\n', encoding='utf-8', newline='\n')
     for c in cmds:
         print('adb shell:', c, '->', adb('shell', c).stdout.strip()[:200], flush=True)
+    if any('set-time' in c or 'auto_time' in c for c in cmds):
+        wait_adb()
     try:
         if offline:
             net(False)

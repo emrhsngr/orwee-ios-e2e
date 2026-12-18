@@ -35,7 +35,9 @@ def tara(adb: list[str], out: Path, shot: str) -> list[str]:
     out.mkdir(parents=True, exist_ok=True)
     log = subprocess.run([*adb, 'logcat', '-d', '-b', 'crash,system,main'], capture_output=True, text=True,
                          encoding='utf-8', errors='replace').stdout
-    (out / 'cokme-gunluk.txt').write_text(log, encoding='utf-8')
+    # kept small for the repo (the whole log was 50 MB): only the crash / freeze lines
+    keep = [x for x in log.splitlines() if 'AndroidRuntime' in x or 'ANR in' in x or 'FATAL' in x or 'Process: ' in x]
+    (out / 'cokme-gunluk.txt').write_text('\n'.join(keep) + '\n', encoding='utf-8')
     hits = _crashes(log) + [x for x in log.splitlines() if ANR.search(x)]
     if hits:
         kind = 'COKME' if any('FATAL EXCEPTION' in h for h in hits) else 'DONMA-ANR'

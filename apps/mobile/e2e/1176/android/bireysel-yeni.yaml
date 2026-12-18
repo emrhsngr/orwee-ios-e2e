@@ -775,3 +775,97 @@ appId: host.exp.exponent
     visible:
       id: today-screen
     timeout: 15000
+
+# --- Y-G136 bildirim saat sınırları (su 8–21) ---
+# the permission is given by the runner (Y-G135 films the refusal; here the hours need the water reminder on)
+# ADB pm grant host.exp.exponent android.permission.POST_NOTIFICATIONS
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: settings-notifications
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      id: settings-notifications
+    direction: UP
+    timeout: 15000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: settings-notifications
+- extendedWaitUntil:
+    visible:
+      id: settings-notifications-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: reminder-water
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: reminder-water-from
+    commands:
+      - tapOn:
+          id: reminder-water
+          optional: true
+      - runFlow: expo-izin.yaml
+      - waitForAnimationToEnd:
+          timeout: 2000
+# Y-G136: only with the water reminder on (permission granted earlier); the limits are walked and put back (10–18)
+- scrollUntilVisible:
+    element:
+      id: reminder-water
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: reminder-water-from
+    commands:
+      - repeat:
+          times: 4
+          commands:
+            - tapOn:
+                id: reminder-water-from-dec
+      - repeat:
+          times: 5
+          commands:
+            - tapOn:
+                id: reminder-water-to-inc
+      - takeScreenshot: ${SHOT}-G136-saat-sinirlari
+      - runFlow:
+          when:
+            notVisible: ".*08:00 - 21:00.*"
+          commands:
+            - takeScreenshot: ${SHOT}-X-G136-SINIR-8-21-DEGIL
+      - repeat:
+          times: 2
+          commands:
+            - tapOn:
+                id: reminder-water-from-inc
+      - repeat:
+          times: 3
+          commands:
+            - tapOn:
+                id: reminder-water-to-dec
+- runFlow:
+    when:
+      notVisible:
+        id: reminder-water-from
+    commands:
+      - takeScreenshot: ${SHOT}-X-G136-SAAT-SATIRLARI-ACILMADI
+- runFlow: bugune-don.yaml
+

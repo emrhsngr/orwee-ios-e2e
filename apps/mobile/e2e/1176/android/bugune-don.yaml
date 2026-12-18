@@ -11,6 +11,9 @@ appId: host.exp.exponent
     commands:
       # full-screen flows (fasting intro, settings pages) close with their own X
       - tapOn:
+          id: tab-today
+          optional: true
+      - tapOn:
           id: header-close|fasting-close
           optional: true
       - runFlow:

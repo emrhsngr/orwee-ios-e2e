@@ -1984,12 +1984,8 @@ appId: host.exp.exponent
     visible:
       id: settings-screen
     timeout: 10000
-- tapOn:
-    id: header-back
-- extendedWaitUntil:
-    visible:
-      id: today-screen
-    timeout: 15000
+# Ayarlar has no header-back on this route (GCP run 18 Ara): back to Bugün the common way
+- runFlow: bugune-don.yaml
 
 
 # --- ayarlar sayfaları: Y-G137 su hedefi, Y-G138 hedefler, Y-G139 dışa aktar, Y-G140 taşıma, Y-G141 destek,
@@ -2495,12 +2491,8 @@ appId: host.exp.exponent
           visible:
             id: settings-screen
           timeout: 10000
-- tapOn:
-    id: header-back
-- extendedWaitUntil:
-    visible:
-      id: today-screen
-    timeout: 15000
+# Ayarlar has no header-back on this route (GCP run 18 Ara): back to Bugün the common way
+- runFlow: bugune-don.yaml
 
 
 # --- Y-P61 davet kodu geçersiz ---
@@ -2586,12 +2578,8 @@ appId: host.exp.exponent
     visible:
       id: settings-screen
     timeout: 10000
-- tapOn:
-    id: header-back
-- extendedWaitUntil:
-    visible:
-      id: today-screen
-    timeout: 15000
+# Ayarlar has no header-back on this route (GCP run 18 Ara): back to Bugün the common way
+- runFlow: bugune-don.yaml
 
 
 # --- Y-G147 kullanım türü → işletme kurulumu → geri ---

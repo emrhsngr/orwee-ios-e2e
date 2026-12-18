@@ -70,6 +70,38 @@ appId: host.exp.exponent
     timeout: 180000
 
 # --- Y-I29 çevirileri düzenle ---
+# çeviriler yalnız ONAYLI üründe gelir (api_v1.py _translations): kaydet + onayla
+- tapOn:
+    id: biz-save
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    id: biz-approve
+- tapOn:
+    id: biz-approve-confirm
+- waitForAnimationToEnd:
+    timeout: 4000
+# çeviri satırı yalnız çıktı dili metnin dilinden farklıyken gelir (free_text._same_language: dil tr ise hiç):
+# uygulama İngilizceye alınır (I58 ile aynı yol), ürün yeniden açılır
+- back
+- tapOn:
+    id: biz-tab-account
+- tapOn:
+    id: biz-account-language
+- tapOn:
+    id: lang-en
+- waitForAnimationToEnd:
+    timeout: 3000
+- back
+- tapOn:
+    id: biz-tab-products
+- tapOn:
+    id: "biz-product-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: biz-product
+    timeout: 20000
 - scrollUntilVisible:
     element:
       id: biz-translations
