@@ -160,7 +160,8 @@ for run in "${LIST[@]}"; do
     [ -f "$HERE/$FLOW.yaml" ] || { echo "no flow $FLOW.yaml" | tee -a "$SUMMARY"; exit 1; }
     xcrun simctl install "$udid" "$app"
     [ "$FLOW" = bireysel-ek2 ] && { xcrun simctl privacy "$udid" revoke microphone "$BUNDLE" || true; }
-    flow "$udid" "$dir" "$run-$FLOW" "$FLOW.yaml" -e SHOT="$run-$tag" -e EMAIL="$E1" -e MAILPW="$P1" -e MAIL_PROVIDER=mailtm
+    flow "$udid" "$dir" "$run-$FLOW" "$FLOW.yaml" -e SHOT="$run-$tag" -e EMAIL="$E1" -e MAILPW="$P1" \
+      -e EMAIL2="$E2" -e MAILPW2="$P2" -e MAIL_PROVIDER=mailtm
   elif [ "$PAKET" = iki-cihaz ]; then
     xcrun simctl install "$udid" "$TESTER_APP"
     flow "$udid" "$dir" "$run-oturum-iki-cihaz" oturum-iki-cihaz.yaml -e SHOT="$run-oc" -e EMAIL="$E1" -e MAILPW="$P1" \
@@ -199,7 +200,7 @@ for run in "${LIST[@]}"; do
     fi
   elif [ "$PAKET" = ek ]; then
     xcrun simctl install "$udid" "$TESTER_APP"
-    flow "$udid" "$dir" "$run-bireysel-ek" bireysel-ek.yaml -e SHOT="$run-be" -e EMAIL="$E1" -e MAILPW="$P1"
+    flow "$udid" "$dir" "$run-bireysel-ek" bireysel-ek.yaml -e SHOT="$run-be" -e EMAIL="$E1" -e MAILPW="$P1" -e EMAIL2="$E3" -e MAILPW2="$P3"
     flow "$udid" "$dir" "$run-isletme-ek" isletme-ek.yaml -e SHOT="$run-ie" -e EMAIL="$E2" -e MAILPW="$P2"
   else
     xcrun simctl install "$udid" "$RELEASE_APP"

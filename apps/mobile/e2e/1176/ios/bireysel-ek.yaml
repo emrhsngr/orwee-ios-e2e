@@ -70,7 +70,9 @@ appId: ai.orwee.app
     id: account-email
 - tapOn:
     id: account-email-input
-- inputText: ${EMAIL}
+# K11 on the second inbox, as on Android: six wrong codes lock that address for 15 min (routes.ts checkPerEmailIp), so
+# the sign-up below must use the first one (iOS run 50262018385 locked EMAIL and stopped at "Çok sık denendi")
+- inputText: ${EMAIL2}
 - hideKeyboard:
     optional: true
 - evalScript: ${output.after = String(Date.now())}
@@ -127,6 +129,8 @@ appId: ai.orwee.app
     id: account-email
 - tapOn:
     id: account-email-input
+# the field may still hold EMAIL2 from K11
+- eraseText: 60
 - inputText: ${EMAIL}
 - hideKeyboard:
     optional: true
