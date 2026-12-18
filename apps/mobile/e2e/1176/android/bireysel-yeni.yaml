@@ -174,7 +174,7 @@ appId: host.exp.exponent
     id: fab-search
 - tapOn:
     id: food-search-input
-- inputText: "zx urun 1176"
+- inputText: "qxqzvjw"
 - extendedWaitUntil:
     visible:
       id: empty-manual

@@ -9,7 +9,16 @@ appId: host.exp.exponent
         id: today-screen
     times: 4
     commands:
-      - back
+      # full-screen flows (fasting intro, settings pages) close with their own X
+      - tapOn:
+          id: header-close|fasting-close
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: today-screen
+          commands:
+            - back
       - waitForAnimationToEnd:
           timeout: 2500
       - tapOn:

@@ -659,7 +659,7 @@ appId: host.exp.exponent
     id: barcode-input
     optional: true
 - eraseText: 14
-- inputText: "2000000000015"
+- inputText: "2999911760111"
 - tapOn:
     id: barcode-lookup
     optional: true
@@ -1376,7 +1376,8 @@ appId: host.exp.exponent
             - tapOn:
                 id: profile-username
             - eraseText: 30
-            - inputText: "orwee"
+            # a username some QA account already holds ("orwee" was free; qa82743914 = the GCP run of 18 Ara, phone c)
+            - inputText: "qa82743914"
             # live check: 400 ms debounce + the server's answer
             - extendedWaitUntil:
                 visible: "Bu kullanıcı adı alınmış|Bu ad kullanılamaz.*"
@@ -1690,12 +1691,19 @@ appId: host.exp.exponent
     visible:
       id: settings-screen
     timeout: 10000
+# the settings list keeps its scroll position: up first, then down
+- scrollUntilVisible:
+    element:
+      id: settings-language
+    direction: UP
+    timeout: 20000
+    optional: true
 - scrollUntilVisible:
     element:
       id: settings-language
     direction: DOWN
-    timeout: 15000
-    centerElement: true
+    timeout: 8000
+    optional: true
 - tapOn:
     id: settings-language
 - extendedWaitUntil:
@@ -1756,12 +1764,19 @@ appId: host.exp.exponent
       id: settings-screen
     timeout: 10000
 - takeScreenshot: ${SHOT}-G132b-arapca-ayarlar
+# the settings list keeps its scroll position: up first, then down
+- scrollUntilVisible:
+    element:
+      id: settings-language
+    direction: UP
+    timeout: 20000
+    optional: true
 - scrollUntilVisible:
     element:
       id: settings-language
     direction: DOWN
-    timeout: 15000
-    centerElement: true
+    timeout: 8000
+    optional: true
 - tapOn:
     id: settings-language
 - extendedWaitUntil:
