@@ -3,12 +3,12 @@
 # derlemesinde), yoksa katalog modunun abonelik koşulları + cayma kutusu + Başlat. Ödeme ekranında başlar.
 appId: ai.orwee.app
 ---
-- scrollUntilVisible:
-    element:
-      id: offer-dev-bypass
-    direction: DOWN
-    timeout: 24000
-    optional: true
+# iOS: scrollUntilVisible counts the dev button as visible while it lies under the pinned buy area and never scrolls;
+# the tap then opens the terms reader (1162 run 6, 1176 run 50255241609). Real swipes in the scroll part first.
+- runFlow:
+    file: ../../maestro/1162/paywall-end.yaml
+    env:
+      SHOT: ${SHOT}-odeme-sonu
 - runFlow:
     when:
       visible:
@@ -16,6 +16,20 @@ appId: ai.orwee.app
     commands:
       - tapOn:
           id: offer-dev-bypass
+      - runFlow:
+          when:
+            visible:
+              id: agreement-close
+          commands:
+            - tapOn:
+                id: agreement-close
+            - tapOn:
+                id: offer-dev-bypass
+      - extendedWaitUntil:
+          visible:
+            id: biz-products|biz-add|biz-account|today-screen|capture-screen|ai-consent|nudge-sheet
+          timeout: 30000
+          optional: true
 - runFlow:
     when:
       visible:
