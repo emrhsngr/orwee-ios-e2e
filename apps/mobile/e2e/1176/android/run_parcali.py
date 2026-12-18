@@ -15,6 +15,7 @@ Maestro'nun `output` değişkenleri parçalar arasında taşınmaz.
 
   python apps/mobile/e2e/1176/android/run_parcali.py <serial> <metro-port> <flow.yaml> [shot-prefix]
 """
+import json
 import os
 import re
 import shutil
@@ -67,17 +68,34 @@ head, body = src[:head_end], src[head_end:]
 # environment), the flow taken from that line on (a run that stopped half-way, without a new sign-up code)
 DEVAM = os.environ.get('DEVAM', '')
 if DEVAM:
-    body = body[body.index(DEVAM):]
-parts, cur, offline = [], [], False
+    body = body[body.index(DEVAM):] if DEVAM != '1' else body
+# PARCA="U87,F122": only the '# --- ' sections whose title names one of these rows (with DEVAM=1 on a phone already
+# signed in at Bugün: one area of a long flow re-run in minutes; gcp-android 18 Ara)
+PARCA = [c for c in os.environ.get('PARCA', '').split(',') if c]
+if PARCA:
+    secs = re.split(r'(?m)^(?=# --- )', body)
+    body = ''.join(x for x in secs if x.startswith('# --- ') and any(re.search(rf'Y-{c}\b', x.split('\n', 1)[0]) for c in PARCA))
+    if DEVAM == '1' and Path(FLOW).stem.startswith('bireysel'):
+        body = '- runFlow: bugune-don.yaml\n' + body
+# '# ADB <shell command>' (top level, gcp-android 18 Ara): the runner runs it on the device between two parts, e.g. the
+# clock (cmd alarm set-time, auto_time 0) or the font scale; both are put back when the run ends
+raw, cur, offline, pend = [], [], False, []
 for line in body.split('\n'):
-    if line.strip() == '# AGSIZ-BASLA':
-        parts.append((offline, '\n'.join(cur))); cur, offline = [], True; continue
-    if line.strip() == '# AGSIZ-BITIR':
-        parts.append((offline, '\n'.join(cur))); cur, offline = [], False; continue
+    if line.strip() in ('# AGSIZ-BASLA', '# AGSIZ-BITIR') or line.startswith('# ADB '):
+        raw.append((offline, '\n'.join(cur), pend)); cur, pend = [], []
+        if line.startswith('# ADB '):
+            pend = [line[6:].strip()]
+        else:
+            offline = line.strip() == '# AGSIZ-BASLA'
+        continue
     cur.append(line)
-parts.append((offline, '\n'.join(cur)))
-parts = [(o, b) for o, b in parts if re.search(r'^- ', b, re.M)]
-print('parçalar:', ' '.join('AGSIZ' if o else 'agli' for o, _ in parts), flush=True)
+raw.append((offline, '\n'.join(cur), pend))
+parts, carry = [], []
+for o, b, c in raw:
+    carry += c
+    if re.search(r'^- ', b, re.M):
+        parts.append((o, b, carry)); carry = []
+print('parçalar:', ' '.join(('AGSIZ' if o else 'agli') + ('+adb' if c else '') for o, _, c in parts), flush=True)
 
 # --- preparation (as run_1176_android.py) ---
 adb('reverse', f'tcp:{PORT}', f'tcp:{PORT}', check=True)
@@ -92,7 +110,17 @@ FX = E2E / '1155-isletme' / 'fixtures'
 for s in (FX / 'tahinli-corek.docx', FX / 'kisir.txt', FX / 'uc-recete.xlsx', FX / 'okunamayan-satir.txt', fx / 'recete.pdf', fx / 'bozuk.pdf', fx / 'buyuk.pdf', fx / 'eski.doc'):
     adb('push', str(s), '/sdcard/Download/')
 adb('push', str(FX / 'menu.jpg'), '/sdcard/Pictures/')
-adb('push', str(E2E / 'fixtures' / 'plate.jpg'), '/sdcard/Pictures/')
+# every run scans a picture no earlier scan has seen (same plate, brightness moved a little with ffmpeg when it is
+# there; otherwise random bytes after the JPEG end): the same picture came back at once as the earlier result, so a
+# scan in flight (U87) or offline (U83) could not be seen (GCP run 18 Ara)
+plate = ROOT / '.tmp' / 'plate.jpg'
+plate.parent.mkdir(exist_ok=True)
+if shutil.which('ffmpeg'):
+    shift = (int.from_bytes(os.urandom(2), 'big') % 80 - 40) / 1000
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(E2E / 'fixtures' / 'plate.jpg'), '-vf', f'eq=brightness={shift:.3f}', str(plate)], check=False)
+if not plate.exists() or not shutil.which('ffmpeg'):
+    plate.write_bytes((E2E / 'fixtures' / 'plate.jpg').read_bytes() + os.urandom(16))
+adb('push', str(plate), '/sdcard/Pictures/')
 # adb push keeps the file's own mtime (git checkout: menu.jpg and plate.jpg the same second): the picker's Recent then
 # put menu.jpg first and the scan read a menu (GCP run 18 Ara). Touched so plate.jpg is the newest.
 adb('shell', 'touch', '/sdcard/Pictures/plate.jpg')
@@ -102,10 +130,16 @@ class _Box:
         self.address, self.password = a, pw
 
 
+# the inboxes of the last fresh run on this phone (.tmp, not in git): DEVAM without EMAIL reuses them
+KUTU = ROOT / '.tmp' / f'kutu-{SERIAL}.json'
 if DEVAM:
-    box, box2 = _Box(os.environ['EMAIL'], os.environ.get('MAILPW', '')), _Box(os.environ.get('EMAIL2', 'x@x'), os.environ.get('MAILPW2', ''))
+    k = json.loads(KUTU.read_text(encoding='utf-8')) if 'EMAIL' not in os.environ and KUTU.exists() else {}
+    box = _Box(os.environ.get('EMAIL', k.get('EMAIL', '')), os.environ.get('MAILPW', k.get('MAILPW', '')))
+    box2 = _Box(os.environ.get('EMAIL2', k.get('EMAIL2', 'x@x')), os.environ.get('MAILPW2', k.get('MAILPW2', '')))
 else:
     box, box2 = Inbox.create(), Inbox.create()
+    KUTU.parent.mkdir(exist_ok=True)
+    KUTU.write_text(json.dumps({'EMAIL': box.address, 'MAILPW': box.password, 'EMAIL2': box2.address, 'MAILPW2': box2.password}), encoding='utf-8')
 print('inbox', box.address, '\ninbox2', box2.address, flush=True)
 app_key = ''
 envf = HERE.parents[2] / '.env'
@@ -122,9 +156,11 @@ common = ['-e', f'METRO=exp://127.0.0.1:{PORT}', '-e', f'EMAIL={box.address}', '
 
 cokme.temizle([ADB, '-s', SERIAL])  # Y-G155: the logs of this run only
 rc, verified = 0, False
-for i, (offline, part) in enumerate(parts, 1):
-    pf = HERE / f'_parca-{i}-{Path(FLOW).name}'
+for i, (offline, part, cmds) in enumerate(parts, 1):
+    pf = HERE / f'_parca-{SERIAL}-{i}-{Path(FLOW).name}'
     pf.write_text(head + part + '\n', encoding='utf-8', newline='\n')
+    for c in cmds:
+        print('adb shell:', c, '->', adb('shell', c).stdout.strip()[:200], flush=True)
     try:
         if offline:
             net(False)
@@ -147,6 +183,8 @@ for i, (offline, part) in enumerate(parts, 1):
         print(f'parça {i} düştü, sonraki parçalar koşulmadı', flush=True)
         break
 net(True)
+# clock and font scale back to normal ('# ADB' parts may have moved them)
+adb('shell', 'settings put global auto_time 1; settings put system font_scale 1.0')
 OUT.mkdir(parents=True, exist_ok=True)
 shots = sorted(SHORT.rglob('*.png'))
 for f in shots:

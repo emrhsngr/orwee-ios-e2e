@@ -1,0 +1,78 @@
+# QA 1176 (gcp-android, 18 Ara; lider 1213: "otomasyon dışı" satırlar koşucuyla): telefonun yazı ölçeği ve saati
+# koşucudan değişir (run_parcali.py '# ADB <komut>' satırları: parçalar arasında adb shell; koşu bitince saat otomatiğe,
+# yazı ölçeği 1.0'a döner). Telefon giriş yapmış, Bugün'de (DEVAM=1):
+#   PARCA=G134,G152 DEVAM=1 python apps/mobile/e2e/1176/android/run_parcali.py <serial> <port> bireysel-saat.yaml
+#   Y-G134 en büyük yazı ölçeği (font_scale 2.0): Bugün, Ayarlar, Oruç kareleri; taşma / kesik metin gözle
+#   Y-G152 gün dönümü: saat bugün 23:59'a alınır, uygulama açık kalır, gece yarısından sonra tarih çipi yeni güne
+#          geçmeli; sonra kapat-aç: yeni gün boş → "Az önce yediniz mi?" (Y-U75) bu durumda gelir mi
+# env: SHOT, METRO
+appId: host.exp.exponent
+---
+# --- Y-G134 en büyük yazı ölçeği ---
+# ADB settings put system font_scale 2.0
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-G134-bugun
+- tapOn:
+    id: tab-fasting
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-G134-oruc
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: open-settings
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-G134-ayarlar
+- tapOn:
+    id: header-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+# ADB settings put system font_scale 1.0
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-G134b-normal
+
+# --- Y-G152 gün dönümü (gece yarısı açık kalırsa), Y-U75 yeni günde "Az önce yediniz mi?" ---
+# ADB settings put global auto_time 0; cmd alarm set-time $(( ( $(date +%s) / 86400 * 86400 + 86340 ) * 1000 ))
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+- takeScreenshot: ${SHOT}-G152-saat-2359
+# past midnight with the app open in front (the clock was set to 23:59:00)
+- extendedWaitUntil:
+    visible:
+      id: never-there-1176
+    timeout: 100000
+    optional: true
+- takeScreenshot: ${SHOT}-G152-gece-yarisindan-sonra
+- tapOn:
+    id: day-picker
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-G152b-gun-secici
+- tapOn:
+    id: sheet-close
+    optional: true
+# the new day is empty: a fresh start of the app may ask "Az önce yediniz mi?" (Y-U75)
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: today-screen
+      SHOT: ${SHOT}-U75-yeni-gun-acilis
+- extendedWaitUntil:
+    visible: ".*[Aa]z önce.*"
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-U75-pencere

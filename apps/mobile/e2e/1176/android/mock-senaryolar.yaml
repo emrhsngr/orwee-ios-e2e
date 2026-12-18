@@ -1,0 +1,303 @@
+# QA 1176 (lead 1213) — Android Expo Go, MOCK Metro: sunucunun canlıda istenince üretilemeyen üç cevabı, test derlemesinin
+# Ayarlar > "Mock senaryo" çipleriyle (SettingsScreen settings-mock → mock-<senaryo>; yalnız config.mock iken var).
+# Satırlar: Y-U85 (günlük sınır: tarama "yazarak ekle"ye düşer, ekranda sayı / "sınır" / "bitti" yok; app/result.tsx
+# result-daily-limit + daily-type), Y-I53 (işletme Öneriler 503 → biz-advice-error + biz-advice-error-retry; mock-normal'e
+# dönünce kartlar gelir), Y-K17 503 kısmı (kişisel giriş sunucusu 503 → e-posta adımında "Şu an giriş yapılamıyor. Sonra
+# deneyin."; state/account.ts emailStart 503 → 'unavailable', account-email.tsx errUnavailable). Ücretli tarama yok, mail
+# kutusu kullanılmaz (kişisel kod 123456 = lib/account/mockApi.ts MOCK_CODE; işletme mock'u her kodu kabul eder).
+# Sıra: kayıt (mock kod) → U85 → işletme aç + I53 → kişisele dön, normal → işletmede yeniden dene → kişisel hesabı sil
+# → K17-503 (en sonda: hesap silme telefonu sıfırlar).
+# Yan kazanç: I53 adımları Kişisel ⇄ İşletme geçiş satırını iki yönde de yürür (Y-I63'ün mock eşi; canlısı i63-gecis.yaml).
+# Başlangıç: yeni kurulum (run_1176_android.py Expo Go verisini siler). Metro, .env'in üstüne mock ile açılır:
+#   cd apps/mobile && EXPO_PUBLIC_API_MOCK=1 npx expo start --port 8096 --clear
+#   python apps/mobile/e2e/1176/android/run_1176_android.py <serial> 8096 mock-senaryolar.yaml m
+# Apple / Google girişinin 503'ü Expo Go'da yürünemez (yerel modül yok: istek sunucuya gitmeden "bu cihazda yok").
+# env: METRO, EMAIL, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: kisisel-kayit.yaml
+    env:
+      KOD: mock
+      MAILPW: ""
+      SHOT: ${SHOT}-kayit
+
+# --- Y-U85 günlük tarama sınırı → yazarak ekle; sayı / "sınır" / "bitti" yok ---
+- runFlow:
+    file: mock-sec.yaml
+    env:
+      SENARYO: daily_limit
+- tapOn:
+    id: tab-today
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+- tapOn:
+    id: fab-add
+- tapOn:
+    id: ai-consent-check
+    optional: true
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: ai-accept
+    optional: true
+- tapOn:
+    id: ai-accept
+    optional: true
+- runFlow: expo-izin.yaml
+- tapOn:
+    id: photo-tips-ok
+    optional: true
+- runFlow: expo-izin.yaml
+- tapOn:
+    id: mode-plate
+    optional: true
+- tapOn:
+    id: capture-gallery|capture-gallery-inline
+- runFlow:
+    file: ../../1155-isletme/pick-photo.yaml
+- extendedWaitUntil:
+    visible:
+      id: result-daily-limit|save-to-log|result-offline|result-outage|result-rate|choice-0
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-U85-gunluk-sinir
+- runFlow:
+    when:
+      notVisible:
+        id: result-daily-limit
+    commands:
+      - takeScreenshot: ${SHOT}-X-U85-GUNLUK-SINIR-EKRANI-YOK
+- runFlow:
+    when:
+      notVisible:
+        id: daily-type
+    commands:
+      - takeScreenshot: ${SHOT}-X-U85-YAZARAK-EKLE-YOK
+- runFlow:
+    when:
+      visible:
+        text: ".*[0-9].*"
+        childOf:
+          id: result-daily-limit
+    commands:
+      - takeScreenshot: ${SHOT}-X-U85-SAYI-VAR
+- runFlow:
+    when:
+      visible: ".*[Ss][ıi]n[ıi]r.*|.*[Bb]itti.*|.*[Ll]imit.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-U85-SINIR-BITTI-YAZIYOR
+- tapOn:
+    id: daily-type
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: food-search
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-U85b-yazarak-ekle
+- runFlow:
+    when:
+      notVisible:
+        id: food-search
+    commands:
+      - takeScreenshot: ${SHOT}-X-U85-ARAMA-ACILMADI
+- repeat:
+    while:
+      notVisible:
+        id: today-screen
+    times: 4
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2500
+
+# --- Y-I53 işletme Öneriler 503 → hata + Tekrar dene; normal'e dönünce kartlar ---
+- runFlow:
+    file: mock-sec.yaml
+    env:
+      SENARYO: advice_down
+- runFlow:
+    file: isletme-ekle.yaml
+    env:
+      KOD: mock
+      NAME: "QA Mock 1176"
+      MAIL_PROVIDER: mailtm
+      SHOT: ${SHOT}-I53
+- tapOn:
+    id: biz-tab-advice
+- extendedWaitUntil:
+    visible:
+      id: biz-advice-error
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-I53-tavsiye-503
+- runFlow:
+    when:
+      notVisible:
+        id: biz-advice-error
+    commands:
+      - takeScreenshot: ${SHOT}-X-I53-HATA-YOK
+- runFlow:
+    when:
+      notVisible:
+        id: biz-advice-error-retry
+    commands:
+      - takeScreenshot: ${SHOT}-X-I53-TEKRAR-DENE-YOK
+# the scenario chip is in the personal Ayarlar only: to the personal side (switch row), normal, back to the business side
+- tapOn:
+    id: biz-tab-account
+- runFlow:
+    file: gecis-satiri.yaml
+    env:
+      SHOT: ${SHOT}-I53-isletmeden-kisisele
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 30000
+- runFlow:
+    file: mock-sec.yaml
+    env:
+      SENARYO: normal
+- runFlow:
+    file: gecis-satiri.yaml
+    env:
+      SHOT: ${SHOT}-I53-kisiselden-isletmeye
+- extendedWaitUntil:
+    visible:
+      id: biz-products|biz-advice
+    timeout: 30000
+- tapOn:
+    id: biz-tab-advice
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-I53b-normal-donus
+# the tab may have asked again on its own when it came back into view (useFocusEffect): then there is no error to retry
+- runFlow:
+    when:
+      visible:
+        id: biz-advice-error-retry
+    commands:
+      - tapOn:
+          id: biz-advice-error-retry
+- extendedWaitUntil:
+    visible:
+      id: "advice-trend-.*|advice-data-.*|biz-advice-empty|biz-advice-unchecked"
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-I53c-kartlar
+- runFlow:
+    when:
+      visible:
+        id: biz-advice-error
+    commands:
+      - takeScreenshot: ${SHOT}-X-I53-YENIDEN-DENE-YUKLEMEDI
+- runFlow:
+    when:
+      notVisible:
+        id: "advice-trend-.*|advice-data-.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-I53-KART-YOK
+
+# --- Y-K17 503: kişisel giriş sunucusu 503 → e-posta adımında "Şu an giriş yapılamıyor" ---
+- tapOn:
+    id: biz-tab-account
+- runFlow:
+    file: gecis-satiri.yaml
+    env:
+      SHOT: ${SHOT}-K17-kisisele
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 30000
+- runFlow:
+    file: mock-sec.yaml
+    env:
+      SENARYO: account_down
+# the session must end to reach the e-mail step again: the account is deleted (mock; the mock's delete is not 503)
+- scrollUntilVisible:
+    element:
+      id: settings-account-actions
+    direction: UP
+    timeout: 30000
+    centerElement: true
+- tapOn:
+    id: settings-account-actions
+- extendedWaitUntil:
+    visible:
+      id: account-settings
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: account-delete
+# confirmAsync: [Vazgeç, Kalıcı olarak sil] — the positive Android button
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|welcome-signin|onboarding-who|intro-video
+    timeout: 60000
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: welcome-signin
+    commands:
+      - tapOn:
+          id: welcome-signin
+- runFlow:
+    when:
+      visible:
+        id: onboarding-who
+    commands:
+      - tapOn:
+          id: who-personal
+      - tapOn:
+          id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: account-email
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: account-email
+- extendedWaitUntil:
+    visible:
+      id: account-email-screen
+    timeout: 15000
+- tapOn:
+    id: account-email-input
+- inputText: ${EMAIL}
+- hideKeyboard
+- tapOn:
+    id: account-email-send
+- extendedWaitUntil:
+    visible:
+      id: account-email-error|account-code-input
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${SHOT}-K17-503
+- runFlow:
+    when:
+      notVisible: "Şu an giriş yapılamıyor.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K17-503-METIN-YOK
+- runFlow:
+    when:
+      visible:
+        id: account-code-input
+    commands:
+      - takeScreenshot: ${SHOT}-X-K17-503-KOD-ADIMINA-GECTI

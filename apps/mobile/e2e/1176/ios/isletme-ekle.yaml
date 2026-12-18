@@ -1,0 +1,120 @@
+# QA 1176 (iOS, lead 1213; android/isletme-ekle.yaml'ın eşi): kişisel hesabı olan telefonda İŞLETME kullanımını açar — Ayarlar > Hesap'taki
+# "İşletme hesabı aç" (components/WorkspaceSwitch.tsx workspace-open-other → startWorkspace: "Kimin için?"in kısa
+# kurulumu, kendi ödeme ekranı) → tür + ad → işletme girişi (koşullar daha önce kabul edildiyse kutu yok) → e-posta kodu
+# → ödeme ekranı (odeme-gec.yaml) → Ürünler. KOD=mail: canlı işletme sunucusu, kod mail kutusundan (kod.yaml);
+# KOD=mock: mock işletme taşıyıcısı (api/bizMock.ts, her kod kabul), 123456 yazılır. Kişisel Ayarlar ekranında başlar
+# (settings-screen), Ürünler'de biter.
+# env: KOD (mail | mock), EMAIL, MAILPW, MAIL_PROVIDER, NAME, SHOT
+appId: ai.orwee.app
+---
+# the row is near the top of Ayarlar (Hesap section); the screen may be scrolled to its end (mock-sec.yaml)
+- scrollUntilVisible:
+    element:
+      id: workspace-open-other
+    direction: UP
+    timeout: 20000
+    centerElement: true
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: workspace-open-other
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: ${SHOT}-isletme-ac-satiri
+- tapOn:
+    id: workspace-open-other
+- extendedWaitUntil:
+    visible:
+      id: type-bakery
+    timeout: 20000
+- tapOn:
+    id: type-bakery
+- scrollUntilVisible:
+    element:
+      id: business-name
+    direction: DOWN
+- tapOn:
+    id: business-name
+- inputText: ${NAME}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    id: business-continue
+- extendedWaitUntil:
+    visible:
+      id: biz-login|offer-screen|biz-products
+    timeout: 40000
+- runFlow:
+    when:
+      visible:
+        id: legal-accept-box
+    commands:
+      - runFlow:
+          file: ../../maestro/sub/accept-agreement.yaml
+          env:
+            ROW: legal-accept
+            APPROVE: legal-accept-approve
+            SHOT: ${SHOT}-isletme-kosullar
+- runFlow:
+    when:
+      visible:
+        id: biz-login
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: biz-email
+          direction: DOWN
+          timeout: 15000
+      - tapOn:
+          id: biz-email
+      - tapOn:
+          id: biz-email-input
+      - inputText: ${EMAIL}
+      - hideKeyboard:
+          optional: true
+      - evalScript: ${output.after = String(Date.now())}
+      - tapOn:
+          id: biz-signup
+      - extendedWaitUntil:
+          visible:
+            id: biz-code
+          timeout: 50000
+      - runFlow:
+          when:
+            true: ${KOD == 'mock'}
+          commands:
+            - tapOn:
+                id: biz-code-input
+            - inputText: "123456"
+            - hideKeyboard:
+                optional: true
+            - tapOn:
+                id: biz-code-verify
+                optional: true
+      - runFlow:
+          when:
+            true: ${KOD != 'mock'}
+          commands:
+            - runFlow:
+                file: kod.yaml
+                env:
+                  AFTER: ${output.after}
+                  TAG: isletme-kod
+                  INPUT: biz-code-input
+                  VERIFY: biz-code-verify
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|biz-products
+    timeout: 120000
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - runFlow: odeme-gec.yaml
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 60000
+- takeScreenshot: ${SHOT}-isletme-urunler

@@ -209,13 +209,21 @@ appId: host.exp.exponent
                 timeout: 8000
             - tapOn:
                 id: ob-restrict-none
+      # Y-K33 hatırlatma: Evet, sonra sistemin bildirim izni sorusuna "İzin verme"; sorular sürmeli
       - runFlow:
           when:
             visible:
-              id: ob-notify-no
+              id: ob-notify-yes
           commands:
             - tapOn:
-                id: ob-notify-no
+                id: ob-notify-yes
+            - runFlow:
+                file: izin-reddet.yaml
+                env:
+                  SHOT: ${SHOT}-K33-izin-verme
+            - waitForAnimationToEnd:
+                timeout: 2000
+            - takeScreenshot: ${SHOT}-K33-akis-surdu
       - runFlow:
           when:
             visible:

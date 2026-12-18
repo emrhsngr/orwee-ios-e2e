@@ -1,0 +1,153 @@
+# QA 1176 Y-I63 (lead 1213) — Android Expo Go, canlı API: iki kullanımı da açık (ikisinin de ödeme ekranı geçilmiş) kişi
+# Kişisel ⇄ İşletme arasında TEK dokunuşla geçer (components/WorkspaceSwitch.tsx workspace-switch-row: kişisel Ayarlar >
+# Hesap bölümü ve işletme Hesap sekmesi; ana ekranlarda workspace-switch-chip; state/modeSwitch openWorkspace — yalnız açık
+# kullanımı değiştirir, hiçbir hakkı açmaz: jest __tests__/owner515Switch.test.tsx). Geçişte ödeme ekranı / giriş ekranı
+# çıkmamalı.
+# İki katman: Expo Go'da "Dev: skip paywall" (offer-dev-bypass, devBypassAllowed() = __DEV__) vardır AMA .env'in
+# EXPO_PUBLIC_TEST_BYPASS=1'i katalog modunu açar ve katalog modunda o düğme gösterilmez (app/offer.tsx `!catalog`):
+# odeme-gec.yaml ikisini de bilir — katalog modunda "Başlat" kişiselde telefonda açar, işletmede sunucunun test üyeliğini
+# açar (useBiz.catalogSubscribe; isletme-ek.yaml ile aynı yol).
+# Sıra: kişisel kayıt (EMAIL) → Ayarlar > İşletme hesabı aç → işletme kaydı (EMAIL2) → işletme Hesap > geçiş satırı →
+# Bugün (I63a) → Ayarlar > geçiş satırı → Ürünler (I63b) → işletme ana ekranındaki çip → Bugün (I63c) → işletme hesabı
+# silinir (kişisel hesap sunucuda kalır; koşucu adresleri yazar).
+#   python apps/mobile/e2e/1176/android/run_1176_android.py <serial> <metro-port> i63-gecis.yaml g
+# Mock Metro'daki eşi: mock-senaryolar.yaml'ın I53 adımları (geçiş satırını iki yönde de yürür).
+# env: METRO, EMAIL, MAILPW, EMAIL2, MAILPW2, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: kisisel-kayit.yaml
+    env:
+      KOD: mail
+      SHOT: ${SHOT}-kayit
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 15000
+- runFlow:
+    file: isletme-ekle.yaml
+    env:
+      KOD: mail
+      EMAIL: ${EMAIL2}
+      MAILPW: ${MAILPW2}
+      MAIL_PROVIDER: mailtm
+      NAME: "QA Gecis 1176"
+      SHOT: ${SHOT}-isletme
+
+# --- Y-I63a işletme → kişisel, tek dokunuş ---
+- tapOn:
+    id: biz-tab-account
+- extendedWaitUntil:
+    visible:
+      id: biz-account
+    timeout: 15000
+- runFlow:
+    file: gecis-satiri.yaml
+    env:
+      SHOT: ${SHOT}-I63a-isletme-hesap-satir
+- extendedWaitUntil:
+    visible:
+      id: today-screen|offer-screen|account-screen|onboarding-start
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-I63a-kisisel
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I63-KISISEL-ODEME-EKRANI
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I63-KISISEL-ACILMADI
+
+# --- Y-I63b kişisel → işletme, tek dokunuş ---
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 15000
+- runFlow:
+    file: gecis-satiri.yaml
+    env:
+      SHOT: ${SHOT}-I63b-ayarlar-satir
+- extendedWaitUntil:
+    visible:
+      id: biz-products|offer-screen|biz-login
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-I63b-isletme
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I63-ISLETME-ODEME-EKRANI
+- runFlow:
+    when:
+      visible:
+        id: biz-login
+    commands:
+      - takeScreenshot: ${SHOT}-X-I63-ISLETME-GIRIS-ISTEDI
+- runFlow:
+    when:
+      notVisible:
+        id: biz-products
+    commands:
+      - takeScreenshot: ${SHOT}-X-I63-ISLETME-URUNLER-ACILMADI
+
+# --- Y-I63c ana ekrandaki çip: işletme → kişisel ---
+- tapOn:
+    id: workspace-switch-chip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen|offer-screen
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-I63c-cip-kisisel
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I63-CIP-GECMEDI
+
+# --- temizlik: işletme hesabı silinir (i66.yaml ile aynı yol) ---
+- tapOn:
+    id: workspace-switch-chip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 30000
+    optional: true
+- tapOn:
+    id: biz-tab-account
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: biz-delete-account
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: biz-delete-account
+    optional: true
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: biz-delete-approve
+    enabled: true
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-I63-isletme-hesabi-silindi

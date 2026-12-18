@@ -1,0 +1,148 @@
+# QA 1176 Y-I63 (iOS, lead 1213; android/i63-gecis.yaml'ın eşi): iki kullanımı da açık kişi Kişisel ⇄ İşletme arasında
+# TEK dokunuşla geçer (components/WorkspaceSwitch.tsx workspace-switch-row / workspace-switch-chip; state/modeSwitch
+# openWorkspace yalnız açık kullanımı değiştirir; jest __tests__/owner515Switch.test.tsx); geçişte ödeme / giriş ekranı
+# çıkmamalı. İki katman ios-sim-tester'da: odeme-gec.yaml "Dev: skip paywall" (offer-dev-bypass: devBypassAllowed() =
+# EXPO_PUBLIC_TEST_BYPASS=1; işletmede sunucunun test üyeliği, premium.devSkip) varsa onu, katalog modunda (düğme yok)
+# "Başlat"ı kullanır.
+# Sıra: kişisel kayıt (EMAIL) → Ayarlar > İşletme hesabı aç → işletme kaydı (EMAIL2) → işletme Hesap > geçiş satırı →
+# Bugün (I63a) → Ayarlar > geçiş satırı → Ürünler (I63b) → çip → Bugün (I63c) → işletme hesabı silinir.
+# Derleme: ios-sim-tester, run-1176.sh PAKET=yasal-gecis. env: EMAIL, MAILPW, EMAIL2, MAILPW2, SHOT
+appId: ai.orwee.app
+---
+- runFlow:
+    file: kisisel-kayit.yaml
+    env:
+      KOD: mail
+      K35: "0"
+      SHOT: ${SHOT}-kayit
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 15000
+- runFlow:
+    file: isletme-ekle.yaml
+    env:
+      KOD: mail
+      EMAIL: ${EMAIL2}
+      MAILPW: ${MAILPW2}
+      MAIL_PROVIDER: mailtm
+      NAME: "QA Gecis 1176"
+      SHOT: ${SHOT}-isletme
+
+# --- Y-I63a işletme → kişisel, tek dokunuş ---
+- tapOn:
+    id: biz-tab-account
+- extendedWaitUntil:
+    visible:
+      id: biz-account
+    timeout: 15000
+- runFlow:
+    file: ../android/gecis-satiri.yaml
+    env:
+      SHOT: ${SHOT}-I63a-isletme-hesap-satir
+- extendedWaitUntil:
+    visible:
+      id: today-screen|offer-screen|account-screen|onboarding-start
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-I63a-kisisel
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I63-KISISEL-ODEME-EKRANI
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I63-KISISEL-ACILMADI
+
+# --- Y-I63b kişisel → işletme, tek dokunuş ---
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 15000
+- runFlow:
+    file: ../android/gecis-satiri.yaml
+    env:
+      SHOT: ${SHOT}-I63b-ayarlar-satir
+- extendedWaitUntil:
+    visible:
+      id: biz-products|offer-screen|biz-login
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-I63b-isletme
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I63-ISLETME-ODEME-EKRANI
+- runFlow:
+    when:
+      visible:
+        id: biz-login
+    commands:
+      - takeScreenshot: ${SHOT}-X-I63-ISLETME-GIRIS-ISTEDI
+- runFlow:
+    when:
+      notVisible:
+        id: biz-products
+    commands:
+      - takeScreenshot: ${SHOT}-X-I63-ISLETME-URUNLER-ACILMADI
+
+# --- Y-I63c ana ekrandaki çip: işletme → kişisel ---
+- tapOn:
+    id: workspace-switch-chip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen|offer-screen
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-I63c-cip-kisisel
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I63-CIP-GECMEDI
+
+# --- temizlik: işletme hesabı silinir (i66.yaml ile aynı yol) ---
+- tapOn:
+    id: workspace-switch-chip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 60000
+    optional: true
+- tapOn:
+    id: biz-tab-account
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: biz-delete-account
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: biz-delete-account
+    optional: true
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: biz-delete-approve
+    enabled: true
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-I63-isletme-hesabi-silindi

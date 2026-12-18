@@ -1,0 +1,138 @@
+# QA 1176 (iOS, lead 1213; android/kisisel-kayit.yaml'ın eşi): yeni kurulumdan kişisel kayıt → Bugün, yan yol denemeden
+# (oturum-iki-cihaz.yaml'ın ilk adımları): film geçilir → Kimin için? Bireysel → e-posta kodu → yedek Evet → sorular
+# (../android/sorular.yaml; K35=1 ise önce k35-saglik.yaml sağlık adımında HealthKit sayfasını reddeder) → koşullar →
+# ödeme ekranı (odeme-gec.yaml) → Bugün. KOD=mail: canlı API, kod mail.tm kutusundan (giris.yaml, tester derlemesi);
+# KOD=mock: mock derleme (EXPO_PUBLIC_API_MOCK=1), kod sabit 123456 (lib/account/mockApi.ts MOCK_CODE).
+# env: KOD (mail | mock), K35 ("1" | "0"), EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: unset
+      camera: allow
+      photos: allow
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 180000
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 180000
+- tapOn:
+    id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 30000
+- runFlow:
+    when:
+      true: ${KOD == 'mock'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: account-email
+          direction: DOWN
+          timeout: 20000
+      - tapOn:
+          id: account-email
+      - extendedWaitUntil:
+          visible:
+            id: account-email-screen
+          timeout: 20000
+      - tapOn:
+          id: account-email-input
+      - inputText: ${EMAIL}
+      - hideKeyboard:
+          optional: true
+      - tapOn:
+          id: account-email-send
+      - extendedWaitUntil:
+          visible:
+            id: account-code-input
+          timeout: 30000
+      - tapOn:
+          id: account-code-input
+      - inputText: "123456"
+      - takeScreenshot: ${SHOT}-mock-kod
+      - hideKeyboard:
+          optional: true
+      - tapOn:
+          id: account-code-verify
+          optional: true
+- runFlow:
+    when:
+      true: ${KOD != 'mock'}
+    commands:
+      - runFlow:
+          file: giris.yaml
+          env:
+            TAG: "01"
+- extendedWaitUntil:
+    visible:
+      id: backup-yes|onboarding-start
+    timeout: 60000
+- tapOn:
+    id: backup-yes
+    optional: true
+- runFlow:
+    when:
+      true: ${K35 == '1'}
+    commands:
+      - runFlow:
+          file: k35-saglik.yaml
+- runFlow:
+    file: ../android/sorular.yaml
+    env:
+      LIMIT: "99"
+      SHOT: ${SHOT}-ob
+- tapOn:
+    id: legal-accept-box
+- tapOn:
+    id: agreement-jump-end
+- tapOn:
+    id: legal-accept-approve
+    enabled: true
+- tapOn:
+    id: ob-first-scan
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: pretrial-next|offer-screen
+    timeout: 180000
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 60000
+- runFlow: odeme-gec.yaml
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet|ai-consent-sheet
+    timeout: 60000
+- tapOn:
+    id: ai-decline
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 60000
+- takeScreenshot: ${SHOT}-bugun

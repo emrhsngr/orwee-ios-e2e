@@ -1,8 +1,9 @@
 # QA 1176 ikinci dalga — iOS simülatör (tester derlemesi), İŞLETME: kritik pakette olmayan satırlar (ek paket).
 # Sıra: tür ekranında Giriş yap (I64) + kayıt ↔ giriş (I11) + Google notu (I05) → kayıt → ödeme ekranı: fiyat metni
-# (I12), Geri yükle (I15), Ayarlar → Hesap (I14), tek kutuyla Abone ol pasif (I16) → geçiş → gramlı tarif: porsiyon 0
+# (I12), Geri yükle (I15), Ayarlar → Hesap (I14), tek kutuyla Abone ol pasif (I16) → geçiş → ağsız açılış (I66; ağ
+# lead 1213: ag_anahtari.py + runScript ag-kes.js / ag-ac.js, her bölüm ağı geri açar) → gramlı tarif: porsiyon 0
 # (I24), elle değer (I25), kopyala (I32), PDF paylaş (I31), düzenle (I28 I27) → aynı ad (I22) → gramsız liste (I23)
-# → ürün sil (I30) → dosya: xlsx (I39), okunamayan satır (I41), 15 MB (I43), .doc (I44) → foto rızası (I48) → metin
+# → ürün sil (I30) → dosya: xlsx (I39), okunamayan satır (I41), 15 MB (I43), .doc (I44) → ağsız yükleme (I46) → foto rızası (I48) → metin
 # modu + rapor (I50 I51) → arama (I55) → çıktı sil / zip (I34 I35) → ad / ülke (I56 I57) → dil EN (I58) → hesap sil (I60).
 # env: EMAIL, MAILPW, SHOT
 appId: ai.orwee.app
@@ -48,17 +49,26 @@ appId: ai.orwee.app
     optional: true
 - tapOn:
     id: who-continue
-- tapOn:
-    id: type-bakery
-- scrollUntilVisible:
-    element:
-      id: business-name
-    direction: DOWN
-- tapOn:
-    id: business-name
-- inputText: "QA iOS Ek 1176"
-- tapOn:
-    id: business-continue
+# iOS run 50255216074: after I64/I11 the business workspace is open but unsigned, so "Devam" goes straight back to its
+# sign-up (QA 1155 H11, by design) and the kind screen is skipped; the kind steps only when that screen comes
+- extendedWaitUntil:
+    visible:
+      id: onboarding-business|biz-login
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: onboarding-business
+    commands:
+      - tapOn:
+          id: type-bakery
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - tapOn:
+          id: business-name
+      - inputText: "QA iOS Ek 1176"
+      - tapOn:
+          id: business-continue
 - extendedWaitUntil:
     visible:
       id: biz-login
@@ -83,6 +93,17 @@ appId: ai.orwee.app
 - tapOn:
     id: biz-email-input
 - inputText: ${EMAIL}
+# the name, when the kind screen was skipped (see above)
+- runFlow:
+    when:
+      visible:
+        id: biz-signup
+        enabled: false
+    commands:
+      - tapOn:
+          id: biz-name
+      - eraseText: 40
+      - inputText: "QA iOS Ek 1176"
 - hideKeyboard:
     optional: true
 - evalScript: ${output.after = String(Date.now())}
@@ -166,6 +187,59 @@ appId: ai.orwee.app
     visible:
       id: biz-products|biz-add|biz-account
     timeout: 60000
+# --- Y-I66 ağsız açılış (lead 1213: ag_anahtari.py; android/isletme-ek.yaml I66'nın eşi). 32ed6818d'den beri beklenen
+# DEĞİŞTİ: abone (sunucunun doğruladığı) işletme hesabı ağsız açılışta Ürünler'i AÇAR — son doğrulanan üyelik tutulur
+# (state/biz.ts offlineAccess, domain/bizTrial offlineAccessOpen; jest __tests__/bizOffline1185.test.ts); ödeme ekranı ya
+# da giriş ekranı = sapma. Açılmazsa app.log'daki "[biz-offline] no-db | none-kept | closed age=…" satırı sebebi söyler.
+- tapOn:
+    id: biz-tab-products
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 60000
+    optional: true
+- stopApp
+- runScript: ag-kes.js
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|biz-products|biz-login|onboarding-who
+    timeout: 180000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-I66-agsiz-acilis
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I66-AGSIZ-ODEME-EKRANI
+- runFlow:
+    when:
+      visible:
+        id: biz-login
+    commands:
+      - takeScreenshot: ${SHOT}-X-I66-AGSIZ-GIRIS-EKRANI
+- runFlow:
+    when:
+      notVisible:
+        id: biz-products
+    commands:
+      - takeScreenshot: ${SHOT}-X-I66-AGSIZ-URUNLER-ACILMADI
+- runScript: ag-ac.js
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: biz-products|offer-screen
+    timeout: 180000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-I66b-ag-geldi
 # gramlı tarif
 - tapOn:
     id: biz-tab-add
@@ -522,6 +596,66 @@ appId: ai.orwee.app
 - tapOn:
     text: "Cancel|Vazgeç|İptal"
     optional: true
+- tapOn:
+    id: header-back
+    optional: true
+# --- Y-I46 ağsız yükleme: "İnternet bağlantısı yok", dosya listede kalır (lead 1213: ag_anahtari.py; android/isletme-ek.yaml
+# I46'nın eşi). Dosya ağ varken seçilir, ağ yükle'den hemen önce kesilir; yükleme gitmez (ücret yok) ---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-bulk
+- tapOn:
+    id: biz-bulk-pick
+- tapOn:
+    text: "Browse|Göz At|Gözat"
+    optional: true
+- tapOn:
+    text: "On My iPhone|iPhone[’']umda|iPhone[’']da|Bu iPhone[’']da"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: "tahinli.*"
+    optional: true
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-file-0
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-I46-dosya-secildi
+- runScript: ag-kes.js
+- tapOn:
+    id: biz-bulk-upload
+    enabled: true
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-error
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-I46-agsiz-yukle
+- runFlow:
+    when:
+      notVisible:
+        id: biz-bulk-error
+    commands:
+      - takeScreenshot: ${SHOT}-X-I46-HATA-YOK
+- runFlow:
+    when:
+      notVisible: "İnternet.*|No internet.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-I46-INTERNET-YOK-DEMEDI
+- runFlow:
+    when:
+      notVisible:
+        id: biz-bulk-file-0
+    commands:
+      - takeScreenshot: ${SHOT}-X-I46-DOSYA-LISTEDEN-DUSTU
+- runScript: ag-ac.js
 - tapOn:
     id: header-back
     optional: true

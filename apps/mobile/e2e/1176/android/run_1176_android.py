@@ -8,6 +8,8 @@ Prints the "X-" screenshots (a step that did not behave as the code says it shou
 
   python apps/mobile/e2e/1176/android/run_1176_android.py <serial> <metro-port> <flow.yaml> [shot-prefix]
 Needs: Maestro CLI >= 1.38 (setAirplaneMode), JDK 17 (JAVA_HOME), adb. One emulator at a time (HANDOFF §0.6).
+Lead 1213 flows: mock-senaryolar.yaml and g148-yasal.yaml (default) want a MOCK Metro (EXPO_PUBLIC_API_MOCK=1 npx expo
+start …, the .env's EXPO_PUBLIC_TEST_BYPASS=1 kept), i63-gecis.yaml the live one; QA_ENV="KOD=mail" passes extra -e.
 """
 import json
 import os
@@ -102,6 +104,8 @@ cmd = [MAESTRO, '--device', SERIAL, 'test', '--test-output-dir', str(SHORT), '--
        '-e', f'METRO=exp://127.0.0.1:{PORT}', '-e', f'EMAIL={address}', '-e', f'MAILPW={password}', '-e', f'SHOT={SHOT}',
        '-e', f'MAIL_PROVIDER={provider}', '-e', f'DOMAIN={domain}',
        '-e', f'EMAIL2={box2.address}', '-e', f'MAILPW2={box2.password}', '-e', f'APP_KEY={app_key}',
+       # lead 1213: extra flow variables, QA_ENV="KOD=mail,X=y" (g148-yasal.yaml on the live Metro)
+       *[a for kv in os.environ.get('QA_ENV', '').split(',') if '=' in kv for a in ('-e', kv.strip())],
        str(HERE / FLOW)]
 cokme.temizle([ADB, '-s', SERIAL])  # Y-G155: the logs of this run only
 r = subprocess.run(cmd, env=env, cwd=str(SHORT))

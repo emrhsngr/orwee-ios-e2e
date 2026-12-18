@@ -1,11 +1,13 @@
 # QA 1176 ikinci dalga — iOS simülatör (tester derlemesi), BİREYSEL: kritik pakette olmayan satırlar (ek paket,
-# run-1176.sh PAKET=ek). iOS'ta geri tuşu yok: ekranın geri oku / kenar kaydırma. Ağ kesme yok (simülatör).
+# run-1176.sh PAKET=ek). iOS'ta geri tuşu yok: ekranın geri oku / kenar kaydırma. Ağ (lead 1213): ag_anahtari.py
+# (runner sudo ile başlatır) + runScript ag-kes.js / ag-ac.js — U83 ve G151 bölümleri; her bölüm ağı geri açar.
 # Sıra: hesap ekranı yasal bağlantılar (A08) → 6 yanlış kod (K11) → kod ekranında öldür-aç (K18) → kayıt → uç cevaplı
 # sorular (K24 K28–K31 K36) → ödeme: fiyat metni (O41), aile kodu (P60) → geçiş → rıza VER + galeri (U80, 1 ücretli
-# tarama) → Düzelt (U81) → kaydetmeden X (U82) → tarama sürerken öldür (U87) → barkod: bulunan / bulunmayan / 7 hane
+# tarama) → Düzelt (U81) → kaydetmeden X (U82) → tarama sürerken öldür (U87) → ağsız foto → Sonra analiz et → ağ gelince
+# (U83, 2. ücretli tarama) → barkod: bulunan / bulunmayan / 7 hane
 # (U88 U89 U90) → ara tek harf, elle ürün: enerjisiz, 120 harf, Kaydet ve ekle (U93–U96) → sil + geri al (U99) → su
 # 6000 (U100) → sesli: mikrofon izni reddi (U97) → oruç bildirim izni reddi (E111) → kilo 19 (E113), hedef düşük
-# (E114) → Arapça (G132) → davet kodu (P61) → taşıma dosyası Dosyalar'a (C74a) → Tüm verileri sil (C73) → dosyayı
+# (E114) → Arapça (G132) → davet kodu (P61) → ağsız açılış (G151) → taşıma dosyası Dosyalar'a (C74a) → Tüm verileri sil (C73) → dosyayı
 # geri yükle (C74).
 # env: EMAIL, MAILPW, SHOT
 appId: ai.orwee.app
@@ -350,6 +352,76 @@ appId: ai.orwee.app
 - tapOn:
     id: capture-close
     optional: true
+# --- Y-U83 ağsız foto → Sonra analiz et → ağ gelince işlenir (lead 1213: ag_anahtari.py keser; android/bireysel-ek.yaml
+# U83'ün eşi). Önce öldür-aç: aynı fotoğrafın başarılı sonucu bu oturumda bellekte tutulur (domain/analysisCache.ts,
+# SHA-256 anahtar) ve ağ olmadan da geri gelir (Android GCP 18 Ara "sonuç ekranda kaldı"nın sebebi); yeni oturumda yok.
+# Kuyruk 30 sn'de bir denenir (app/_layout.tsx PENDING_INTERVAL_MS); ağ gelince 1 ücretli tarama.
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 180000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - runFlow:
+          file: geri.yaml
+- runScript: ag-kes.js
+- tapOn:
+    id: fab-add
+- tapOn:
+    id: mode-plate
+    optional: true
+- runFlow:
+    file: galeri.yaml
+    env:
+      SHOT: ${SHOT}-U83
+- extendedWaitUntil:
+    visible:
+      id: result-offline|queue-later
+    timeout: 90000
+    optional: true
+- takeScreenshot: ${SHOT}-U83-agsiz-sonuc
+- runFlow:
+    when:
+      notVisible:
+        id: queue-later
+    commands:
+      - takeScreenshot: ${SHOT}-X-U83-SONRA-ANALIZ-ET-YOK
+- tapOn:
+    id: queue-later
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${SHOT}-U83b-kuyrukta
+- runScript: ag-ac.js
+- extendedWaitUntil:
+    visible:
+      id: pending-ready
+    timeout: 240000
+    optional: true
+- takeScreenshot: ${SHOT}-U83c-ag-gelince
+- runFlow:
+    when:
+      notVisible:
+        id: pending-ready
+    commands:
+      - takeScreenshot: ${SHOT}-X-U83-AG-GELINCE-ISLENMEDI
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - runFlow:
+          file: geri.yaml
 # --- Y-U88 / U89 / U90 barkod (elle) ---
 - tapOn:
     id: fab-add
@@ -621,6 +693,34 @@ appId: ai.orwee.app
     start: 1%, 50%
     end: 85%, 50%
     duration: 400
+# --- Y-G151 ağsız açılış (lead 1213: ag_anahtari.py; android/bireysel-ek.yaml G151'in eşi): uygulama kapalıyken kesilir,
+# açılır; Bugün açılmalı, çökmemeli ---
+- stopApp
+- runScript: ag-kes.js
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: today-screen|offer-screen|welcome-screen|account-screen
+    timeout: 180000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-G151-agsiz-acilis
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-G151-AGSIZ-ANA-SAYFA-ACILMADI
+- runScript: ag-ac.js
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    id: tab-today
+    optional: true
+- tapOn:
+    id: open-settings
 # --- Y-C74a taşıma dosyası: oluştur → iOS paylaşım "Dosyalar'a Kaydet" → iPhone'umda ---
 - scrollUntilVisible:
     element:

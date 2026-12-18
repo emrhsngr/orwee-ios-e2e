@@ -1,0 +1,122 @@
+# QA 1176 (Android Expo Go, lead 1213): yeni kurulumdan kişisel kayıt → Bugün, yan yol denemeden (oturum-iki-cihaz.yaml'ın
+# ilk adımları): film geçilir → Kimin için? Bireysel → e-posta kodu → yedek Evet → sorular (sorular.yaml) → koşullar →
+# ödeme ekranı (odeme-gec.yaml) → Bugün. KOD=mail: canlı API, kod mail.tm kutusundan (giris.yaml); KOD=mock: mock Metro
+# (EXPO_PUBLIC_API_MOCK=1), kod sabit 123456 (lib/account/mockApi.ts MOCK_CODE). Bugün ekranında biter.
+# env: KOD (mail | mock), EMAIL, MAILPW, METRO, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: intro-video|onboarding-who
+      SHOT: ${SHOT}-00
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 30000
+- tapOn:
+    id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- runFlow:
+    when:
+      true: ${KOD == 'mock'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: account-email
+          direction: DOWN
+          timeout: 10000
+      - tapOn:
+          id: account-email
+      - extendedWaitUntil:
+          visible:
+            id: account-email-screen
+          timeout: 15000
+      - tapOn:
+          id: account-email-input
+      - inputText: ${EMAIL}
+      - hideKeyboard
+      - tapOn:
+          id: account-email-send
+      - extendedWaitUntil:
+          visible:
+            id: account-code-input
+          timeout: 20000
+      - tapOn:
+          id: account-code-input
+      - inputText: "123456"
+      - takeScreenshot: ${SHOT}-mock-kod
+      - tapOn:
+          id: account-code-verify
+          optional: true
+- runFlow:
+    when:
+      true: ${KOD != 'mock'}
+    commands:
+      - runFlow:
+          file: giris.yaml
+          env:
+            TAG: "01"
+- extendedWaitUntil:
+    visible:
+      id: backup-yes|onboarding-start
+    timeout: 30000
+- tapOn:
+    id: backup-yes
+    optional: true
+- runFlow:
+    file: sorular.yaml
+    env:
+      LIMIT: "99"
+      SHOT: ${SHOT}-ob
+- tapOn:
+    id: legal-accept-box
+- tapOn:
+    id: agreement-jump-end
+- tapOn:
+    id: legal-accept-approve
+    enabled: true
+- tapOn:
+    id: ob-first-scan
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: pretrial-next|offer-screen
+    timeout: 60000
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 20000
+- runFlow: odeme-gec.yaml
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet|ai-consent-sheet
+    timeout: 30000
+- tapOn:
+    id: ai-decline
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 30000
+- takeScreenshot: ${SHOT}-bugun

@@ -444,6 +444,14 @@ appId: host.exp.exponent
       id: save-to-log|result-empty|result-outage|result-offline|result-rate|result-not-recognised
     timeout: 60000
 - takeScreenshot: ${SHOT}-U80-sonuc
+# Düzelt is under the result card (ResultBody result-fix): scrolled to. No hideKeyboard on the gram field: with no
+# keyboard up Maestro presses back, which asked "Kaydetmeden çıkılsın mı?" (GCP run 18 Ara)
+- scrollUntilVisible:
+    element:
+      id: result-fix
+    direction: DOWN
+    timeout: 10000
+    optional: true
 - tapOn:
     id: result-fix
     optional: true
@@ -452,24 +460,37 @@ appId: host.exp.exponent
       id: adjust-screen
     timeout: 8000
     optional: true
-- tapOn:
-    id: "grams-input-.*"
-    index: 0
-    optional: true
-- eraseText: 6
-- inputText: "50"
-- hideKeyboard
-- takeScreenshot: ${SHOT}-U81-gram-50
-- tapOn:
-    id: undo
-    optional: true
-- takeScreenshot: ${SHOT}-U81b-geri-al
-- tapOn:
-    id: adjust-done
-    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: adjust-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-U81-DUZELT-ACILMADI
+- runFlow:
+    when:
+      visible:
+        id: adjust-screen
+    commands:
+      - tapOn:
+          id: "grams-input-.*"
+          index: 0
+      - eraseText: 6
+      - inputText: "50"
+      - takeScreenshot: ${SHOT}-U81-gram-50
+      - tapOn:
+          id: undo
+          optional: true
+      - takeScreenshot: ${SHOT}-U81b-geri-al
+      - tapOn:
+          id: adjust-done
 - tapOn:
     id: result-close
     optional: true
+- runFlow:
+    when:
+      notVisible: ".*Kaydetmeden.*|.*kaydetmeden.*"
+    commands:
+      - back
 - waitForAnimationToEnd:
     timeout: 1500
 - takeScreenshot: ${SHOT}-U82-kaydetmeden-cik
@@ -725,48 +746,219 @@ appId: host.exp.exponent
 - takeScreenshot: ${SHOT}-U102-ogun-kopyalandi
 
 # --- Y-U103 tarif bulucu, Y-U105 / U106 tarifler ve filtre ---
+# Bugün'den başlar, Bugün'de biter. Tarifler sekmesinde metin araması YOK (recipes-search yalnız Tariflerim'de, kullanıcının
+# kendi tarifleri): U105 iki yoldan bakar — tarif bulucuda "domuz" malzeme olarak önerilmiyor mu + Ana Yemekler listesinde
+# domuzlu ad var mı (birkaç ekran kaydırılarak). U106: filtre sayfasında sonuç vermeyecek birleşim → recipes-empty.
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+    optional: true
 - tapOn:
     id: tab-recipes
+- extendedWaitUntil:
+    visible:
+      id: recipes-finder
+    timeout: 20000
+    optional: true
 - tapOn:
     id: recipes-finder
+- extendedWaitUntil:
+    visible:
+      id: finder-search
+    timeout: 10000
     optional: true
 - tapOn:
     id: finder-search
-    optional: true
 - inputText: "domates"
-- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 1500
 - takeScreenshot: ${SHOT}-U103-tarif-bulucu
-- back
+# U105 (1/2): aynı alana "domuz" — TR kapsamında malzeme önerisi çıkmamalı ("Bulunamadı · ... ekle" satırı beklenir)
 - tapOn:
-    id: recipes-search
-    optional: true
+    id: finder-search
+- eraseText: 12
 - inputText: "domuz"
-- hideKeyboard
-- takeScreenshot: ${SHOT}-U105-domuz-aramasi
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-U105-domuz-malzeme
 - runFlow:
     when:
-      visible: ".*[Dd]omuz.*[Ee]ti.*|.*[Jj]ambon.*|.*[Bb]acon.*"
+      visible:
+        id: "finder-suggest-.*"
+        text: ".*([Dd]omuz|[Jj]ambon|[Bb]acon|[Pp]ork).*"
     commands:
-      - takeScreenshot: ${SHOT}-X-U105-DOMUZ-TARIFI-VAR
+      - takeScreenshot: ${SHOT}-X-U105-DOMUZ-MALZEME-ONERILDI
+# metin eklenmedi (öneriye basılmadı): bulucu boş kalır; klavye açıkken başlıktaki geri oku (hideKeyboard yok)
 - tapOn:
-    id: recipes-clear
+    id: header-back
+- extendedWaitUntil:
+    visible:
+      id: recipes-screen
+    timeout: 10000
     optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: recipes-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-U105-TARIFLER-DONULMEDI
+# U105 (2/2): Ana Yemekler listesi, birkaç ekran
+- extendedWaitUntil:
+    visible:
+      id: recipe-group-mains
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: recipe-group-mains
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-U105-ana-yemekler
+- repeat:
+    times: 5
+    commands:
+      - scroll
+      - runFlow:
+          when:
+            visible: ".*([Dd]omuz|[Jj]ambon|[Bb]acon|[Pp]ork|[Pp]rosciutto|[Pp]ancetta|[Cc]horizo|[Tt]onkatsu).*"
+          commands:
+            - takeScreenshot: ${SHOT}-X-U105-DOMUZ-TARIFI-VAR
+- takeScreenshot: ${SHOT}-U105-ana-yemekler-asagi
+# U106: filtre düğmesi yapışkan satırda (kaydırınca da görünür); sayfada önce "Tümünü temizle", sonra
+# 15 dk + Tatlılar + Ketojenik + Yüksek protein + Vegan → eşleşen tarif yok
 - tapOn:
     id: recipes-filter
+- extendedWaitUntil:
+    visible:
+      id: filter-sheet
+    timeout: 5000
     optional: true
 - tapOn:
-    id: filter-kcal
+    id: filter-clear
     optional: true
+- tapOn:
+    id: filter-time-15
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: filter-group-desserts
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: filter-group-desserts
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: filter-diet-keto
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: filter-diet-keto
+    optional: true
+- tapOn:
+    id: filter-diet-highProtein
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: filter-style-vegan
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: filter-style-vegan
+    optional: true
+- takeScreenshot: ${SHOT}-U106-filtre-secimi
 - tapOn:
     id: filter-apply
     optional: true
-- takeScreenshot: ${SHOT}-U106-filtre
+- extendedWaitUntil:
+    visible:
+      id: recipes-empty
+    timeout: 5000
+    optional: true
+- takeScreenshot: ${SHOT}-U106-filtre-sonucsuz
+- runFlow:
+    when:
+      notVisible:
+        id: recipes-empty
+    commands:
+      - takeScreenshot: ${SHOT}-X-U106-BOS-DURUM-YOK
+# boş durumdaki "Filtreleri temizle" (yoksa başlıktaki "Tümünü temizle"); açık kalan sayfa varsa kapat
+- runFlow:
+    when:
+      visible:
+        id: filter-sheet
+    commands:
+      - tapOn:
+          id: sheet-backdrop
+          optional: true
+- runFlow:
+    when:
+      visible:
+        id: recipes-empty-clear
+    commands:
+      - tapOn:
+          id: recipes-empty-clear
+- runFlow:
+    when:
+      visible:
+        id: recipes-clear
+    commands:
+      - tapOn:
+          id: recipes-clear
+- tapOn:
+    id: tab-today
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
+
 
 # --- Y-E110 oruç başlat, bitir, sil ---
+# İlk ziyaret: tanıtım adımları (Devam ... Kaydet) bitene dek fasting-next. Bir dakikadan kısa oruç geçmişe yazılmaz
+# (domain/fasting MIN_FAST_MS = 60 sn): başlattıktan sonra 65 sn beklenir, sonra bitir → geçmiş → kayıt → Sil → onay.
 - tapOn:
     id: tab-fasting
-- tapOn:
-    id: fasting-next
+- extendedWaitUntil:
+    visible:
+      id: "fasting-setup|fasting-start|fasting-end"
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: fasting-setup
+    commands:
+      - takeScreenshot: ${SHOT}-E110-tanitim
+- repeat:
+    while:
+      visible:
+        id: fasting-next
+    times: 6
+    commands:
+      - tapOn:
+          id: fasting-next
+      - waitForAnimationToEnd:
+          timeout: 1500
+# bir önceki koşudan açık kalmış oruç varsa önce bitir (temiz başlangıç)
+- runFlow:
+    when:
+      visible:
+        id: fasting-end
+    commands:
+      - takeScreenshot: ${SHOT}-X-E110-ORUC-ZATEN-ACIK
+      - tapOn:
+          id: fasting-end
+      - tapOn:
+          id: fasting-end-confirm
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: fasting-start
+    timeout: 10000
     optional: true
 - tapOn:
     id: fasting-start
@@ -774,235 +966,730 @@ appId: host.exp.exponent
 - tapOn:
     id: fasting-start-now
     optional: true
-- waitForAnimationToEnd:
-    timeout: 2000
+- extendedWaitUntil:
+    visible:
+      id: fasting-end
+    timeout: 5000
+    optional: true
+- takeScreenshot: ${SHOT}-E110-oruc-basladi
+- runFlow:
+    when:
+      notVisible:
+        id: fasting-end
+    commands:
+      - takeScreenshot: ${SHOT}-X-E110-ORUC-BASLAMADI
+# 65 sn bekleme (geçmişe yazılma alt sınırı 60 sn)
+- extendedWaitUntil:
+    visible:
+      id: never-there-e110-bekle
+    timeout: 65000
+    optional: true
 - tapOn:
     id: fasting-end
     optional: true
 - tapOn:
     id: fasting-end-confirm
     optional: true
-- tapOn:
-    id: fasting-history
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      id: fasting-record-0
+    direction: DOWN
+    timeout: 10000
     optional: true
+- takeScreenshot: ${SHOT}-E110-gecmis
+- runFlow:
+    when:
+      notVisible:
+        id: fasting-record-0
+    commands:
+      - takeScreenshot: ${SHOT}-X-E110-GECMISTE-KAYIT-YOK
 - tapOn:
     id: fasting-record-0
     optional: true
+- extendedWaitUntil:
+    visible:
+      id: fasting-record-delete
+    timeout: 5000
+    optional: true
 - tapOn:
     id: fasting-record-delete
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: fasting-delete-confirm
+    timeout: 5000
     optional: true
 - takeScreenshot: ${SHOT}-E110-oruc-sil-onay
 - tapOn:
     id: fasting-delete-confirm
     optional: true
-- takeScreenshot: ${SHOT}-E110b-oruc-silindi
-- back
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-E110-oruc-silindi
+- runFlow:
+    when:
+      visible:
+        id: fasting-record-0
+    commands:
+      - takeScreenshot: ${SHOT}-X-E110-KAYIT-SILINMEDI
+# açık kalan sayfa (onay / kayıt) varsa Vazgeç
+- runFlow:
+    when:
+      visible:
+        id: fasting-sheet-cancel
+    commands:
+      - tapOn:
+          id: fasting-sheet-cancel
+- tapOn:
+    id: tab-today
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
+
 
 # --- Y-E114 hedef kilo VKİ altı, Y-E115 kg / lb ---
+# Hedef: özet kartındaki "Hedef" (weight-target) → sayfa → "Değeri yaz" (weight-type) → 30 → Kaydet. 30 kg her boyda
+# VKİ 18,5 altı ve şimdiki kilodan (47,5+) düşük: kayıt reddedilir, uyarı toast'u (safety.minGoal), sayfa açık kalır.
+# kg/lb: ⋯ (weight-more) → menü sayfası → Birim (weight-unit) → lb, kare, geri kg.
 - tapOn:
     id: tab-weight
-- tapOn:
-    id: weight-menu
+- extendedWaitUntil:
+    visible:
+      id: weight-target
+    timeout: 10000
     optional: true
 - tapOn:
-    id: weight-menu-target
+    id: weight-target
+- extendedWaitUntil:
+    visible:
+      id: weight-type
+    timeout: 5000
     optional: true
-# the sheet opens on the wheel: weight-type ('Değeri yaz') gives the typed field; no hideKeyboard (back closed the sheet)
 - tapOn:
     id: weight-type
+- extendedWaitUntil:
+    visible:
+      id: weight-input
+    timeout: 5000
     optional: true
 - tapOn:
     id: weight-input
-    optional: true
 - eraseText: 8
 - inputText: "30"
 - tapOn:
     id: weight-save
+- extendedWaitUntil:
+    visible: ".*en düşük hedef.*"
+    timeout: 3000
     optional: true
+- takeScreenshot: ${SHOT}-E114-hedef-30-uyari
+- runFlow:
+    when:
+      notVisible: ".*en düşük hedef.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-E114-VKI-UYARISI-YOK
+- runFlow:
+    when:
+      notVisible:
+        id: weight-sheet
+    commands:
+      - takeScreenshot: ${SHOT}-X-E114-DUSUK-HEDEF-KAYDEDILDI
+- runFlow:
+    when:
+      visible:
+        id: weight-sheet
+    commands:
+      - tapOn:
+          id: sheet-close
 - waitForAnimationToEnd:
     timeout: 1500
-- takeScreenshot: ${SHOT}-E114-hedef-30
-- back
+- takeScreenshot: ${SHOT}-E114-hedef-degismedi
+# E115 kg → lb
 - tapOn:
-    id: weight-unit
+    id: weight-more
+- extendedWaitUntil:
+    visible:
+      id: weight-unit
+    timeout: 5000
     optional: true
 - tapOn:
     text: "lb"
-    optional: true
+    childOf:
+      id: weight-unit
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-E115-lb-secildi
+- tapOn:
+    id: sheet-close
+- waitForAnimationToEnd:
+    timeout: 1500
 - takeScreenshot: ${SHOT}-E115-lb
+- runFlow:
+    when:
+      notVisible:
+        id: weight-current
+        text: ".*lb.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-E115-BIRIM-LB-OLMADI
+# geri kg
+- tapOn:
+    id: weight-more
+- extendedWaitUntil:
+    visible:
+      id: weight-unit
+    timeout: 5000
+    optional: true
 - tapOn:
     text: "kg"
-    optional: true
-
-# --- Y-E116 İlerleme, Y-G154 / Y-E117 derin bağlantılar ---
+    childOf:
+      id: weight-unit
+- waitForAnimationToEnd:
+    timeout: 1500
+- tapOn:
+    id: sheet-close
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-E115-kg-geri
+- runFlow:
+    when:
+      notVisible:
+        id: weight-current
+        text: ".*kg.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-E115-BIRIM-KG-DONMEDI
 - tapOn:
     id: tab-today
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
+
+
+# --- Y-E116 İlerleme, Y-G154 / Y-E117 derin bağlantılar ---
+# İlerleme: Bugün'ün altındaki "İlerleme" kısayolu (open-progress, kaydırarak) → Hafta satırı → hafta sayfası:
+# bu hafta "sonraki" kapalı (ileri sınır), önceki hafta boş durum, iki kez ileri yine bu haftada durur.
+# Derin bağlantılar: her biri Bugün'den açılır, ekranın kendi geri / kapat düğmesiyle Bugün'e döner.
+- scrollUntilVisible:
+    element:
+      id: open-progress
+    direction: DOWN
+    timeout: 15000
+    optional: true
 - tapOn:
     id: open-progress
+- extendedWaitUntil:
+    visible:
+      id: progress-screen
+    timeout: 10000
     optional: true
 - takeScreenshot: ${SHOT}-E116-ilerleme
-- back
+- tapOn:
+    id: week-row
+- extendedWaitUntil:
+    visible:
+      id: week-sheet-next
+    timeout: 5000
+    optional: true
+- takeScreenshot: ${SHOT}-E116-bu-hafta
+- tapOn:
+    id: week-sheet-next
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1000
+- takeScreenshot: ${SHOT}-E116-hafta-ileri-sinir
+- tapOn:
+    id: week-sheet-prev
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-E116-onceki-hafta-bos
+- tapOn:
+    id: week-sheet-next
+    optional: true
+- tapOn:
+    id: week-sheet-next
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-E116-iki-ileri-bu-haftada
+- tapOn:
+    id: sheet-close
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1000
+- tapOn:
+    id: header-back
+    optional: true
+- tapOn:
+    id: tab-today
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
+# E117 Sağlık
 - openLink: ${METRO}/--/health
-- waitForAnimationToEnd:
-    timeout: 4000
+- extendedWaitUntil:
+    visible:
+      id: health-screen
+    timeout: 10000
+    optional: true
 - takeScreenshot: ${SHOT}-E117-saglik
+- runFlow:
+    when:
+      visible:
+        id: health-screen
+    commands:
+      - tapOn:
+          id: header-back
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
+    optional: true
+# G154 food-search
 - openLink: ${METRO}/--/food-search
-- waitForAnimationToEnd:
-    timeout: 4000
+- extendedWaitUntil:
+    visible:
+      id: search-close
+    timeout: 10000
+    optional: true
 - takeScreenshot: ${SHOT}-G154-derin-ara
+- runFlow:
+    when:
+      visible:
+        id: search-close
+    commands:
+      - tapOn:
+          id: search-close
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
+    optional: true
+# G154 voice: mikrofon kendiliğinden açılmamalı
 - openLink: ${METRO}/--/voice
-- waitForAnimationToEnd:
-    timeout: 4000
+- extendedWaitUntil:
+    visible:
+      id: voice-screen
+    timeout: 10000
+    optional: true
 - takeScreenshot: ${SHOT}-G154b-derin-ses
 - runFlow:
     when:
       visible: ".*[Dd]inliyorum.*"
     commands:
       - takeScreenshot: ${SHOT}-X-G154-MIKROFON-KENDILIGINDEN-ACILDI
-- back
+- runFlow:
+    when:
+      visible:
+        id: voice-screen
+    commands:
+      - tapOn:
+          id: header-close
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-G154-BUGUNE-DONULMEDI
+      - tapOn:
+          id: tab-today
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
 
 # --- topluluk: Y-F127 alınmış kullanıcı adı, Y-F122 özel grup, Y-F124 mesaj, Y-F126 ayrıl, Y-F123 kod, Y-F128 istek ---
+# The section before (E116 deep links) may leave the voice screen open: back to Bugün first.
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - runFlow:
+          file: bugune-don.yaml
+          env:
+            SHOT: ${SHOT}-F-bugune-don
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
 - tapOn:
     id: tab-community
-- tapOn:
-    id: community-new-group
-    optional: true
-- tapOn:
-    id: community-join-go
     optional: true
 - extendedWaitUntil:
     visible:
-      id: profile-name|guidelines-agree|new-group
+      id: community-screen
     timeout: 15000
     optional: true
 - runFlow:
     when:
-      visible:
-        id: profile-name
+      notVisible:
+        id: community-screen
     commands:
-      - tapOn:
-          id: profile-name
-      - inputText: "QA 1176"
-      - tapOn:
-          id: profile-username
-      - inputText: "orwee"
-      - hideKeyboard
-      - waitForAnimationToEnd:
-          timeout: 2500
-      - takeScreenshot: ${SHOT}-F127-alinmis-ad
-      - tapOn:
-          id: profile-username
-      - eraseText: 10
-      - evalScript: ${output.u = 'qa' + String(Date.now()).slice(-8)}
-      - inputText: ${output.u}
-      - hideKeyboard
-      - waitForAnimationToEnd:
-          timeout: 2500
-      - tapOn:
-          id: profile-save
-          enabled: true
-- tapOn:
-    id: guidelines-agree
-    optional: true
-- extendedWaitUntil:
-    visible:
-      id: new-group
-    timeout: 15000
-    optional: true
-- tapOn:
-    id: new-group-name
-    optional: true
-- inputText: "QA Grup 1176"
-- hideKeyboard
-- tapOn:
-    id: new-group-create
-    optional: true
-- extendedWaitUntil:
-    visible:
-      id: new-group-done
-    timeout: 15000
-    optional: true
-- takeScreenshot: ${SHOT}-F122-grup-kuruldu
-- tapOn:
-    id: new-group-open
-    optional: true
-- extendedWaitUntil:
-    visible:
-      id: group-screen
-    timeout: 15000
-    optional: true
+      - takeScreenshot: ${SHOT}-X-F122-TOPLULUK-SEKMESI-YOK
 - runFlow:
     when:
       visible:
-        id: composer-send
-        enabled: true
+        id: community-screen
     commands:
-      - takeScreenshot: ${SHOT}-X-F124-BOS-MESAJ-GONDER-AKTIF
-- tapOn:
-    id: composer-input
-    optional: true
-- inputText: "Merhaba 1176"
-- tapOn:
-    id: composer-send
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: ${SHOT}-F124-mesaj
-- tapOn:
-    id: group-menu
-    optional: true
-- tapOn:
-    id: group-leave
-    optional: true
-- takeScreenshot: ${SHOT}-F126-ayril-onay
-- tapOn:
-    id: group-leave-yes
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 2000
-- takeScreenshot: ${SHOT}-F126b-ayrildi
-- tapOn:
-    id: community-join-code
-    optional: true
-- tapOn:
-    id: join-code-input
-    optional: true
-- inputText: "ZZZZ9999"
-- tapOn:
-    id: join-code-submit
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: ${SHOT}-F123-gecersiz-kod
-- back
-- tapOn:
-    id: community-requests
-    optional: true
-- tapOn:
-    id: requests-new
-    optional: true
-- tapOn:
-    id: request-title
-    optional: true
-- inputText: "QA istek 1176"
-- tapOn:
-    id: request-body
-    optional: true
-- inputText: "Test istegi, silinebilir."
-- hideKeyboard
-- tapOn:
-    id: request-submit
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: ${SHOT}-F128-istek
-- back
+      - takeScreenshot: ${SHOT}-F121-topluluk
+      # Özel grup: signed in without a community profile → profile (Y-F127) → rules → new group (Y-F122)
+      - tapOn:
+          id: community-new-group
+      - extendedWaitUntil:
+          visible:
+            id: community-profile-screen|community-guidelines|new-group|community-join
+          timeout: 15000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: community-join-go
+          commands:
+            - tapOn:
+                id: community-join-go
+            - extendedWaitUntil:
+                visible:
+                  id: community-profile-screen|community-guidelines|new-group
+                timeout: 15000
+                optional: true
+      - runFlow:
+          when:
+            visible:
+              id: community-profile-screen
+          commands:
+            - tapOn:
+                id: profile-name
+            - inputText: "QA 1176"
+            # the username field sits under the keyboard once the name is typed (the run of 18 Ara: "Element not found")
+            - scrollUntilVisible:
+                element:
+                  id: profile-username
+                direction: DOWN
+                timeout: 10000
+                centerElement: true
+            - tapOn:
+                id: profile-username
+            - eraseText: 30
+            - inputText: "orwee"
+            # live check: 400 ms debounce + the server's answer
+            - extendedWaitUntil:
+                visible: "Bu kullanıcı adı alınmış|Bu ad kullanılamaz.*"
+                timeout: 8000
+                optional: true
+            - takeScreenshot: ${SHOT}-F127-alinmis-ad
+            - runFlow:
+                when:
+                  notVisible: "Bu kullanıcı adı alınmış"
+                commands:
+                  - takeScreenshot: ${SHOT}-X-F127-ALINMIS-UYARISI-YOK
+            - runFlow:
+                when:
+                  visible:
+                    id: profile-save
+                    enabled: true
+                commands:
+                  - takeScreenshot: ${SHOT}-X-F127-KAYDET-AKTIF
+            - tapOn:
+                id: profile-username
+            - eraseText: 30
+            - evalScript: ${output.u = 'qa' + String(Date.now()).slice(-8)}
+            - inputText: ${output.u}
+            - extendedWaitUntil:
+                visible:
+                  id: username-available
+                timeout: 10000
+                optional: true
+            - takeScreenshot: ${SHOT}-F127b-uygun-ad
+            # Devam is the footer button, above the keyboard
+            - tapOn:
+                id: profile-save
+                enabled: true
+            - extendedWaitUntil:
+                visible:
+                  id: community-guidelines|new-group
+                timeout: 15000
+                optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: new-group|community-guidelines|community-profile-screen
+          commands:
+            - takeScreenshot: ${SHOT}-X-F127-PROFIL-EKRANI-ACILMADI
+      - runFlow:
+          when:
+            visible:
+              id: guidelines-agree
+          commands:
+            - takeScreenshot: ${SHOT}-F122-kurallar
+            - tapOn:
+                id: guidelines-agree
+            - extendedWaitUntil:
+                visible:
+                  id: new-group
+                timeout: 15000
+                optional: true
+      - runFlow:
+          when:
+            visible:
+              id: new-group
+          commands:
+            - tapOn:
+                id: new-group-name
+            - inputText: "QA Grup 1176"
+            - tapOn:
+                id: new-group-create
+                enabled: true
+            - extendedWaitUntil:
+                visible:
+                  id: new-group-done
+                timeout: 15000
+                optional: true
+            - takeScreenshot: ${SHOT}-F122-grup-kuruldu
+            - runFlow:
+                when:
+                  notVisible:
+                    id: invite-code
+                commands:
+                  - takeScreenshot: ${SHOT}-X-F122-DAVET-KODU-YOK
+      - runFlow:
+          when:
+            notVisible:
+              id: new-group-done
+          commands:
+            - takeScreenshot: ${SHOT}-X-F122-GRUP-KURULMADI
+      # Y-F124 message (empty → Gönder passive), Y-F126 leave
+      - runFlow:
+          when:
+            visible:
+              id: new-group-open
+          commands:
+            - tapOn:
+                id: new-group-open
+            - extendedWaitUntil:
+                visible:
+                  id: group-screen
+                timeout: 15000
+                optional: true
+            - takeScreenshot: ${SHOT}-F124-bos-oda
+            - runFlow:
+                when:
+                  visible:
+                    id: composer-send
+                    enabled: true
+                commands:
+                  - takeScreenshot: ${SHOT}-X-F124-BOS-MESAJ-GONDER-AKTIF
+            - tapOn:
+                id: composer-input
+            - inputText: "Merhaba 1176"
+            - tapOn:
+                id: composer-send
+                enabled: true
+            - waitForAnimationToEnd:
+                timeout: 3000
+            - takeScreenshot: ${SHOT}-F124-mesaj
+            - runFlow:
+                when:
+                  notVisible: ".*Merhaba 1176.*"
+                commands:
+                  - takeScreenshot: ${SHOT}-X-F124-MESAJ-GORUNMEDI
+            - tapOn:
+                id: group-menu
+            - tapOn:
+                id: group-leave
+            - extendedWaitUntil:
+                visible:
+                  id: group-leave-confirm
+                timeout: 5000
+                optional: true
+            - takeScreenshot: ${SHOT}-F126-ayril-onay
+            - tapOn:
+                id: group-leave-yes
+            - extendedWaitUntil:
+                visible:
+                  id: community-screen
+                timeout: 10000
+                optional: true
+            - takeScreenshot: ${SHOT}-F126b-ayrildi
+            - runFlow:
+                when:
+                  visible:
+                    id: group-screen
+                commands:
+                  - takeScreenshot: ${SHOT}-X-F126-AYRILINCA-GRUPTA-KALDI
+                  - tapOn:
+                      id: header-back
+      # a screen of the set-up still open (no group made): its own close
+      - runFlow:
+          when:
+            visible:
+              id: new-group|new-group-done|community-guidelines|community-profile-screen
+          commands:
+            - tapOn:
+                id: header-close
+                optional: true
+      - extendedWaitUntil:
+          visible:
+            id: community-screen
+          timeout: 10000
+          optional: true
+      # Y-F123 invite code that does not exist
+      - tapOn:
+          id: community-join-code
+      - extendedWaitUntil:
+          visible:
+            id: join-code
+          timeout: 10000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: join-code
+          commands:
+            - tapOn:
+                id: join-code-input
+            - inputText: "ZZZZ9999"
+            - tapOn:
+                id: join-code-submit
+                enabled: true
+            - extendedWaitUntil:
+                visible: "Bu kodla bir grup bulunamadı"
+                timeout: 10000
+                optional: true
+            - takeScreenshot: ${SHOT}-F123-gecersiz-kod
+            - runFlow:
+                when:
+                  notVisible: "Bu kodla bir grup bulunamadı"
+                commands:
+                  - takeScreenshot: ${SHOT}-X-F123-UYARI-YOK
+            - tapOn:
+                id: header-close
+      - runFlow:
+          when:
+            notVisible:
+              id: community-screen
+          commands:
+            - takeScreenshot: ${SHOT}-X-F123-KOD-EKRANI
+      # Y-F128 requests: list, new request with a title, a vote (and back)
+      - scrollUntilVisible:
+          element:
+            id: community-requests
+          direction: DOWN
+          timeout: 15000
+          centerElement: true
+          optional: true
+      - tapOn:
+          id: community-requests
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: requests-screen
+          timeout: 10000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: requests-screen
+          commands:
+            - takeScreenshot: ${SHOT}-F128-istekler
+            - tapOn:
+                id: requests-new
+            - extendedWaitUntil:
+                visible:
+                  id: request-new
+                timeout: 10000
+                optional: true
+            - runFlow:
+                when:
+                  visible:
+                    id: request-new
+                commands:
+                  - tapOn:
+                      id: request-title
+                  - inputText: "QA istek 1176"
+                  - scrollUntilVisible:
+                      element:
+                        id: request-body
+                      direction: DOWN
+                      timeout: 8000
+                      centerElement: true
+                  - tapOn:
+                      id: request-body
+                  - inputText: "Test istegi, silinebilir."
+                  - tapOn:
+                      id: request-submit
+                      enabled: true
+                  - extendedWaitUntil:
+                      visible:
+                        id: request-detail
+                      timeout: 15000
+                      optional: true
+                  - takeScreenshot: ${SHOT}-F128-istek
+                  - runFlow:
+                      when:
+                        notVisible:
+                          id: request-detail
+                      commands:
+                        - takeScreenshot: ${SHOT}-X-F128-ISTEK-ACILMADI
+                        - tapOn:
+                            id: header-close
+                            optional: true
+            - runFlow:
+                when:
+                  visible:
+                    id: request-detail
+                commands:
+                  - tapOn:
+                      id: header-back
+            - extendedWaitUntil:
+                visible:
+                  id: requests-screen
+                timeout: 10000
+                optional: true
+            - tapOn:
+                id: request-[0-9]+-vote
+                index: 0
+                optional: true
+            - waitForAnimationToEnd:
+                timeout: 2000
+            - takeScreenshot: ${SHOT}-F128b-oy
+            # the vote back (the list does not re-sort on a vote: the same first card)
+            - tapOn:
+                id: request-[0-9]+-vote
+                index: 0
+                optional: true
+            - waitForAnimationToEnd:
+                timeout: 2000
+            - tapOn:
+                id: header-back
+      - runFlow:
+          when:
+            notVisible:
+              id: community-screen
+          commands:
+            - takeScreenshot: ${SHOT}-X-F128-ISTEKLER
 - tapOn:
     id: tab-today
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
 
 # --- Y-G132 Arapça (uygulama yeniden yüklenir) ve geri ---
+# Switching between LTR and RTL reloads the app (i18n/rtl.ts reloadAppAsync), which reopens on Bugün. The old section
+# took its frame while the language screen was still up before the reload: here the reload is waited for.
 - tapOn:
     id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
 - scrollUntilVisible:
     element:
       id: settings-language
@@ -1011,37 +1698,138 @@ appId: host.exp.exponent
     centerElement: true
 - tapOn:
     id: settings-language
+- extendedWaitUntil:
+    visible:
+      id: settings-language-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: lang-ar
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
 - tapOn:
     id: lang-ar
 - extendedWaitUntil:
-    visible:
-      id: settings-language-screen|settings-screen|today-screen
-    timeout: 60000
+    notVisible:
+      id: settings-language-screen
+    timeout: 30000
     optional: true
-- takeScreenshot: ${SHOT}-G132-arapca
-- tapOn:
-    id: lang-tr
-    optional: true
+- runFlow:
+    when:
+      visible:
+        id: settings-language-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-G132-ARAPCADA-YENIDEN-YUKLENMEDI
+      - tapOn:
+          id: header-close
+      - tapOn:
+          id: header-back
+          optional: true
 - extendedWaitUntil:
     visible:
-      id: settings-language-screen|settings-screen|today-screen
+      id: today-screen
     timeout: 60000
     optional: true
-- takeScreenshot: ${SHOT}-G132b-turkce
 - runFlow:
     when:
       notVisible:
-        id: settings-screen
+        id: today-screen
     commands:
+      - runFlow:
+          file: ac.yaml
+          env:
+            WAIT: today-screen
+            SHOT: ${SHOT}-G132-yeniden-ac
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-G132-arapca-bugun
+- runFlow:
+    when:
+      notVisible: "الرئيسية"
+    commands:
+      - takeScreenshot: ${SHOT}-X-G132-ARAPCA-ACILMADI
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-G132b-arapca-ayarlar
+- scrollUntilVisible:
+    element:
+      id: settings-language
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-language
+- extendedWaitUntil:
+    visible:
+      id: settings-language-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-G132c-arapca-dil
+- scrollUntilVisible:
+    element:
+      id: lang-tr
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: lang-tr
+- extendedWaitUntil:
+    notVisible:
+      id: settings-language-screen
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: settings-language-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-G132-TURKCEDE-YENIDEN-YUKLENMEDI
       - tapOn:
-          id: tab-today
-          optional: true
+          id: header-close
       - tapOn:
-          id: open-settings
+          id: header-back
           optional: true
-      - back
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 60000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - runFlow:
+          file: ac.yaml
+          env:
+            WAIT: today-screen
+            SHOT: ${SHOT}-G132-yeniden-ac-tr
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-G132d-turkce-bugun
+- runFlow:
+    when:
+      notVisible: "Ana sayfa"
+    commands:
+      - takeScreenshot: ${SHOT}-X-G132-TURKCEYE-DONMEDI
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
 
 # --- Y-G135 bildirim izni reddi ---
+# Notifications are on by default (DEFAULT_NOTIF.on) and the water reminder off: the first switch that turns something
+# on asks for the permission (Expo Go asks first with its own "Allow Orwee to also use it?" when Expo Go already holds
+# it). The old section switched the master OFF (no question) and then filmed G136 on the "kapalı" screen.
+# Y-G136 (water reminder hours 8–21) needs the water reminder on, i.e. the permission: after a refusal it cannot be
+# reached on this run, which is filmed as an X frame.
+- tapOn:
+    id: open-settings
 - extendedWaitUntil:
     visible:
       id: settings-screen
@@ -1052,15 +1840,71 @@ appId: host.exp.exponent
     direction: DOWN
     timeout: 15000
     centerElement: true
+- scrollUntilVisible:
+    element:
+      id: settings-notifications
+    direction: UP
+    timeout: 15000
+    centerElement: true
+    optional: true
 - tapOn:
     id: settings-notifications
-- tapOn:
-    id: notif-master
+- extendedWaitUntil:
+    visible:
+      id: settings-notifications-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-G135-bildirimler
+# master off (an earlier run): switching it on asks
+- runFlow:
+    when:
+      notVisible:
+        id: reminder-water
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: reminder-water
+          direction: DOWN
+          timeout: 6000
+          optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: reminder-water
+    commands:
+      - tapOn:
+          id: notif-master
+# master on, water reminder off: switching the water reminder on asks
+- runFlow:
+    when:
+      visible:
+        id: reminder-water
+      notVisible:
+        id: reminder-water-from
+    commands:
+      - tapOn:
+          id: reminder-water
+- extendedWaitUntil:
+    visible: ".*also use it.*|.*another Expo experience.*|Don.t allow|İzin verme"
+    timeout: 6000
     optional: true
+- runFlow:
+    when:
+      visible: ".*also use it.*|.*another Expo experience.*"
+    commands:
+      - takeScreenshot: ${SHOT}-G135-expo-go-izin-sorusu
+      - tapOn: "DENY|Deny"
+      - waitForAnimationToEnd:
+          timeout: 2000
 - runFlow:
     file: izin-reddet.yaml
     env:
       SHOT: ${SHOT}-G135-izin-penceresi
+- scrollUntilVisible:
+    element:
+      id: notif-master
+    direction: UP
+    timeout: 8000
+    optional: true
 - takeScreenshot: ${SHOT}-G135-izin-kapali
 - runFlow:
     when:
@@ -1068,44 +1912,286 @@ appId: host.exp.exponent
         id: notif-denied
     commands:
       - takeScreenshot: ${SHOT}-X-G135-IZIN-KAPALI-UYARISI-YOK
-- takeScreenshot: ${SHOT}-G136-saat-satirlari
-- back
+- runFlow:
+    when:
+      notVisible:
+        id: notif-open-settings
+    commands:
+      - takeScreenshot: ${SHOT}-X-G135-AYARLARI-AC-YOK
+# Y-G136: only with the water reminder on (permission granted earlier); the limits are walked and put back (10–18)
+- scrollUntilVisible:
+    element:
+      id: reminder-water
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: reminder-water-from
+    commands:
+      - repeat:
+          times: 4
+          commands:
+            - tapOn:
+                id: reminder-water-from-dec
+      - repeat:
+          times: 5
+          commands:
+            - tapOn:
+                id: reminder-water-to-inc
+      - takeScreenshot: ${SHOT}-G136-saat-sinirlari
+      - runFlow:
+          when:
+            notVisible: ".*08:00 - 21:00.*"
+          commands:
+            - takeScreenshot: ${SHOT}-X-G136-SINIR-8-21-DEGIL
+      - repeat:
+          times: 2
+          commands:
+            - tapOn:
+                id: reminder-water-from-inc
+      - repeat:
+          times: 3
+          commands:
+            - tapOn:
+                id: reminder-water-to-dec
+- runFlow:
+    when:
+      notVisible:
+        id: reminder-water-from
+    commands:
+      - takeScreenshot: ${SHOT}-X-G136-IZIN-KAPALI-SAAT-SATIRLARI-ACILMAZ
+- tapOn:
+    id: header-close
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- tapOn:
+    id: header-back
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
 
 # --- ayarlar sayfaları: Y-G137 su hedefi, Y-G138 hedefler, Y-G139 dışa aktar, Y-G140 taşıma, Y-G141 destek,
 #     Y-G142 rapor, Y-G143 koşullar, Y-G144 cayma, Y-G146 tanıtım ---
+# Every page is reached from the settings list (rows looked for downwards, then upwards: the list keeps its scroll) and
+# closed with its own X / back; the list is checked before the next row. G146 has its own section below.
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+# Y-G137 water goal 500–6000 ml (step 250), "Aktiviteye göre" put back when it was on
 - scrollUntilVisible:
     element:
       id: settings-water
     direction: DOWN
     timeout: 15000
     centerElement: true
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-water
+    direction: UP
+    timeout: 15000
+    centerElement: true
 - tapOn:
     id: settings-water
+- extendedWaitUntil:
+    visible:
+      id: water-settings-screen
+    timeout: 10000
+- evalScript: ${output.suOto = false}
+- runFlow:
+    when:
+      visible: "Aktiviteye göre hesaplanıyor"
+    commands:
+      - evalScript: ${output.suOto = true}
 - repeat:
     times: 25
     commands:
       - tapOn:
-          id: water-goal
-          optional: true
-- takeScreenshot: ${SHOT}-G137-su-hedefi
-- back
+          id: water-goal-inc
+- takeScreenshot: ${SHOT}-G137-su-hedefi-ust
+- runFlow:
+    when:
+      notVisible: "6[.,]?000.ml"
+    commands:
+      - takeScreenshot: ${SHOT}-X-G137-UST-SINIR-6000-DEGIL
+- repeat:
+    times: 25
+    commands:
+      - tapOn:
+          id: water-goal-dec
+- takeScreenshot: ${SHOT}-G137b-su-hedefi-alt
+- runFlow:
+    when:
+      notVisible: "500.ml"
+    commands:
+      - takeScreenshot: ${SHOT}-X-G137-ALT-SINIR-500-DEGIL
+- runFlow:
+    when:
+      true: ${output.suOto}
+    commands:
+      - tapOn:
+          id: water-auto
+      - waitForAnimationToEnd:
+          timeout: 2000
+- tapOn:
+    id: header-close
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+# Y-G138 a target under the floor asks for a confirmation and Kaydet waits; closed without saving
+- scrollUntilVisible:
+    element:
+      id: settings-goals
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-goals
+    direction: UP
+    timeout: 15000
+    centerElement: true
 - tapOn:
     id: settings-goals
+- extendedWaitUntil:
+    visible:
+      id: goals-screen
+    timeout: 10000
+- tapOn:
+    id: goals-medical
     optional: true
-- takeScreenshot: ${SHOT}-G138-hedefler
-- back
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-G138b-tibbi-uyari
+- tapOn:
+    id: sheet-close
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: goal-kcal
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: goal-kcal
+    commands:
+      - tapOn:
+          id: goal-kcal
+      - eraseText: 8
+      - inputText: "900"
+      - scrollUntilVisible:
+          element:
+            id: goal-low-confirm|goal-low-blocked|goal-low-note
+          direction: DOWN
+          timeout: 8000
+          centerElement: true
+          optional: true
+      - takeScreenshot: ${SHOT}-G138-dusuk-kalori
+      - runFlow:
+          when:
+            notVisible:
+              id: goal-low-confirm|goal-low-blocked
+          commands:
+            - takeScreenshot: ${SHOT}-X-G138-ONAY-ISTENMEDI
+      - runFlow:
+          when:
+            visible:
+              id: goals-save
+              enabled: true
+          commands:
+            - takeScreenshot: ${SHOT}-X-G138-KAYDET-AKTIF
+- runFlow:
+    when:
+      notVisible:
+        id: goal-kcal
+    commands:
+      - takeScreenshot: ${SHOT}-X-G138-KALORI-ALANI-YOK
+- scrollUntilVisible:
+    element:
+      id: header-close
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: header-close
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+# Y-G139 export: the row is disabled while its share runs (SettingsScreen.tsx `disabled={busy}` until
+# Sharing.shareAsync returns, Press `dim`): the grey row of the last run was that state. The share sheet is closed with
+# back only while it is up; the row must be active again afterwards.
 - scrollUntilVisible:
     element:
       id: settings-export
     direction: DOWN
     timeout: 15000
     centerElement: true
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-export
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- runFlow:
+    when:
+      visible:
+        id: settings-export
+        enabled: false
+    commands:
+      - takeScreenshot: ${SHOT}-X-G139-SATIR-BASTAN-PASIF
 - tapOn:
     id: settings-export
-- waitForAnimationToEnd:
-    timeout: 3000
+- extendedWaitUntil:
+    visible: ".*veriler.*json.*|Share|Paylaş|Copy|Kopyala|Nearby Share|Quick Share|Bluetooth|Drive|Gmail|Messages"
+    timeout: 10000
+    optional: true
 - takeScreenshot: ${SHOT}-G139-disa-aktar
-- back
+- runFlow:
+    when:
+      visible: ".*veriler.*json.*|Share|Paylaş|Copy|Kopyala|Nearby Share|Quick Share|Bluetooth|Drive|Gmail|Messages"
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible:
+        id: settings-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-G139-PAYLASIM-ACIK-KALDI
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2000
+- extendedWaitUntil:
+    visible:
+      id: settings-export
+      enabled: true
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: settings-export
+        enabled: false
+    commands:
+      - takeScreenshot: ${SHOT}-X-G139-SATIR-PASIF-KALDI
+# Y-G140 transfer: short password, then two passwords that differ (never two equal valid ones: that makes a file)
 - scrollUntilVisible:
     element:
       id: settings-transfer
@@ -1113,23 +2199,80 @@ appId: host.exp.exponent
     timeout: 15000
     centerElement: true
     optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-transfer
+    direction: UP
+    timeout: 15000
+    centerElement: true
 - tapOn:
     id: settings-transfer
-    optional: true
+- extendedWaitUntil:
+    visible:
+      id: settings-transfer-screen
+    timeout: 10000
 - tapOn:
     id: transfer-pw
-    optional: true
 - inputText: "kisa"
 - tapOn:
     id: transfer-pw2
-    optional: true
 - inputText: "kisa"
-- hideKeyboard
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: transfer-create
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
 - tapOn:
     id: transfer-create
-    optional: true
 - takeScreenshot: ${SHOT}-G140-kisa-parola
-- back
+- runFlow:
+    when:
+      notVisible: "En az 8 karakter"
+    commands:
+      - takeScreenshot: ${SHOT}-X-G140-KISA-UYARISI-YOK
+- scrollUntilVisible:
+    element:
+      id: transfer-pw
+    direction: UP
+    timeout: 8000
+    centerElement: true
+- tapOn:
+    id: transfer-pw
+- eraseText: 20
+- inputText: "uzunparola1"
+- tapOn:
+    id: transfer-pw2
+- eraseText: 20
+- inputText: "uzunparola2"
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: transfer-create
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn:
+    id: transfer-create
+- takeScreenshot: ${SHOT}-G140b-uyusmayan-parola
+- runFlow:
+    when:
+      notVisible: "Parolalar aynı değil"
+    commands:
+      - takeScreenshot: ${SHOT}-X-G140-UYUSMAZLIK-UYARISI-YOK
+- scrollUntilVisible:
+    element:
+      id: header-close
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: header-close
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+# Y-G142 PDF report → share sheet (closed with back only while it is up)
 - scrollUntilVisible:
     element:
       id: settings-report
@@ -1137,35 +2280,161 @@ appId: host.exp.exponent
     timeout: 15000
     centerElement: true
     optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-report
+    direction: UP
+    timeout: 15000
+    centerElement: true
 - tapOn:
     id: settings-report
-    optional: true
+- extendedWaitUntil:
+    visible:
+      id: report-screen
+    timeout: 10000
 - tapOn:
     id: report-next
-    optional: true
 - tapOn:
     id: report-create
+    enabled: true
+- extendedWaitUntil:
+    visible: ".*\\.pdf.*|.*Rapor.*pdf.*|Share|Paylaş|Copy|Kopyala|Nearby Share|Quick Share|Bluetooth|Drive|Gmail|Messages|Print|Yazdır"
+    timeout: 20000
     optional: true
-- waitForAnimationToEnd:
-    timeout: 6000
 - takeScreenshot: ${SHOT}-G142-rapor
-- back
-- back
+- runFlow:
+    when:
+      visible: "Share|Paylaş|Copy|Kopyala|Nearby Share|Quick Share|Bluetooth|Drive|Gmail|Messages|Print|Yazdır"
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible:
+        id: report-screen|settings-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-G142-PAYLASIM-ACIK-KALDI
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2000
+- repeat:
+    while:
+      visible:
+        id: report-screen
+    times: 3
+    commands:
+      - tapOn:
+          id: header-back
+      - waitForAnimationToEnd:
+          timeout: 1500
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+# Y-G143 Koşullar → Gizlilik → KVKK (links at the end of each document)
 - scrollUntilVisible:
     element:
       id: settings-terms
     direction: DOWN
     timeout: 15000
     centerElement: true
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-terms
+    direction: UP
+    timeout: 15000
+    centerElement: true
 - tapOn:
     id: settings-terms
+- extendedWaitUntil:
+    visible:
+      id: legal-terms
+    timeout: 10000
+    optional: true
 - takeScreenshot: ${SHOT}-G143-kosullar
-- back
+- scrollUntilVisible:
+    element:
+      id: legal-go-privacy
+    direction: DOWN
+    timeout: 30000
+    optional: true
+- tapOn:
+    id: legal-go-privacy
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: legal-privacy
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-G143b-gizlilik
+- scrollUntilVisible:
+    element:
+      id: legal-go-kvkk
+    direction: DOWN
+    timeout: 30000
+    optional: true
+- tapOn:
+    id: legal-go-kvkk
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: legal-kvkk
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-G143c-kvkk
+- runFlow:
+    when:
+      notVisible:
+        id: legal-kvkk
+    commands:
+      - takeScreenshot: ${SHOT}-X-G143-BELGE-BAGLANTILARI
+- scrollUntilVisible:
+    element:
+      id: header-close
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: header-close
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+# Y-G144 cayma / iade: store links
+- scrollUntilVisible:
+    element:
+      id: settings-withdrawal
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-withdrawal
+    direction: UP
+    timeout: 15000
+    centerElement: true
 - tapOn:
     id: settings-withdrawal
-    optional: true
+- extendedWaitUntil:
+    visible:
+      id: withdrawal-screen
+    timeout: 10000
 - takeScreenshot: ${SHOT}-G144-cayma
-- back
+- runFlow:
+    when:
+      notVisible:
+        id: withdrawal-subs
+    commands:
+      - takeScreenshot: ${SHOT}-X-G144-MAGAZA-BAGLANTISI-YOK
+- tapOn:
+    id: header-close
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+# Y-G141 destek: empty text → Önizle passive (the row exists only with a support address)
 - scrollUntilVisible:
     element:
       id: settings-support
@@ -1173,35 +2442,152 @@ appId: host.exp.exponent
     timeout: 15000
     centerElement: true
     optional: true
-- tapOn:
-    id: settings-support
+- scrollUntilVisible:
+    element:
+      id: settings-support
+    direction: UP
+    timeout: 15000
+    centerElement: true
     optional: true
-- takeScreenshot: ${SHOT}-G141-destek
-- back
+- runFlow:
+    when:
+      notVisible:
+        id: settings-support
+    commands:
+      - takeScreenshot: ${SHOT}-X-G141-DESTEK-SATIRI-YOK
+- runFlow:
+    when:
+      visible:
+        id: settings-support
+    commands:
+      - tapOn:
+          id: settings-support
+      - extendedWaitUntil:
+          visible:
+            id: settings-support-screen
+          timeout: 10000
+      - takeScreenshot: ${SHOT}-G141-destek
+      - runFlow:
+          when:
+            visible:
+              id: support-preview
+              enabled: true
+          commands:
+            - takeScreenshot: ${SHOT}-X-G141-BOS-METINDE-ONIZLE-AKTIF
+      - tapOn:
+          id: header-close
+      - extendedWaitUntil:
+          visible:
+            id: settings-screen
+          timeout: 10000
+- tapOn:
+    id: header-back
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
+
 # --- Y-P61 davet kodu geçersiz ---
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: settings-referral
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+    optional: true
 - scrollUntilVisible:
     element:
       id: settings-referral
     direction: UP
     timeout: 15000
     centerElement: true
-    optional: true
 - tapOn:
     id: settings-referral
+- extendedWaitUntil:
+    visible:
+      id: referral-screen
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: referral-input|referral-sign-in
+    timeout: 10000
     optional: true
+- scrollUntilVisible:
+    element:
+      id: referral-input
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: referral-input
+    commands:
+      - tapOn:
+          id: referral-input
+      - inputText: "ZZZZ9999"
+      - pressKey: Enter
+      - scrollUntilVisible:
+          element:
+            id: referral-apply
+          direction: DOWN
+          timeout: 8000
+          centerElement: true
+      - tapOn:
+          id: referral-apply
+          enabled: true
+      - extendedWaitUntil:
+          visible: "Kod bulunamadı\\."
+          timeout: 10000
+          optional: true
+      - takeScreenshot: ${SHOT}-P61-davet-kodu
+      - runFlow:
+          when:
+            notVisible: "Kod bulunamadı\\."
+          commands:
+            - takeScreenshot: ${SHOT}-X-P61-KOD-BULUNAMADI-YOK
+- runFlow:
+    when:
+      notVisible:
+        id: referral-input
+    commands:
+      - takeScreenshot: ${SHOT}-X-P61-KOD-ALANI-YOK
+- scrollUntilVisible:
+    element:
+      id: header-close
+    direction: UP
+    timeout: 10000
 - tapOn:
-    id: referral-input
-    optional: true
-- inputText: "ZZZZ9999"
-- hideKeyboard
+    id: header-close
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
 - tapOn:
-    id: referral-apply
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: ${SHOT}-P61-davet-kodu
-- back
+    id: header-back
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
+
 # --- Y-G147 kullanım türü → işletme kurulumu → geri ---
+# Kimin için? → İşletme → Devam opens the business set-up ("Ne tür bir işletmeniz var?"); nothing is chosen there:
+# Android back (only while that page is up) returns to Kimin için?, its own back arrow to Ayarlar.
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
 - scrollUntilVisible:
     element:
       id: settings-use-type
@@ -1209,12 +2595,88 @@ appId: host.exp.exponent
     timeout: 15000
     centerElement: true
     optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-use-type
+    direction: UP
+    timeout: 15000
+    centerElement: true
 - tapOn:
     id: settings-use-type
-    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 10000
 - takeScreenshot: ${SHOT}-G147-kimin-icin
-- back
+- tapOn:
+    id: who-business
+- tapOn:
+    id: who-continue
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-business
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-G147b-isletme-kurulumu
+- runFlow:
+    when:
+      notVisible:
+        id: onboarding-business
+    commands:
+      - takeScreenshot: ${SHOT}-X-G147-ISLETME-KURULUMU-ACILMADI
+- runFlow:
+    when:
+      visible:
+        id: onboarding-business
+    commands:
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: onboarding-who
+          timeout: 10000
+          optional: true
+- runFlow:
+    when:
+      visible:
+        id: onboarding-who
+    commands:
+      - tapOn:
+          id: who-back
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: settings-screen
+    commands:
+      - takeScreenshot: ${SHOT}-G147c-bireysele-dondu
+      - tapOn:
+          id: header-back
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-G147-BIREYSELE-DONMEDI
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
+
 # --- Y-G146 tanıtımı yeniden izle ---
+# opening scene → mascot film → welcome → Başla → the two sign-up scenes → Bitti → Bugün (state/tour.ts leaveTour);
+# nothing on the device changes.
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
 - scrollUntilVisible:
     element:
       id: settings-replay-intro
@@ -1222,20 +2684,89 @@ appId: host.exp.exponent
     timeout: 15000
     centerElement: true
     optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-replay-intro
+    direction: UP
+    timeout: 15000
+    centerElement: true
 - tapOn:
     id: settings-replay-intro
+- extendedWaitUntil:
+    visible:
+      id: intro-full|intro-short|intro-video-skip
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-G146-tanitim
+- runFlow:
+    when:
+      visible:
+        id: intro-skip
+    commands:
+      - tapOn:
+          id: intro-skip
+- extendedWaitUntil:
+    visible:
+      id: intro-video-skip
+    timeout: 15000
     optional: true
 - waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: ${SHOT}-G146-tanitim
+    timeout: 4000
+- takeScreenshot: ${SHOT}-G146b-film
+- runFlow:
+    when:
+      notVisible:
+        id: intro-video-skip
+    commands:
+      - takeScreenshot: ${SHOT}-X-G146-FILM-OYNAMADI
 - tapOn:
     id: intro-video-skip
     optional: true
 - extendedWaitUntil:
     visible:
+      id: welcome-screen
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-G146c-hosgeldin
+- tapOn:
+    id: welcome-start
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: tour-screen
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-G146d-tur
+- repeat:
+    while:
+      visible:
+        id: tour-next
+    times: 6
+    commands:
+      - tapOn:
+          id: tour-next
+      - waitForAnimationToEnd:
+          timeout: 2000
+- extendedWaitUntil:
+    visible:
       id: today-screen
     timeout: 30000
     optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-G146-BUGUNE-DONMEDI
+      - runFlow:
+          file: ac.yaml
+          env:
+            WAIT: today-screen
+            SHOT: ${SHOT}-G146-yeniden-ac
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
 
 # --- Y-G151 ağsız açılış ---
 # AGSIZ-BASLA

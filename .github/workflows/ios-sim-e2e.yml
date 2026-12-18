@@ -67,6 +67,7 @@ jobs:
             apps/mobile/e2e/maestro
             apps/mobile/e2e/1176
             apps/mobile/e2e/1155-isletme/fixtures
+            apps/mobile/e2e/fixtures
             apps/mobile/assets/dishes/adana-kebap.jpg
           sparse-checkout-cone-mode: false
 

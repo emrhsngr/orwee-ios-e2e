@@ -1,0 +1,777 @@
+# QA 1176 üçüncü dalga — Android Expo Go, BİREYSEL: matriste hâlâ YOK kalan satırlar (U75 U91 U96 U104 U107 U108 E109
+# F125). Kod = docs/qa/1176/YOL-MATRISI.md satırı. Beklenenden sapma "X-" karesi, akış durmaz.
+# Başlangıç: oturum açık, premium, yapay zekâ rızası verilmiş telefon Bugün'de (today-screen). Her bölüm Bugün'den
+# başlar ve Bugün'de biter: PARCA ile tek tek koşulur.
+#   DEVAM=1 PARCA=U96,U104 python apps/mobile/e2e/1176/android/run_parcali.py <serial> <metro-port> bireysel-yeni.yaml
+# Y-K33 (hatırlatma Evet + sistem "İzin verme") burada değil: kayıt soruları içinde (sorular-ozel.yaml).
+# env: METRO, EMAIL, MAILPW, SHOT; isteğe bağlı F125_GONDER=1 (şikâyet / engel gerçekten gönderilir, aşağıya bkz.)
+appId: host.exp.exponent
+---
+# --- Y-U75 “Az önce yediniz mi?” penceresi (kapatılır, günde bir) ---
+# today.tsx: Bugün'e odaklanınca 1,2 sn sonra açılır; koşul: bugün hiç kayıt / bekleyen tarama yok VE bugün daha önce
+# gösterilmedi (prefs.nudgeShownDay). Günde bir: gösterildiği gün bir daha açılmaz. Önceki bölümler bugün kayıt
+# eklediyse ya da pencere bugün zaten gösterildiyse açılmaz: o zaman ertesi gün (gün dönümü) ya da bugün boş yeni hesap
+# gerekir; kare X-U75-ACILMADI kalır. Sırada ilk bölüm olarak (kayıt eklemeden önce) koşulmalı.
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: today-screen
+      SHOT: ${SHOT}-U75-ac
+- extendedWaitUntil:
+    visible:
+      id: nudge-sheet
+    timeout: 6000
+    optional: true
+- takeScreenshot: ${SHOT}-U75-pencere
+- runFlow:
+    when:
+      notVisible:
+        id: nudge-sheet
+    commands:
+      - takeScreenshot: ${SHOT}-X-U75-ACILMADI
+- runFlow:
+    when:
+      visible:
+        id: nudge-sheet
+    commands:
+      - tapOn:
+          id: nudge-close
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ${SHOT}-U75b-kapatildi
+      - runFlow:
+          when:
+            visible:
+              id: nudge-sheet
+          commands:
+            - takeScreenshot: ${SHOT}-X-U75-KAPANMADI
+      # günde bir: öldür-aç sonrası aynı gün yeniden açılmamalı
+      - stopApp
+      - runFlow:
+          file: ac.yaml
+          env:
+            WAIT: today-screen
+            SHOT: ${SHOT}-U75c-yeniden-ac
+      - extendedWaitUntil:
+          visible:
+            id: nudge-sheet
+          timeout: 6000
+          optional: true
+      - takeScreenshot: ${SHOT}-U75c-ikinci-acilis
+      - runFlow:
+          when:
+            visible:
+              id: nudge-sheet
+          commands:
+            - takeScreenshot: ${SHOT}-X-U75-GUNDE-IKINCI-KEZ
+            - tapOn:
+                id: nudge-close
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
+# --- Y-U91 Etiket: etiket okunamadı (tekrar çek / elle gir) ---
+# Etiket kipi (capture mode "package") + galeriden etiket OLMAYAN foto: pick-photo.yaml en yeni fotoğrafa dokunur =
+# koşucunun en son touch ettiği /sdcard/Pictures/plate.jpg (tabak). Beklenen: result-label-unreadable ("Tabloyu
+# okuyamadık") + "Tekrar çek" (label-retake) + "Elle gir" (label-manual). Maliyet: 1 tarama isteği; sunucuda
+# LABEL_LOCAL açıkken etiket yolu yerel OCR + kurallar (apps/api/src/app.ts ~787-816, model yok); kapalıysa sağlayıcıya
+# gider ve 1 ücretli tarama sayılır.
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- tapOn:
+    id: fab-add
+- extendedWaitUntil:
+    visible:
+      id: capture-screen
+    timeout: 15000
+- runFlow: expo-izin.yaml
+- tapOn:
+    id: photo-tips-ok
+    optional: true
+- runFlow: expo-izin.yaml
+- tapOn:
+    id: mode-package
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-U91-etiket-kipi
+- tapOn:
+    id: capture-gallery|capture-gallery-inline
+- runFlow:
+    file: ../../1155-isletme/pick-photo.yaml
+- extendedWaitUntil:
+    visible:
+      id: result-label-unreadable|save-to-log|result-outage|result-offline|result-rate|result-not-recognised|result-package-scan|result-empty
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-U91-sonuc
+- runFlow:
+    when:
+      notVisible:
+        id: result-label-unreadable
+    commands:
+      - takeScreenshot: ${SHOT}-X-U91-OKUNAMADI-GELMEDI
+- runFlow:
+    when:
+      visible:
+        id: result-label-unreadable
+    commands:
+      - runFlow:
+          when:
+            notVisible:
+              id: label-manual
+          commands:
+            - takeScreenshot: ${SHOT}-X-U91-ELLE-GIR-YOK
+      - tapOn:
+          id: label-retake
+      - extendedWaitUntil:
+          visible:
+            id: capture-screen
+          timeout: 10000
+          optional: true
+      - takeScreenshot: ${SHOT}-U91b-tekrar-cek
+      - runFlow:
+          when:
+            notVisible:
+              id: label-guide
+          commands:
+            - takeScreenshot: ${SHOT}-X-U91-TEKRAR-CEK-ETIKET-KIPINDE-DEGIL
+# back to Bugün: the capture screen's X, or a result's X (a saved-nothing result asks "Çık": button1)
+- repeat:
+    while:
+      notVisible:
+        id: today-screen
+    times: 4
+    commands:
+      - tapOn:
+          id: capture-close
+          optional: true
+      - tapOn:
+          id: result-close
+          optional: true
+      - tapOn:
+          id: "android:id/button1"
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
+# --- Y-U96 Elle ürün: ad 120 harf üstü (120'de durur) ---
+# product-new.tsx: ad alanı maxLength 120. 120 harf + "TASAN" yazılır; "TASAN" görünürse sınır yok.
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- tapOn:
+    id: fab-search
+- tapOn:
+    id: food-search-input
+- inputText: "zx urun 1176"
+- extendedWaitUntil:
+    visible:
+      id: empty-manual
+    timeout: 20000
+- tapOn:
+    id: empty-manual
+- extendedWaitUntil:
+    visible:
+      id: product-new
+    timeout: 10000
+- tapOn:
+    id: product-name
+- eraseText: 30
+- inputText: "UzunurunadUzunurunadUzunurunadUzunurunadUzunurunadUzunurunadUzunurunadUzunurunadUzunurunadUzunurunadUzunurunadUzunurunadTASAN"
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-U96-uzun-ad
+- runFlow:
+    when:
+      visible: ".*TASAN.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-U96-120-USTU-KABUL
+- runFlow:
+    when:
+      notVisible: ".*UzunurunadUzunurunad.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-U96-AD-YAZILMADI
+# kaydetmeden kapat (empty-manual router.replace: kapatınca Bugün)
+- tapOn:
+    id: header-close
+- repeat:
+    while:
+      notVisible:
+        id: today-screen
+    times: 3
+    commands:
+      - tapOn:
+          id: search-close
+          optional: true
+      - tapOn:
+          id: header-close
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
+# --- Y-U104 Tarif: porsiyon 0,5–20, günlüğe ekle (eklenir) ---
+# dish/[id].tsx "Öğün olarak ekle" penceresi: Stepper dish-portions (PORTIONS 0,5–20, adım 0,5); değere dokununca
+# NumberSheet (dish-portions-entry): 25 → "… arasında bir değer yazın", 20 kabul. Sonra 2 porsiyon günlüğe eklenir.
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- tapOn:
+    id: tab-recipes
+- extendedWaitUntil:
+    visible:
+      id: "recipe-card-.+"
+    timeout: 20000
+- tapOn:
+    id: "recipe-card-.+"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: dish-detail
+    timeout: 10000
+- tapOn:
+    id: dish-add
+- extendedWaitUntil:
+    visible:
+      id: dish-log-sheet
+    timeout: 8000
+# alt sınır: 1 → 0,5, bir daha azalt → 0,5'te kalır
+- tapOn:
+    id: dish-portions-dec
+- tapOn:
+    id: dish-portions-dec
+    optional: true
+- takeScreenshot: ${SHOT}-U104-porsiyon-alt
+- runFlow:
+    when:
+      notVisible: "0,5"
+    commands:
+      - takeScreenshot: ${SHOT}-X-U104-ALT-SINIR-0-5-DEGIL
+# yazarak üst sınır: 25 reddedilir, 20 kabul
+- tapOn:
+    id: dish-portions-value
+- extendedWaitUntil:
+    visible:
+      id: dish-portions-entry-input
+    timeout: 8000
+- tapOn:
+    id: dish-portions-entry-input
+- eraseText: 6
+- inputText: "25"
+- tapOn:
+    id: dish-portions-entry-save
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-U104b-porsiyon-25
+- runFlow:
+    when:
+      notVisible: ".*arasında bir değer.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-U104-25-KABUL-EDILDI
+- runFlow:
+    when:
+      visible:
+        id: dish-portions-entry-input
+    commands:
+      - tapOn:
+          id: dish-portions-entry-input
+      - eraseText: 6
+      - inputText: "20"
+      - tapOn:
+          id: dish-portions-entry-save
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-U104c-porsiyon-20
+- runFlow:
+    when:
+      notVisible: "20"
+    commands:
+      - takeScreenshot: ${SHOT}-X-U104-20-KABUL-EDILMEDI
+# makul bir değerle günlüğe ekle: 2
+- tapOn:
+    id: dish-portions-value
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: dish-portions-entry-input
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: dish-portions-entry-input
+    commands:
+      - tapOn:
+          id: dish-portions-entry-input
+      - eraseText: 6
+      - inputText: "2"
+      - tapOn:
+          id: dish-portions-entry-save
+- tapOn:
+    id: dish-log-confirm
+- extendedWaitUntil:
+    visible: ".*eklendi.*"
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-U104d-gunluge-eklendi
+- runFlow:
+    when:
+      notVisible: ".*eklendi.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-U104-EKLENDI-BILDIRIMI-YOK
+- tapOn:
+    id: dish-back
+- tapOn:
+    id: tab-today
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+- takeScreenshot: ${SHOT}-U104e-bugun
+
+# --- Y-U107 Toplu tarif: içe aktar → incele → planla (plan kaydedilir) ---
+# Tarifler → Tariflerim (recipes-mine) → Toplu giriş (recipes-paste-list) → Yapıştır: tek satırlık "Ad: malzeme, …"
+# biçimi (domain/bulk.ts INLINE_PRODUCT; Maestro'nun çok satırlı / Türkçe harfli yazması Android'de güvenilmez) →
+# Ayrıştır → İnceleme → Tümünü kaydet → Günlere planla: yarın → Planla (1) → "1 kayıt planlandı".
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- tapOn:
+    id: tab-recipes
+- tapOn:
+    id: recipes-mine
+- extendedWaitUntil:
+    visible:
+      id: my-recipes-screen
+    timeout: 10000
+- tapOn:
+    id: recipes-paste-list
+- extendedWaitUntil:
+    visible:
+      id: bulk-text
+    timeout: 10000
+- tapOn:
+    id: bulk-text
+- inputText: "Peynirli omlet QA: yumurta 3 adet, kasar peyniri 30 g, tereyagi 10 g"
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-U107-yapistir
+- tapOn:
+    id: bulk-parse
+- extendedWaitUntil:
+    visible:
+      id: bulk-review
+    timeout: 15000
+- takeScreenshot: ${SHOT}-U107b-inceleme
+- tapOn:
+    id: save-all
+# unchecked rows: "Tümünü kaydet" asks once (Alert: Vazgeç / Kaydet = button1)
+- tapOn:
+    id: "android:id/button1"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: bulk-plan
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-U107c-planla
+- runFlow:
+    when:
+      notVisible:
+        id: bulk-plan
+    commands:
+      - takeScreenshot: ${SHOT}-X-U107-PLAN-EKRANI-GELMEDI
+- runFlow:
+    when:
+      visible:
+        id: bulk-plan
+    commands:
+      # index 1 = yarın (0 = bugün)
+      - tapOn:
+          id: "plan-day-.+"
+          index: 1
+      - takeScreenshot: ${SHOT}-U107d-gun-secildi
+      - tapOn:
+          id: plan-save
+      - extendedWaitUntil:
+          visible: ".*kayıt planlandı.*"
+          timeout: 8000
+          optional: true
+      - takeScreenshot: ${SHOT}-U107e-planlandi
+      - runFlow:
+          when:
+            notVisible: ".*kayıt planlandı.*"
+          commands:
+            - takeScreenshot: ${SHOT}-X-U107-PLANLANDI-BILDIRIMI-YOK
+- repeat:
+    while:
+      notVisible:
+        id: tab-today
+    times: 4
+    commands:
+      - back
+- tapOn:
+    id: tab-today
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
+# --- Y-U108 Paket / etiket: paket fotoğrafı → besin tablosu (ürün) ---
+# FIXTURE GEREKİR: gerçek bir paketin arka yüzündeki "Besin Değerleri" tablosunun düz, yakın fotoğrafı (100 g başına
+# Enerji kcal, Yağ, Doymuş yağ, Karbonhidrat, Şeker, Protein, Tuz) → apps/mobile/e2e/fixtures/etiket.jpg. Repoda yok
+# (fixtures: plate.jpg, menu.jpg). Koşmadan önce: adb push etiket.jpg /sdcard/Pictures/ && adb shell touch
+# /sdcard/Pictures/etiket.jpg && medya taraması (pick-photo.yaml en yeni fotoğrafa dokunur); bitince plate.jpg yeniden
+# touch edilmeli (U91 ve diğer foto bölümleri tabağı bekler). Beklenen: sonuç ekranı (save-to-log) ürün adı + değerler;
+# ürün kendiliğinden Ürünlerim'e kaydedilir (state/analysis.ts saveProduct). Kaydetmeden çıkılır.
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- tapOn:
+    id: fab-add
+- extendedWaitUntil:
+    visible:
+      id: capture-screen
+    timeout: 15000
+- runFlow: expo-izin.yaml
+- tapOn:
+    id: photo-tips-ok
+    optional: true
+- runFlow: expo-izin.yaml
+- tapOn:
+    id: mode-package
+- tapOn:
+    id: capture-gallery|capture-gallery-inline
+- runFlow:
+    file: ../../1155-isletme/pick-photo.yaml
+- extendedWaitUntil:
+    visible:
+      id: save-to-log|result-label-unreadable|result-outage|result-offline|result-rate|result-package-scan|result-empty|choice-0
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-U108-sonuc
+- runFlow:
+    when:
+      notVisible:
+        id: save-to-log
+    commands:
+      - takeScreenshot: ${SHOT}-X-U108-BESIN-TABLOSU-OKUNMADI
+- runFlow:
+    when:
+      visible:
+        id: save-to-log
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: save-to-log
+          direction: DOWN
+          timeout: 5000
+          optional: true
+      - takeScreenshot: ${SHOT}-U108b-urun-degerleri
+- repeat:
+    while:
+      notVisible:
+        id: today-screen
+    times: 4
+    commands:
+      - tapOn:
+          id: result-close
+          optional: true
+      - tapOn:
+          id: "android:id/button1"
+          optional: true
+      - tapOn:
+          id: capture-close
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: choice-0
+          commands:
+            - back
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
+# --- Y-E109 Oruç: başlangıç ileri saat (“gelecekte olamaz”, kaydet pasif) ---
+# fasting.tsx: oruç yoksa "Oruca başla" → "Başka bir saat" (fasting-start-other) → gün/saat çarkı; sürüyorsa başlangıç
+# hücresi (fasting-edit-start) → aynı çark. İleri saat: fasting-start-problem ("Başlangıç saati henüz gelmedi") ve
+# fasting-start-at / fasting-save-start pasif. Çark "Bugün"le sınırlı: saat 23:59'da ileri saat seçilemez.
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- tapOn:
+    id: tab-fasting
+# first visit: the plan setup (intro, stages, plans, schedule) is walked with "Devam" / "Kaydet"
+- repeat:
+    while:
+      visible:
+        id: fasting-setup
+    times: 8
+    commands:
+      - tapOn:
+          id: fasting-next
+      - waitForAnimationToEnd:
+          timeout: 1000
+- extendedWaitUntil:
+    visible:
+      id: fasting-screen
+    timeout: 10000
+- runFlow:
+    when:
+      visible:
+        id: fasting-start
+    commands:
+      - tapOn:
+          id: fasting-start
+      - tapOn:
+          id: fasting-start-other
+      - extendedWaitUntil:
+          visible:
+            id: time-hour
+          timeout: 5000
+      - swipe:
+          from:
+            id: time-hour
+          direction: UP
+      - swipe:
+          from:
+            id: time-minute
+          direction: UP
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: ${SHOT}-E109-ileri-saat
+      - runFlow:
+          when:
+            notVisible:
+              id: fasting-start-problem
+          commands:
+            - takeScreenshot: ${SHOT}-X-E109-GELECEK-UYARISI-YOK
+      - runFlow:
+          when:
+            visible:
+              id: fasting-start-at
+              enabled: true
+          commands:
+            - takeScreenshot: ${SHOT}-X-E109-BASLAT-AKTIF
+      - tapOn:
+          id: fasting-sheet-back
+      - tapOn:
+          id: fasting-sheet-cancel
+- runFlow:
+    when:
+      visible:
+        id: fasting-edit-start
+    commands:
+      - tapOn:
+          id: fasting-edit-start
+      - extendedWaitUntil:
+          visible:
+            id: time-hour
+          timeout: 5000
+      - swipe:
+          from:
+            id: time-hour
+          direction: UP
+      - swipe:
+          from:
+            id: time-minute
+          direction: UP
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: ${SHOT}-E109b-suren-oructa-ileri-saat
+      - runFlow:
+          when:
+            notVisible:
+              id: fasting-start-problem
+          commands:
+            - takeScreenshot: ${SHOT}-X-E109-DUZENLEMEDE-GELECEK-UYARISI-YOK
+      - runFlow:
+          when:
+            visible:
+              id: fasting-save-start
+              enabled: true
+          commands:
+            - takeScreenshot: ${SHOT}-X-E109-KAYDET-AKTIF
+      - tapOn:
+          id: fasting-sheet-cancel
+- tapOn:
+    id: tab-today
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+
+# --- Y-F125 Topluluk: şikâyet et / engelle (onay, bildirim) ---
+# Başka bir kullanıcının içeriği gerekir. ikinci-cihaz.js aynı hesabı ikinci cihaz olarak açar (topluluk yazmaz), ikinci
+# HESAP toplulukta içerik üretemez; bu yüzden canlı "İstekler" listesindeki başkasına ait ilk istek kullanılır
+# (community/requests/[id].tsx request-menu → ItemActions). Kendi isteği (F128) çıkarsa (action-delete) sıradakine geçilir.
+# DİKKAT: şikâyet ve engel CANLI sunucuya, gerçek bir kullanıcı hakkında gider (moderasyon kuyruğu). Varsayılan:
+# sebep listesi ve engel onayı görülür, GÖNDERİLMEZ (sheet-close). F125_GONDER=1 ile gönderilir ve bildirim beklenir
+# ("Teşekkürler, ekibimiz inceleyecek" / "Engellendi").
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- tapOn:
+    id: tab-community
+- extendedWaitUntil:
+    visible:
+      id: community-screen
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: community-requests
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: community-requests
+- extendedWaitUntil:
+    visible:
+      id: "request-[0-9]+|requests-empty"
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-F125-istekler
+- runFlow:
+    when:
+      notVisible:
+        id: "request-[0-9]+"
+    commands:
+      - takeScreenshot: ${SHOT}-X-F125-ISTEK-YOK
+- runFlow:
+    when:
+      visible:
+        id: "request-[0-9]+"
+    commands:
+      - tapOn:
+          id: "request-[0-9]+"
+          index: 0
+      - tapOn:
+          id: request-menu
+      - waitForAnimationToEnd:
+          timeout: 1000
+      # own request: close the menu, take the next one
+      - runFlow:
+          when:
+            visible:
+              id: action-delete
+          commands:
+            - takeScreenshot: ${SHOT}-F125-kendi-istegi
+            - tapOn:
+                id: sheet-backdrop
+            - tapOn:
+                id: header-back
+            - tapOn:
+                id: "request-[0-9]+"
+                index: 1
+            - tapOn:
+                id: request-menu
+            - waitForAnimationToEnd:
+                timeout: 1000
+      - takeScreenshot: ${SHOT}-F125b-menu
+      - runFlow:
+          when:
+            notVisible:
+              id: action-report
+          commands:
+            - takeScreenshot: ${SHOT}-X-F125-SIKAYET-YOK
+      - runFlow:
+          when:
+            visible:
+              id: action-report
+          commands:
+            - tapOn:
+                id: action-report
+            - extendedWaitUntil:
+                visible:
+                  id: reason-spam
+                timeout: 5000
+                optional: true
+            - takeScreenshot: ${SHOT}-F125c-sebepler
+            - runFlow:
+                when:
+                  true: ${typeof F125_GONDER !== 'undefined' && F125_GONDER == '1'}
+                commands:
+                  - tapOn:
+                      id: reason-spam
+                  - extendedWaitUntil:
+                      visible: ".*ekibimiz inceleyecek.*"
+                      timeout: 8000
+                      optional: true
+                  - takeScreenshot: ${SHOT}-F125d-sikayet-gonderildi
+                  - runFlow:
+                      when:
+                        notVisible: ".*ekibimiz inceleyecek.*"
+                      commands:
+                        - takeScreenshot: ${SHOT}-X-F125-SIKAYET-BILDIRIMI-YOK
+            - tapOn:
+                id: sheet-close
+                optional: true
+            - waitForAnimationToEnd:
+                timeout: 1000
+            # engelle: menü yeniden → Engelle → aynı pencerede onay
+            - tapOn:
+                id: request-menu
+            - tapOn:
+                id: action-block
+            - extendedWaitUntil:
+                visible:
+                  id: action-block-confirm
+                timeout: 5000
+                optional: true
+            - takeScreenshot: ${SHOT}-F125e-engel-onayi
+            - runFlow:
+                when:
+                  notVisible:
+                    id: action-block-confirm
+                commands:
+                  - takeScreenshot: ${SHOT}-X-F125-ENGEL-ONAYI-YOK
+            - runFlow:
+                when:
+                  true: ${typeof F125_GONDER !== 'undefined' && F125_GONDER == '1'}
+                commands:
+                  - tapOn:
+                      id: action-block-yes
+                  - extendedWaitUntil:
+                      visible: "Engellendi"
+                      timeout: 8000
+                      optional: true
+                  - takeScreenshot: ${SHOT}-F125f-engellendi
+                  - runFlow:
+                      when:
+                        notVisible: "Engellendi"
+                      commands:
+                        - takeScreenshot: ${SHOT}-X-F125-ENGEL-BILDIRIMI-YOK
+            - tapOn:
+                id: sheet-close
+                optional: true
+- repeat:
+    while:
+      notVisible:
+        id: tab-today
+    times: 5
+    commands:
+      - back
+- tapOn:
+    id: tab-today
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000

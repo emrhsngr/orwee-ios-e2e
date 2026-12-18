@@ -1,0 +1,81 @@
+# QA 1176 Y-K35 iOS (lead 1213, DENEME): sorulardaki Sağlık adımında "Bağlan" → koç ekranı → HealthKit izin sayfası →
+# "İzin Verme" / "Don't Allow". Beklenen: sessizce kapalı kalır, akış sürer (hata yok). app/(onboarding)/start.tsx: adım
+# 'health' (ob-health, ob-health-connect → HealthCoach, ob-health-coach-go → connectOrInstall). HealthKit sayfası
+# sistemindir; sürüme göre değişir (üstte "Don't Allow" / "Allow", altta "Turn On All"; Türkçe "İzin Verme" / "İzin Ver"
+# / "Tümünü Aç") — metinle aranır; bulunamazsa X- karesi alınır ve adım atlanır (sorular sürer). HealthKit okuma reddini
+# uygulamaya söylemez: ret sonrası "Bağlandı" görünmesi de iOS'un kendi davranışıdır, kare okunur.
+# Sorular ../android/sorular.yaml ile birer birer cevaplanır (LIMIT 1) ve sağlık adımı gelince durulur: sağlıktan önceki
+# adım "Yakılanı ekle?" (ob-burn-no); sorular.yaml'ın aynı turu sağlık adımına dokunmaz (onu bir önceki kontrolde arar).
+# Kayıttan sonra, soruların başında (onboarding-start) başlar; sağlık adımından bir sonraki adımda biter. env: SHOT
+appId: ai.orwee.app
+---
+- repeat:
+    while:
+      notVisible:
+        id: ob-health|ob-later|ob-first-scan|ob-plan
+    times: 60
+    commands:
+      - runFlow:
+          file: ../android/sorular.yaml
+          env:
+            LIMIT: "1"
+            SHOT: ${SHOT}-k35-ob
+- takeScreenshot: ${SHOT}-K35-saglik-adimi
+- runFlow:
+    when:
+      notVisible:
+        id: ob-health-connect
+    commands:
+      - takeScreenshot: ${SHOT}-X-K35-SAGLIK-ADIMI-YOK
+- tapOn:
+    id: ob-health-connect
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: ob-health-coach-go
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-K35-koc
+- tapOn:
+    id: ob-health-coach-go
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Don.t Allow|İzin Verme|Turn On All|Tümünü Aç|Turn Off All|Tümünü Kapat"
+    timeout: 25000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-K35-healthkit-sayfasi
+- evalScript: ${output.k35 = 'yok'}
+- runFlow:
+    when:
+      visible:
+        text: "Don.t Allow|İzin Verme|Turn On All|Tümünü Aç|Turn Off All|Tümünü Kapat"
+    commands:
+      - evalScript: ${output.k35 = 'var'}
+- runFlow:
+    when:
+      visible:
+        text: "Don.t Allow|İzin Verme"
+    commands:
+      - tapOn:
+          text: "Don.t Allow|İzin Verme"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-K35-reddedildi
+- runFlow:
+    when:
+      true: ${output.k35 == 'yok'}
+    commands:
+      - takeScreenshot: ${SHOT}-X-K35-HEALTHKIT-SAYFASI-BULUNAMADI
+# the step moved on by itself, or shows "Bağlandı" + Devam, or is still there: sorular.yaml (ob-next / ob-health-skip) goes on
+- runFlow:
+    when:
+      visible:
+        id: ob-health-skip
+    commands:
+      - takeScreenshot: ${SHOT}-K35-adimda-kaldi
+      - tapOn:
+          id: ob-health-skip
+- takeScreenshot: ${SHOT}-K35-sonrasi

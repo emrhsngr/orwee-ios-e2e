@@ -1,0 +1,124 @@
+# QA 1176 (gcp-android, 18 Ara; lider 1213 "otomasyon dışı satırları tek tek gözden geçir"): e-posta kodunun iki
+# yan yolu telefonda, sunucu taklidi olmadan.
+#   Y-K10 süresi dolmuş kod: kod gelir, 10 dk 30 sn beklenir (CODE_TTL_MS = 10 dk, apps/api/src/accounts/service.ts),
+#         sonra doğru kod yazılır → "Kodun süresi doldu. Yeni kod isteyin."
+#   Y-K17 sunucu 429: aynı adrese "Yeniden gönder" (60 sn arayla) 15 dk'da 5 postayı aşınca sunucu 429 verir
+#         (routes.ts mailPerEmail 5 / 15 dk) → "Çok sık denendi. N dk sonra tekrar deneyin." (503 telefonda üretilemez)
+#   python apps/mobile/e2e/1176/android/run_1176_android.py <serial> <metro-port> kod-kenar.yaml   (≈ 18 dk, 5 posta)
+# env: METRO, EMAIL, MAILPW, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: onboarding-who|welcome-screen|account-screen|intro-video
+      SHOT: ${SHOT}-acilis
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-start|account-screen|onboarding-who
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: welcome-start
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: who-personal|account-screen
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: who-personal
+    optional: true
+- tapOn:
+    id: who-continue
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- tapOn:
+    id: account-email
+- tapOn:
+    id: account-email-input
+- inputText: ${EMAIL}
+- hideKeyboard
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: account-email-send
+- extendedWaitUntil:
+    visible:
+      id: account-code-input
+    timeout: 30000
+
+# --- Y-K10 süresi dolmuş kod ---
+- evalScript: ${output.code = ''}
+- repeat:
+    while:
+      true: ${output.code == ''}
+    times: 40
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: never-there-1176
+          timeout: 4000
+          optional: true
+      - runScript:
+          file: ../getcode.js
+          env:
+            EMAIL: ${EMAIL}
+            MAILPW: ${MAILPW}
+            AFTER: ${output.after}
+- assertTrue: ${output.code != ''}
+- takeScreenshot: ${SHOT}-K10-kod-geldi
+# 10 min 30 s: the code's lifetime and a margin
+- extendedWaitUntil:
+    visible:
+      id: never-there-1176
+    timeout: 630000
+    optional: true
+- tapOn:
+    id: account-code-input
+- inputText: ${output.code}
+- tapOn:
+    id: account-code-verify
+    optional: true
+- extendedWaitUntil:
+    visible: "Kodun süresi doldu.*"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${SHOT}-K10-suresi-doldu
+- runFlow:
+    when:
+      notVisible: "Kodun süresi doldu.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K10-SURESI-DOLDU-YAZMIYOR
+
+# --- Y-K17 sunucu 429 (posta sınırı) ---
+- repeat:
+    while:
+      notVisible: "Çok sık denendi.*"
+    times: 7
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: account-code-resend
+            enabled: true
+          timeout: 75000
+          optional: true
+      - tapOn:
+          id: account-code-resend
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: never-there-1176
+          timeout: 4000
+          optional: true
+- takeScreenshot: ${SHOT}-K17-cok-sik
+- runFlow:
+    when:
+      notVisible: "Çok sık denendi.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K17-SINIR-YAZMIYOR

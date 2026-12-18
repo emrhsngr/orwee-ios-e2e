@@ -1,0 +1,29 @@
+# QA 1176 (lead 1213): mock derlemede (EXPO_PUBLIC_API_MOCK=1) Ayarlar > "Mock senaryo" (SettingsScreen settings-mock,
+# yalnız config.mock iken var) → çip mock-<SENARYO>. Senaryo bellekte tutulur (api/mock.ts), uygulama yeniden açılınca
+# normal'e döner. Bugün ekranında (open-settings) başlar, Ayarlar'da biter. Android ve iOS ortak (yalnız kimliklerle).
+# env: SENARYO (normal | daily_limit | account_down | advice_down | ...), SHOT
+appId: host.exp.exponent
+---
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: settings-mock
+    direction: DOWN
+    timeout: 40000
+    centerElement: true
+- tapOn:
+    id: settings-mock
+- extendedWaitUntil:
+    visible:
+      id: mock-${SENARYO}
+    timeout: 10000
+- tapOn:
+    id: mock-${SENARYO}
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-mock-${SENARYO}

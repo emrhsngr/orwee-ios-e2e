@@ -1,0 +1,44 @@
+# QA 1176 (Android Expo Go, lead 1213): ödeme ekranından uygulamaya geçiş — ios/odeme-gec.yaml'ın eşi. Derlemenin
+# "Dev: skip paywall" düğmesi (offer-dev-bypass, app/offer.tsx: devBypassAllowed() && !catalog) varsa o; Expo Go +
+# .env'deki EXPO_PUBLIC_TEST_BYPASS=1 katalog modunda (state/premium.ts catalogModeOn) o düğme YOK, o zaman katalog
+# modunun abonelik koşulları + cayma kutusu + Başlat (bireysel: telefonda açılır; işletme: sunucunun test üyeliği,
+# useBiz.catalogSubscribe). Ödeme ekranında başlar.
+appId: host.exp.exponent
+---
+- scrollUntilVisible:
+    element:
+      id: offer-dev-bypass
+    direction: DOWN
+    timeout: 24000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: offer-dev-bypass
+    commands:
+      - tapOn:
+          id: offer-dev-bypass
+- runFlow:
+    when:
+      visible:
+        id: offer-start
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: offer-terms-check
+          commands:
+            - tapOn:
+                id: offer-terms-check
+            - tapOn:
+                id: agreement-jump-end
+            - tapOn:
+                id: offer-terms-approve
+                enabled: true
+      - tapOn:
+          id: offer-consents-waiver
+          optional: true
+      - tapOn:
+          id: offer-start
+          enabled: true
+          optional: true

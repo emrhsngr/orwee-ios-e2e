@@ -1,0 +1,21 @@
+# QA 1176 (lead 1213, Y-I63): the one switch row Kişisel ⇄ İşletme (components/WorkspaceSwitch.tsx workspace-switch-row:
+# personal Ayarlar > Hesap section, business Hesap tab), found whether the screen is at its top or its end, recorded and
+# tapped once. Starts on settings-screen or the business Hesap tab (biz-account). Android and iOS (ids only). env: SHOT
+appId: host.exp.exponent
+---
+- scrollUntilVisible:
+    element:
+      id: workspace-switch-row
+    direction: UP
+    timeout: 20000
+    centerElement: true
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: workspace-switch-row
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: ${SHOT}
+- tapOn:
+    id: workspace-switch-row

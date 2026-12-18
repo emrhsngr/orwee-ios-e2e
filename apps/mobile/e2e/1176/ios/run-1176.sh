@@ -15,6 +15,11 @@ RELEASE_APP="$1"; TESTER_APP="$2"; OUT="$3"; RUNS="${4:-16pro-tr}"
 # tester build, ~65 min: a second run, after the critical one)
 # | ek2 (third wave, owner 1213: bireysel-ek2.yaml, the rows no iOS flow had, ~45 min; 2 paid scans)
 # | 1213 (lead 1213: k16-agsiz, k17-429; UZUN=1 adds k10-sure, +11 min; needs sudo for ag_anahtari.py)
+# | yasal-gecis (lead 1213, tester build: g148-yasal.yaml = G148 + K35 attempt, i63-gecis.yaml = I63 with two inboxes;
+# ~35 min, no paid scan)
+# | mock (lead 1213: mock-senaryolar.yaml = U85, I53, K17-503 on a MOCK build — EXPO_PUBLIC_API_MOCK=1, which neither
+# ios-sim nor ios-sim-tester is: an "ios-sim-mock" eas profile (ios-sim-tester's env + EXPO_PUBLIC_API_MOCK=1) is needed;
+# its .app given as MOCK_APP=<path>; ~20 min, no paid scan, no mail)
 # | iki-cihaz (oturum-iki-cihaz.yaml + isletme-iki-cihaz.yaml: the second phone is ../ikinci-cihaz.js; the personal
 # one needs the app key the build carries, given as ORWEE_APP_KEY, never printed; ~35 min)
 PAKET="${PAKET:-kritik}"
@@ -115,7 +120,7 @@ flow() { # udid dir name flow.yaml [maestro -e args...]
 
 # lead 1213: the network switch / notification helper (ag_anahtari.py) for the packages whose flows call it
 HELPER=""
-if [ "$PAKET" != iki-cihaz ]; then   # kritik: isletme-kenar I54; ek2: G153; 1213: K16
+if [ "$PAKET" != iki-cihaz ]; then   # kritik: isletme-kenar I54; ek: U83 G151 I46 I66; ek2: G153; 1213: K16
   sudo -n BUNDLE="$BUNDLE" python3 "$HERE/ag_anahtari.py" > "$OUT/ag-anahtari.log" 2>&1 &
   HELPER=$!
   sleep 1
@@ -176,6 +181,21 @@ for run in "${LIST[@]}"; do
     if [ "${UZUN:-0}" = 1 ]; then   # weekly long package: +11 min
       flow "$udid" "$dir" "$run-k10" eposta-adimi.yaml -e SHOT="$run-k10"
       flow "$udid" "$dir" "$run-k10b" k10-sure.yaml -e SHOT="$run-k10" -e EMAIL="$E3" -e MAILPW="$P3" -e MAIL_PROVIDER=mailtm
+    fi
+  elif [ "$PAKET" = yasal-gecis ]; then
+    # lead 1213: G148 (+ K35 HealthKit attempt in its questions), I63 (personal E2, business E3)
+    xcrun simctl install "$udid" "$TESTER_APP"
+    flow "$udid" "$dir" "$run-g148" g148-yasal.yaml -e SHOT="$run-y" -e EMAIL="$E1" -e MAILPW="$P1" -e KOD=mail
+    flow "$udid" "$dir" "$run-i63" i63-gecis.yaml -e SHOT="$run-g" -e EMAIL="$E2" -e MAILPW="$P2" -e EMAIL2="$E3" -e MAILPW2="$P3"
+  elif [ "$PAKET" = mock ]; then
+    # lead 1213: U85, I53, K17-503 on the mock build (MOCK_APP); the e-mail address is only typed, never mailed
+    if [ -z "${MOCK_APP:-}" ] || [ ! -d "$MOCK_APP" ]; then
+      echo "PAKET=mock: MOCK_APP yok — ios-sim-mock derlemesi (EXPO_PUBLIC_API_MOCK=1) gerekir" | tee -a "$SUMMARY"
+      FAILED+=("$run-mock-derleme-yok")
+    else
+      xcrun simctl install "$udid" "$MOCK_APP"
+      flow "$udid" "$dir" "$run-mock" mock-senaryolar.yaml -e SHOT="$run-m" -e EMAIL="$E1"
+      flow "$udid" "$dir" "$run-g148-mock" g148-yasal.yaml -e SHOT="$run-ym" -e EMAIL="$E2" -e MAILPW="$P2" -e KOD=mock
     fi
   elif [ "$PAKET" = ek ]; then
     xcrun simctl install "$udid" "$TESTER_APP"

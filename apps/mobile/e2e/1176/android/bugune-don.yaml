@@ -1,0 +1,31 @@
+# QA 1176 (gcp-android): back to Bugün before a PARCA section runs on a phone that is already signed in
+# (run_parcali.py DEVAM=1): Android back until today-screen; if the app left the screen, Expo Go is brought back and
+# the bundle reopened (data kept).
+appId: host.exp.exponent
+---
+- repeat:
+    while:
+      notVisible:
+        id: today-screen
+    times: 4
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2500
+      - tapOn:
+          text: "ÇIK|Çık|Kaydetmeden çık.*"
+          optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - runFlow:
+          file: ac.yaml
+          env:
+            WAIT: today-screen
+            SHOT: ${SHOT}-bugune-don
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000

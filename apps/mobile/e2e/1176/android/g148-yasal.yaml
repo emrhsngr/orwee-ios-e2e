@@ -1,0 +1,148 @@
+# QA 1176 Y-G148 (lead 1213) — Android Expo Go: "Metinler güncellendi" penceresi (components/LegalUpdateSheet.tsx
+# legal-update). Telefonda kabul edilen sürüm LEGAL_VERSION'dan eski olunca, ama yalnız bu açılışta anlamlı bir eylemden
+# SONRA (state/userAction: öğün / su / kilo kaydı) ve ödeme ekranı / sorular / yasal sayfa üstünde değil açılır.
+# Test derlemesi satırı Ayarlar > "Test: yasal kabulü eski sürüme çek" (settings-test-legal-old, yalnız
+# EXPO_PUBLIC_TEST_BYPASS=1) kabul edilen sürümü 0.0.0 yapar. Sıra: kayıt → satır → uygulamayı öldür-aç → açılışta
+# pencere YOK → bir bardak su → pencere VAR → oku + onayla → kapanır → öldür-aç + su → pencere bir daha YOK.
+# Metro: .env'deki EXPO_PUBLIC_TEST_BYPASS=1 şart (sahibin Expo Go .env'i). Kod: KOD yoksa mock (mock Metro,
+# EXPO_PUBLIC_API_MOCK=1, kod 123456, mail yok); canlı Metro'da QA_ENV=KOD=mail ile (mail.tm kutusu):
+#   cd apps/mobile && EXPO_PUBLIC_API_MOCK=1 npx expo start --port 8096 --clear
+#   python apps/mobile/e2e/1176/android/run_1176_android.py <serial> 8096 g148-yasal.yaml y
+# env: METRO, EMAIL, MAILPW, SHOT, KOD (isteğe bağlı: mock | mail)
+appId: host.exp.exponent
+---
+- evalScript: ${output.kod = (typeof KOD !== 'undefined' && KOD) || 'mock'}
+- runFlow:
+    file: kisisel-kayit.yaml
+    env:
+      KOD: ${output.kod}
+      SHOT: ${SHOT}-kayit
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: settings-test-legal-old
+    direction: DOWN
+    timeout: 40000
+    centerElement: true
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: settings-test-legal-old
+    commands:
+      - takeScreenshot: ${SHOT}-X-G148-TEST-SATIRI-YOK-TEST-BYPASS-KAPALI
+- tapOn:
+    id: settings-test-legal-old
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-G148-kabul-eski-surume
+- tapOn:
+    id: tab-today
+# a new launch: the sheet never comes as the app opens
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: today-screen
+      SHOT: ${SHOT}-G148-yeniden-acilis
+- extendedWaitUntil:
+    visible:
+      id: legal-update
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: legal-update
+    commands:
+      - takeScreenshot: ${SHOT}-X-G148-ACILISTA-PENCERE
+# one meaningful action: a glass of water (state/water.ts noteUserAction)
+- scrollUntilVisible:
+    element:
+      id: water-plus
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: water-plus
+- extendedWaitUntil:
+    visible:
+      id: water-preset-250
+    timeout: 10000
+- tapOn:
+    id: water-preset-250
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: streak-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: legal-update
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-G148-pencere
+- runFlow:
+    when:
+      notVisible:
+        id: legal-update
+    commands:
+      - takeScreenshot: ${SHOT}-X-G148-PENCERE-ACILMADI
+- runFlow:
+    when:
+      visible:
+        id: legal-update-check
+    commands:
+      - runFlow:
+          file: ../../maestro/sub/accept-agreement.yaml
+          env:
+            ROW: legal-update-check
+            APPROVE: legal-update-accept
+            SHOT: ${SHOT}-G148-okuma
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-G148b-onaylandi
+- runFlow:
+    when:
+      visible:
+        id: legal-update
+    commands:
+      - takeScreenshot: ${SHOT}-X-G148-ONAYDAN-SONRA-PENCERE-KALDI
+# accepted: a new launch + water asks no more
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: today-screen
+      SHOT: ${SHOT}-G148c-yeniden-acilis
+- scrollUntilVisible:
+    element:
+      id: water-plus
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: water-plus
+- extendedWaitUntil:
+    visible:
+      id: water-preset-250
+    timeout: 10000
+- tapOn:
+    id: water-preset-250
+- extendedWaitUntil:
+    visible:
+      id: legal-update
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-G148c-onayli-su
+- runFlow:
+    when:
+      visible:
+        id: legal-update
+    commands:
+      - takeScreenshot: ${SHOT}-X-G148-ONAYLI-HALDE-YINE-SORDU
