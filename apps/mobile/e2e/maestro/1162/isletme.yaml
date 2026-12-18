@@ -26,10 +26,15 @@ appId: ai.orwee.app
     optional: true
 
 # --- Kimin için? -> İşletme -> tür ---
+# run 50225625660 (Intel): the skip tap found nothing and the film was still on after 30 s: "Geç" by its word, then
+# the film's own end (it ends into "Kimin için?")
+- tapOn:
+    text: "Geç|Skip"
+    optional: true
 - extendedWaitUntil:
     visible:
       id: onboarding-who
-    timeout: 30000
+    timeout: 120000
 - takeScreenshot: ${SHOT}-01-who
 - waitForAnimationToEnd:
     timeout: 3000

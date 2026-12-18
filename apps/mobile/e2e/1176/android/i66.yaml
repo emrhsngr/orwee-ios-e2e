@@ -1,0 +1,53 @@
+# QA 1176 I66 tekrar (32ed6818d): abone işletme hesabı ağsız öldür-aç → Ürünler + çevrimdışı işareti; ağ gelince normal;
+# sonra hesap silinir. Hesap önceden isletme-durak.yaml ile açılır (Ürünler'de bırakır), bu akış DEVAM ile koşar:
+#   DEVAM="- stopApp" EMAIL=<adres> python apps/mobile/e2e/1176/android/run_parcali.py <serial> <port> i66.yaml
+appId: host.exp.exponent
+---
+- stopApp
+# AGSIZ-BASLA
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: offer-screen|biz-products|biz-login|onboarding-who
+      SHOT: ${SHOT}-I66-agsiz-acilis
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I66-AGSIZ-ODEME-EKRANI
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-I66-agsiz-urunler
+# AGSIZ-BITIR
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: offer-screen|biz-products
+      SHOT: ${SHOT}-I66b-ag-geldi
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-I66b-ag-geldi-urunler
+- tapOn:
+    id: biz-tab-account
+- scrollUntilVisible:
+    element:
+      id: biz-delete-account
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: biz-delete-account
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: biz-delete-approve
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 30000
+- takeScreenshot: ${SHOT}-I66-hesap-silindi

@@ -27,10 +27,15 @@ appId: ai.orwee.app
     optional: true
 
 # --- Kimin için? -> Bireysel -> hesap -> e-posta kodu ---
+# run 50225625660 (Intel): the skip tap found nothing and the film was still on after 30 s: "Geç" by its word, then
+# the film's own end (it ends into "Kimin için?")
+- tapOn:
+    text: "Geç|Skip"
+    optional: true
 - extendedWaitUntil:
     visible:
       id: onboarding-who
-    timeout: 30000
+    timeout: 120000
 - takeScreenshot: ${SHOT}-02-who
 - waitForAnimationToEnd:
     timeout: 3000
@@ -83,7 +88,9 @@ appId: ai.orwee.app
     visible:
       id: account-email-input
     timeout: 30000
-# run 50188818135 (Intel): typing failed once ("process main thread busy for 30 s"); typed again from an empty field
+# Intel runner: typing failed once ("main thread busy 30 s", run 50188818135) and once only "q" got in (iOS AutoFill
+# bubble, run 50225625660): the address is typed, sent, and the whole step again from an empty field until the code
+# screen comes
 - retry:
     maxRetries: 2
     commands:
@@ -91,16 +98,16 @@ appId: ai.orwee.app
           id: account-email-input
       - eraseText: 60
       - inputText: ${EMAIL}
-- takeScreenshot: ${SHOT}-04-email-typed
-- hideKeyboard:
-    optional: true
-- evalScript: ${output.after = String(Date.now())}
-- tapOn:
-    id: account-email-send
-- extendedWaitUntil:
-    visible:
-      id: account-code-input
-    timeout: 20000
+      - takeScreenshot: ${SHOT}-04-email-typed
+      - hideKeyboard:
+          optional: true
+      - evalScript: ${output.after = String(Date.now())}
+      - tapOn:
+          id: account-email-send
+      - extendedWaitUntil:
+          visible:
+            id: account-code-input
+          timeout: 30000
 - runFlow:
     file: code.yaml
     env:
