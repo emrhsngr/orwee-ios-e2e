@@ -62,6 +62,11 @@ def api_reachable() -> bool:
 src = (HERE / FLOW).read_text(encoding='utf-8').replace('\r\n', '\n')
 head_end = src.index('\n---\n') + 5
 head, body = src[:head_end], src[head_end:]
+# DEVAM="<text of a line>": continue on the device as it is (no pm clear, no new inboxes; EMAIL / MAILPW from the
+# environment), the flow taken from that line on (a run that stopped half-way, without a new sign-up code)
+DEVAM = os.environ.get('DEVAM', '')
+if DEVAM:
+    body = body[body.index(DEVAM):]
 parts, cur, offline = [], [], False
 for line in body.split('\n'):
     if line.strip() == '# AGSIZ-BASLA':
@@ -75,7 +80,8 @@ print('parçalar:', ' '.join('AGSIZ' if o else 'agli' for o, _ in parts), flush=
 
 # --- preparation (as run_1176_android.py) ---
 adb('reverse', f'tcp:{PORT}', f'tcp:{PORT}', check=True)
-adb('shell', 'pm', 'clear', PKG)
+if not DEVAM:
+    adb('shell', 'pm', 'clear', PKG)
 adb('shell', 'cmd', 'locale', 'set-app-locales', PKG, '--locales', 'tr-TR')
 adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable')
 net(True)
@@ -86,8 +92,19 @@ for s in (FX / 'tahinli-corek.docx', FX / 'kisir.txt', FX / 'uc-recete.xlsx', FX
     adb('push', str(s), '/sdcard/Download/')
 adb('push', str(FX / 'menu.jpg'), '/sdcard/Pictures/')
 adb('push', str(E2E / 'fixtures' / 'plate.jpg'), '/sdcard/Pictures/')
+# adb push keeps the file's own mtime (git checkout: menu.jpg and plate.jpg the same second): the picker's Recent then
+# put menu.jpg first and the scan read a menu (GCP run 18 Ara). Touched so plate.jpg is the newest.
+adb('shell', 'touch', '/sdcard/Pictures/plate.jpg')
 adb('shell', 'content', 'call', '--method', 'scan_volume', '--uri', 'content://media', '--arg', 'external_primary')
-box, box2 = Inbox.create(), Inbox.create()
+class _Box:
+    def __init__(self, a: str, pw: str):
+        self.address, self.password = a, pw
+
+
+if DEVAM:
+    box, box2 = _Box(os.environ['EMAIL'], os.environ.get('MAILPW', '')), _Box(os.environ.get('EMAIL2', 'x@x'), os.environ.get('MAILPW2', ''))
+else:
+    box, box2 = Inbox.create(), Inbox.create()
 print('inbox', box.address, '\ninbox2', box2.address, flush=True)
 app_key = ''
 envf = HERE.parents[2] / '.env'

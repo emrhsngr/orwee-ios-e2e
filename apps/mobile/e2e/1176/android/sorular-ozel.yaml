@@ -163,6 +163,13 @@ appId: host.exp.exponent
                 optional: true
             - waitForAnimationToEnd:
                 timeout: 1500
+            # the note is under the list (start.tsx 'sensitive'): scrolled to, as a person would
+            - scrollUntilVisible:
+                element:
+                  id: ob-note-pregnancy
+                direction: DOWN
+                timeout: 6000
+                optional: true
             - takeScreenshot: ${SHOT}-K31-hamile-notu
             - runFlow:
                 when:

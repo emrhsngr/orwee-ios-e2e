@@ -52,6 +52,9 @@ for src in (FX / 'tahinli-corek.docx', FX / 'kisir.txt', FX / 'uc-recete.xlsx', 
 adb('push', str(FX / 'menu.jpg'), '/sdcard/Pictures/')
 # the plate photo last: the photo picker opens on the newest (pick-photo.yaml taps the first tile)
 adb('push', str(E2E / 'fixtures' / 'plate.jpg'), '/sdcard/Pictures/')
+# adb push keeps the file's own mtime (git checkout: menu.jpg and plate.jpg the same second): the picker's Recent then
+# put menu.jpg first and the scan read a menu (GCP run 18 Ara). Touched so plate.jpg is the newest.
+adb('shell', 'touch', '/sdcard/Pictures/plate.jpg', check=False)
 adb('shell', 'content', 'call', '--method', 'scan_volume', '--uri', 'content://media', '--arg', 'external_primary', check=False)
 
 import geciciposta  # noqa: E402

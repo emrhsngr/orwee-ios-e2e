@@ -23,7 +23,11 @@ appId: ai.orwee.app
 - assertTrue: ${output.code != ''}
 - tapOn:
     id: ${INPUT}
-- inputText: ${output.code}
+# the 6th digit closes the number pad (iOS-I3): on the Intel runner Maestro then reported the typing as failed although
+# all six digits were in (run 50188818135, frame step-044); the field and "Onayla" are what count
+- inputText:
+    text: ${output.code}
+    optional: true
 # iOS-I3 (a59c764f1): the sixth digit puts the number pad away by itself; this frame is taken before any hideKeyboard
 - waitForAnimationToEnd:
     timeout: 2000

@@ -103,28 +103,43 @@ appId: host.exp.exponent
         enabled: true
     commands:
       - takeScreenshot: ${SHOT}-X-I24-PORSIYON-0-KAYDET-AKTIF
-- back
+# the sheet's own X (ui/BottomSheet sheet-close): a back here, or a hideKeyboard with no keyboard up (Maestro presses
+# back), left the product page (GCP run 18 Ara)
+- tapOn:
+    id: sheet-close
+    optional: true
 - scrollUntilVisible:
     element:
       id: "biz-missing-.*"
     direction: DOWN
     timeout: 8000
     optional: true
-- tapOn:
-    id: "biz-missing-.*"
-    index: 0
-    optional: true
-- tapOn:
-    id: biz-manual-fat_g
-    optional: true
-- inputText: "2"
-- tapOn:
-    id: biz-manual-saturated_fat_g
-    optional: true
-- inputText: "5"
-- hideKeyboard
-- takeScreenshot: ${SHOT}-I25-doymus-yag-fazla
-- back
+# Y-I25 only when the recipe has a missing value to enter by hand (all three ingredients matched: no manual sheet)
+- runFlow:
+    when:
+      visible:
+        id: "biz-missing-.*"
+    commands:
+      - tapOn:
+          id: "biz-missing-.*"
+          index: 0
+      - tapOn:
+          id: biz-manual-fat_g
+      - inputText: "2"
+      - tapOn:
+          id: biz-manual-saturated_fat_g
+      - inputText: "5"
+      - hideKeyboard
+      - takeScreenshot: ${SHOT}-I25-doymus-yag-fazla
+      - tapOn:
+          id: sheet-close
+          optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "biz-missing-.*"
+    commands:
+      - takeScreenshot: ${SHOT}-I25-eksik-deger-yok
 - scrollUntilVisible:
     element:
       id: biz-copy-table
@@ -151,15 +166,30 @@ appId: host.exp.exponent
     timeout: 15000
     optional: true
 - takeScreenshot: ${SHOT}-I28-duzenle-gramlar
-- tapOn:
-    id: biz-edit-state
-    optional: true
-- tapOn:
-    id: biz-edit-loss
-    optional: true
-- inputText: "150"
-- hideKeyboard
-- takeScreenshot: ${SHOT}-I27-kayip-150
+- runFlow:
+    when:
+      notVisible:
+        id: biz-edit-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-I28-DUZENLE-ACILMADI
+- runFlow:
+    when:
+      visible:
+        id: biz-edit-screen
+    commands:
+      # the cooked half of the segmented control (a tap on the control's id hits its middle)
+      - tapOn:
+          text: "Pişirilerek.*"
+      - scrollUntilVisible:
+          element:
+            id: biz-edit-loss
+          direction: DOWN
+          timeout: 10000
+      - tapOn:
+          id: biz-edit-loss
+      - inputText: "150"
+      - hideKeyboard
+      - takeScreenshot: ${SHOT}-I27-kayip-150
 - runFlow:
     when:
       visible:
@@ -167,8 +197,7 @@ appId: host.exp.exponent
         enabled: true
     commands:
       - takeScreenshot: ${SHOT}-X-I27-KAYIP-150-KAYDET-AKTIF
-- back
-- back
+- runFlow: sekmeye-don.yaml
 
 # --- Y-I22 aynı adla ikinci ürün ---
 - tapOn:
@@ -251,8 +280,7 @@ appId: host.exp.exponent
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: ${SHOT}-I23-gramsiz-liste
-- back
-- back
+- runFlow: sekmeye-don.yaml
 
 # --- Y-I41 okunamayan satır, Y-I46 ağsız yükleme ---
 - tapOn:
@@ -272,7 +300,7 @@ appId: host.exp.exponent
       id: biz-bulk-results|biz-bulk-error
     timeout: 150000
 - takeScreenshot: ${SHOT}-I41-okunamayan-satir
-- back
+- runFlow: sekmeye-don.yaml
 - tapOn:
     id: biz-tab-add
 - tapOn:
@@ -299,7 +327,7 @@ appId: host.exp.exponent
     commands:
       - takeScreenshot: ${SHOT}-X-I46-DOSYA-LISTEDEN-DUSTU
 # AGSIZ-BITIR
-- back
+- runFlow: sekmeye-don.yaml
 
 # --- Y-I50 metin modu (adlar) → Y-I51 rapor ---
 - tapOn:
@@ -337,8 +365,7 @@ appId: host.exp.exponent
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ${SHOT}-I51-rapor-pdf
-- back
-- back
+- runFlow: sekmeye-don.yaml
 
 # --- Y-I55 sonuçsuz arama, Y-I34 çıktı sil, Y-I35 zip ---
 - tapOn:
@@ -373,7 +400,7 @@ appId: host.exp.exponent
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ${SHOT}-I35b-zip
-- back
+- runFlow: sekmeye-don.yaml
 
 # --- Y-I56 ad, Y-I57 ülke, hesap sil ---
 - tapOn:

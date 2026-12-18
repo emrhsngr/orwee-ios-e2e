@@ -1,0 +1,14 @@
+# QA 1176 (gcp-android): Android back until the business tab bar is visible again (product page, edit screen, bulk
+# screen, report, archive). A fixed number of backs left the app when a sheet had already closed with the keyboard
+# (hideKeyboard is a back on Android): the 18 Ara 00:00 run of isletme-ek.yaml ended on the launcher.
+appId: host.exp.exponent
+---
+- repeat:
+    while:
+      notVisible:
+        id: biz-tab-add
+    times: 4
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2500

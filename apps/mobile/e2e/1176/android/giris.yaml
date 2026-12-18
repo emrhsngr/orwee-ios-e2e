@@ -2,12 +2,21 @@
 # request (a server rate answer is waited out), the mailed code (../../1155/code.yaml). env: EMAIL, MAILPW, SHOT, TAG
 appId: host.exp.exponent
 ---
+# optional: after "E-postayı değiştir" the address field is already open (oturum-iki-cihaz K22c)
 - tapOn:
     id: account-email
+    optional: true
 - tapOn:
     id: account-email-input
-- eraseText: 60
-- inputText: ${EMAIL}
+# the field can still hold this address (K22c after "E-postayı değiştir"): eraseText removes only what is left of the
+# cursor, and the tap puts the cursor mid-text (GCP run 18 Ara: "…@euploading.comoading.com")
+- runFlow:
+    when:
+      notVisible:
+        text: ${EMAIL}
+    commands:
+      - eraseText: 60
+      - inputText: ${EMAIL}
 - hideKeyboard
 - evalScript: ${output.after = String(Date.now())}
 - repeat:

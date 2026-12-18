@@ -1,0 +1,16 @@
+# QA 1176 (gcp-android): Expo Go's own permission question ("Orwee needs permissions for accessing camera. You've already
+# granted permission to another Expo experience. Allow Orwee to also use it?") came up over the scan screen when Expo Go
+# already held the camera permission (GCP run 18 Ara, bireysel-ek U80): answered Allow, as a person would. Expo Go only;
+# the store build has no such dialog.
+appId: host.exp.exponent
+---
+- runFlow:
+    when:
+      visible:
+        text: ".*another Expo experience.*"
+    commands:
+      - takeScreenshot: ${SHOT}-expo-go-izin-sorusu
+      - tapOn:
+          text: "ALLOW|Allow"
+      - waitForAnimationToEnd:
+          timeout: 2000

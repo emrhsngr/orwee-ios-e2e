@@ -654,12 +654,27 @@ appId: host.exp.exponent
           optional: true
       - takeScreenshot: ${SHOT}-U83-agsiz-barkod
 # AGSIZ-BITIR
+# the photo-analysis consent sheet can be over the capture screen: declined first, then the capture closed
 - tapOn:
-    id: capture-close
+    id: ai-decline
     optional: true
-- tapOn:
-    id: nudge-close
-    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: today-screen
+    times: 4
+    commands:
+      - tapOn:
+          id: capture-close
+          optional: true
+      - tapOn:
+          id: nudge-close
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: today-screen
+          timeout: 5000
+          optional: true
 - extendedWaitUntil:
     visible:
       id: today-screen
@@ -1010,6 +1025,18 @@ appId: host.exp.exponent
     id: backup-yes
     optional: true
 - takeScreenshot: ${SHOT}-C66-giris-sonrasi
+# after a sign-in on a wiped phone the terms are asked again (legal-update sheet): read to the end and approved
+- runFlow:
+    when:
+      visible:
+        id: legal-update-check
+    commands:
+      - runFlow:
+          file: ../../maestro/sub/accept-agreement.yaml
+          env:
+            ROW: legal-update-check
+            APPROVE: legal-update-accept
+            SHOT: ${SHOT}-C66c-kosullar
 - runFlow:
     when:
       visible:

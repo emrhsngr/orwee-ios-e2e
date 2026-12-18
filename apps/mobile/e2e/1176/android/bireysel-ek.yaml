@@ -94,7 +94,9 @@ appId: host.exp.exponent
     id: account-email
 - tapOn:
     id: account-email-input
-- inputText: ${EMAIL}
+# K16 + K11 on the second inbox: six wrong codes lock that address (+ IP) for 15 min (routes.ts checkPerEmailIp), so
+# the sign-up after K18 runs on EMAIL, which the lock does not cover
+- inputText: ${EMAIL2}
 - hideKeyboard
 # --- Y-K16 ağsız kod isteği ---
 # AGSIZ-BASLA
@@ -140,8 +142,12 @@ appId: host.exp.exponent
                 optional: true
             - evalScript: ${output.after = String(Date.now())}
 # --- Y-K11 altı yanlış kod ---
+# until the lock text (routes.ts: 5 wrong checks per address + IP, the 6th answers 429): a tap while the previous check
+# was still in flight did not count (GCP run 18 Ara: "Kod yanlış" after six taps), so up to 9 tries, each waited out
 - repeat:
-    times: 6
+    while:
+      notVisible: "Çok (fazla deneme|sık denendi).*"
+    times: 9
     commands:
       - tapOn:
           id: account-code-input
@@ -150,12 +156,20 @@ appId: host.exp.exponent
       # a59c764f1: the 6th digit puts the keyboard away; hideKeyboard would press Android back and leave the code screen
       - tapOn:
           id: account-code-verify
-      - waitForAnimationToEnd:
-          timeout: 2500
+      - extendedWaitUntil:
+          visible:
+            id: account-code-error
+          timeout: 10000
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: never-there-1176
+          timeout: 3000
+          optional: true
 - takeScreenshot: ${SHOT}-K11-cok-deneme
 - runFlow:
     when:
-      notVisible: "Çok fazla deneme.*"
+      notVisible: "Çok (fazla deneme|sık denendi).*"
     commands:
       - takeScreenshot: ${SHOT}-X-K11-COK-DENEME-METNI-YOK
 # --- Y-K18 kod ekranında öldür-aç ---
@@ -168,8 +182,19 @@ appId: host.exp.exponent
 - tapOn:
     id: intro-video-skip
     optional: true
+# the welcome screen can be up before its Başla button (GCP run 18 Ara: all the optional taps missed it)
+- extendedWaitUntil:
+    visible:
+      id: welcome-start|account-screen|onboarding-who
+    timeout: 20000
+    optional: true
 - tapOn:
     id: welcome-start
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: who-personal|account-screen
+    timeout: 15000
     optional: true
 - tapOn:
     id: who-personal
@@ -185,6 +210,8 @@ appId: host.exp.exponent
     id: account-email
 - tapOn:
     id: account-email-input
+# the field may still hold EMAIL2 from K11
+- eraseText: 60
 - inputText: ${EMAIL}
 - hideKeyboard
 - evalScript: ${output.after = String(Date.now())}
@@ -311,14 +338,16 @@ appId: host.exp.exponent
 - tapOn:
     id: family-join
     optional: true
-- waitForAnimationToEnd:
-    timeout: 3000
+# the answer is a 2.5 s toast (state/toast.ts, family.tsx run → toast). A Maestro wait on its text missed it every time
+# (Expo Go's view-tree dump takes longer than the toast stays; GCP run 18 Ara, a 0.4 s screen capture caught it): frames
+# only, read by eye, no X- check
 - takeScreenshot: ${SHOT}-P60-aile-kodu
-- runFlow:
-    when:
-      notVisible: "Kod bulunamadı.*"
-    commands:
-      - takeScreenshot: ${SHOT}-X-P60-KOD-BULUNAMADI-YOK
+- extendedWaitUntil:
+    visible:
+      id: never-there-1176
+    timeout: 700
+    optional: true
+- takeScreenshot: ${SHOT}-P60b-aile-kodu
 - back
 - extendedWaitUntil:
     visible:
@@ -376,17 +405,44 @@ appId: host.exp.exponent
     id: ai-accept
     optional: true
 - takeScreenshot: ${SHOT}-U80-riza-verildi
+# Expo Go's own camera question is over the tips sheet (the sheet comes after it): answered first
+- runFlow: expo-izin.yaml
 - tapOn:
     id: photo-tips-ok
     optional: true
+- runFlow: expo-izin.yaml
 - tapOn:
     id: capture-gallery|capture-gallery-inline
 - runFlow:
     file: ../../1155-isletme/pick-photo.yaml
 - extendedWaitUntil:
     visible:
-      id: save-to-log|result-empty|result-outage|result-offline|result-rate|result-not-recognised
+      id: save-to-log|result-empty|result-outage|result-offline|result-rate|result-not-recognised|choice-0
     timeout: 90000
+# an uncertain photo asks "Bu doğru mu?" first (DishChoice): the first option is taken
+- runFlow:
+    when:
+      visible:
+        id: choice-0
+    commands:
+      - takeScreenshot: ${SHOT}-U80-bu-dogru-mu
+      - tapOn:
+          id: choice-0
+# the first result may ask for the training consent ("Orwee sizi tanısın"): "Şimdi değil"
+- extendedWaitUntil:
+    visible: "Orwee sizi tan.*"
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible: "Orwee sizi tan.*"
+    commands:
+      - takeScreenshot: ${SHOT}-U80-egitim-rizasi
+      - tapOn: "Şimdi değil"
+- extendedWaitUntil:
+    visible:
+      id: save-to-log|result-empty|result-outage|result-offline|result-rate|result-not-recognised
+    timeout: 60000
 - takeScreenshot: ${SHOT}-U80-sonuc
 - tapOn:
     id: result-fix
@@ -444,6 +500,7 @@ appId: host.exp.exponent
 - tapOn:
     id: mode-plate
     optional: true
+- runFlow: expo-izin.yaml
 - tapOn:
     id: capture-gallery|capture-gallery-inline
 - runFlow:
@@ -470,10 +527,50 @@ appId: host.exp.exponent
     timeout: 120000
     optional: true
 - takeScreenshot: ${SHOT}-U83c-ag-gelince
+# GCP run 18 Ara: offline, the same plate photo as U80 came back as a result ("Bu doğru mu?"), not the queue: kept as a
+# frame (U83 unclear: a different photo is needed to see the queue), then back to Bugün before the next scan
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-U83-sonuc-ekranda-kaldi
+      - back
+      - tapOn:
+          text: "ÇIK|Çık"
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: today-screen
+          timeout: 15000
+          optional: true
+# the queued scan may come back as "Bu doğru mu?" (DishChoice): its result is closed without saving, back to Ana sayfa
+- repeat:
+    while:
+      notVisible:
+        id: fab-add
+    times: 5
+    commands:
+      - tapOn:
+          id: result-close
+          optional: true
+      - tapOn:
+          id: "android:id/button1"
+          optional: true
+      - tapOn:
+          id: capture-close
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: choice-0
+          commands:
+            - back
 
 # --- Y-U87 tarama sürerken öldür ---
 - tapOn:
     id: fab-add
+- runFlow: expo-izin.yaml
 - tapOn:
     id: capture-gallery|capture-gallery-inline
 - runFlow:

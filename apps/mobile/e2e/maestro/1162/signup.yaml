@@ -83,9 +83,14 @@ appId: ai.orwee.app
     visible:
       id: account-email-input
     timeout: 30000
-- tapOn:
-    id: account-email-input
-- inputText: ${EMAIL}
+# run 50188818135 (Intel): typing failed once ("process main thread busy for 30 s"); typed again from an empty field
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          id: account-email-input
+      - eraseText: 60
+      - inputText: ${EMAIL}
 - takeScreenshot: ${SHOT}-04-email-typed
 - hideKeyboard:
     optional: true

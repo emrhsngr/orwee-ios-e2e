@@ -255,9 +255,18 @@ appId: host.exp.exponent
         id: biz-product
     commands:
       - takeScreenshot: ${SHOT}-X-I21-ANLAMSIZ-TARIF-URUN-OLDU
-- back
-- back
-- back
+# out of the recipe steps with the screen's own back / close button (the Android back first only closes the keyboard)
+- repeat:
+    while:
+      notVisible:
+        id: biz-tab-add
+    times: 6
+    commands:
+      - tapOn:
+          id: biz-new-back
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 1500
 
 # --- Dosyadan yükle: Y-I40 PDF, Y-I42 bozuk PDF, Y-I43 15 MB üstü, Y-I44 .doc seçilemez, Y-I39 xlsx ---
 - tapOn:

@@ -268,12 +268,17 @@ appId: host.exp.exponent
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ${SHOT}-K22-vazgec-kilitli
+# flow.ts resolveForeign: Vazgeç undoes this sign-in and leaves the phone on the sign-in (code) screen, signed out
 - runFlow:
     when:
       notVisible:
-        id: account-screen
+        id: account-screen|account-code-input
     commands:
       - takeScreenshot: ${SHOT}-X-K22-VAZGECTE-KILIT-KALKTI
+# the abandoned code is used up: back to the address field for a new one (giris.yaml starts there when it is open)
+- tapOn:
+    id: account-code-change
+    optional: true
 - runFlow:
     file: giris.yaml
     env:
