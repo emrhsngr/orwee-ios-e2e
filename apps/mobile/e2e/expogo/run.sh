@@ -144,12 +144,15 @@ for run in "${LIST[@]}"; do
     [ -d "$SRC/expogo/files" ] && cp "$SRC"/expogo/files/* "$store/File Provider Storage/" 2>/dev/null
   fi
   xcrun simctl install "$udid" "$EGAPP"
+  python3 "$HERE/prefs.py" "$udid" > "$dir/prefs.log" 2>&1 &
+  PREFS=$!
   for path in "${FL[@]}"; do
     same=0; case "$path" in '~'*) same=1; path="${path#\~}" ;; esac
     case "$path" in *[!a-z0-9/_-]*|*..*) echo "bad flow path" | tee -a "$SUMMARY"; continue ;; esac
     [ -f "$E2E/$path.yaml" ] || { echo "no flow $path" | tee -a "$SUMMARY"; FAILED+=("$path"); continue; }
     flow "$udid" "$dir" "$run-$(echo "$path" | tr '/' '_')" "$path" "$same"
   done
+  kill "$PREFS" 2>/dev/null
   xcrun simctl shutdown "$udid" || true; xcrun simctl delete "$udid" || true
 done
 

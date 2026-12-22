@@ -16,6 +16,14 @@ import sys
 AC = """# Expo Go: open the Orwee project from the Metro URL (adapt.py). env: METRO_EXP (masked, never written)
 appId: host.exp.Exponent
 ---
+# after a clearState: Expo Go's own developer-menu settings back (sheet seen, floating gear off; prefs.py), then started again
+- runFlow:
+    when:
+      true: ${CLEAN == '1'}
+    commands:
+      - stopApp
+      - runScript: prefs.js
+      - launchApp
 - openLink: ${METRO_EXP}
 - runFlow:
     when:
@@ -116,8 +124,9 @@ def adapt(text: str, rel_ac: str) -> str:
             i += 1
         mb = re.search(r'appId:\s*(\S+)', '\n'.join(block))
         if (mb.group(1) if mb else file_app) == 'ai.orwee.app':
-            ms = 300000 if re.search(r'clearState:\s*true', '\n'.join(block)) else 10000
-            out.append(' ' * ind + f'- runFlow: {{file: {rel_ac}, env: {{SHEET_MS: "{ms}"}}}}')
+            clean = bool(re.search(r'clearState:\s*true', '\n'.join(block)))
+            ms = 300000 if clean else 10000
+            out.append(' ' * ind + f'- runFlow: {{file: {rel_ac}, env: {{SHEET_MS: "{ms}", CLEAN: "{int(clean)}"}}}}')
     text = '\n'.join(out)
     text = text.replace('appId: ai.orwee.app', 'appId: host.exp.Exponent')
     # the Android subflows some iOS flows call: Expo Go is host.exp.exponent there, host.exp.Exponent on iOS
