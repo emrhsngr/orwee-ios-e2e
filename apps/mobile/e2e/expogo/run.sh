@@ -77,10 +77,12 @@ extra_env() { # per-flow parameters the old runners gave (run-1176.sh)
   esac
 }
 
-flow() { # udid dir name path
-  local udid="$1" dir="$2" name="$3" path="$4" rc started=$SECONDS E1 P1 E2 P2
+E1=; P1=; E2=; P2=
+flow() { # udid dir name path same-inbox(0|1)
+  local udid="$1" dir="$2" name="$3" path="$4" rc started=$SECONDS
   mkdir -p "$dir/$name"
-  read -r E1 P1 <<< "$(inbox)"; sleep 2; read -r E2 P2 <<< "$(inbox)"
+  # "~" before a flow path in the list: the same account as the flow before it (e.g. sign-in again after kayıt)
+  if [ "$5" != 1 ] || [ -z "$E1" ]; then read -r E1 P1 <<< "$(inbox)"; sleep 2; read -r E2 P2 <<< "$(inbox)"; fi
   xcrun simctl io "$udid" recordVideo --codec=h264 --force "$dir/$name/video.mp4" >/dev/null 2>&1 &
   local vid=$!
   xcrun simctl spawn "$udid" log stream --level debug --style compact --predicate "process == \"$EXE\"" > "$dir/$name/app.log" 2>&1 &
@@ -132,9 +134,10 @@ for run in "${LIST[@]}"; do
   fi
   xcrun simctl install "$udid" "$EGAPP"
   for path in "${FL[@]}"; do
+    same=0; case "$path" in '~'*) same=1; path="${path#\~}" ;; esac
     case "$path" in *[!a-z0-9/_-]*|*..*) echo "bad flow path" | tee -a "$SUMMARY"; continue ;; esac
     [ -f "$E2E/$path.yaml" ] || { echo "no flow $path" | tee -a "$SUMMARY"; FAILED+=("$path"); continue; }
-    flow "$udid" "$dir" "$run-$(echo "$path" | tr '/' '_')" "$path"
+    flow "$udid" "$dir" "$run-$(echo "$path" | tr '/' '_')" "$path" "$same"
   done
   xcrun simctl shutdown "$udid" || true; xcrun simctl delete "$udid" || true
 done

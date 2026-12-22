@@ -52,7 +52,7 @@ jobs:
           FLOWS: ${{ inputs.flows }}
         run: |
           case "$RUNS" in *[!a-z0-9,-]*) echo "bad runs input" >&2; exit 1 ;; esac
-          case "$FLOWS" in *[!a-z0-9/,_-]*|*..*) echo "bad flows input" >&2; exit 1 ;; esac
+          case "$FLOWS" in *[!a-z0-9/,_~-]*|*..*) echo "bad flows input" >&2; exit 1 ;; esac
           bash apps/mobile/e2e/expogo/run.sh "$RUNNER_TEMP/out" "$RUNS" "$FLOWS"
       - name: Scrub
         if: always()

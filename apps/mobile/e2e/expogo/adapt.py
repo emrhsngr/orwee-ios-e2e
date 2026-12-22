@@ -31,9 +31,24 @@ appId: host.exp.Exponent
     optional: true
 - extendedWaitUntil:
     notVisible:
-      text: ".*(Downloading|İndiriliyor|Building JavaScript|Opening project|Loading from|New update available).*"
+      text: ".*(Loading project|Downloading|İndiriliyor|Building JavaScript|Opening project|Loading from|New update available).*"
     timeout: 600000
     optional: true
+# Expo Go's own one-time "This is the developer menu" sheet (after every clearState): closed with Continue
+- extendedWaitUntil:
+    visible:
+      text: ".*This is the developer menu.*"
+    timeout: 12000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        text: ".*This is the developer menu.*"
+    commands:
+      - tapOn:
+          text: "Continue"
+      - waitForAnimationToEnd:
+          timeout: 3000
 """
 
 LAUNCH = re.compile(r'^(\s*)- launchApp\b')
