@@ -102,8 +102,12 @@ flow() { # udid dir name path same-inbox(0|1)
         -e METRO_EXP="$METRO_EXP" -e METRO="$METRO_EXP" $(extra_env "$path") ) > "$dir/$name/maestro.txt" 2>&1
     rc=$?
     # the Maestro iOS driver did not start (seen on the Intel runners): the same flow again, nothing of it ran
-    [ $rc -ne 0 ] && grep -q "LocalXCTestInstaller\|XCTestDriver" "$dir/$name/maestro.txt" || break
-    echo "$name: Maestro driver did not start (try $try)" | tee -a "$SUMMARY"; sleep 20
+    # or it failed while opening Expo Go, before the app showed anything (no frame of its own yet): the same again
+    [ $rc -ne 0 ] || break
+    if grep -q "LocalXCTestInstaller\|XCTestDriver" "$dir/$name/maestro.txt"; then why="Maestro driver did not start"
+    elif ! find "$dir/$name/shots" -name "$name-*.png" 2>/dev/null | grep -q . && [ $((SECONDS - started)) -lt 900 ]; then why="failed before the app's first frame"
+    else break; fi
+    echo "$name: $why (try $try), again" | tee -a "$SUMMARY"; rm -rf "$dir/$name/shots" "$dir/$name/debug"; sleep 20
   done
   kill -INT "$vid" 2>/dev/null; wait "$vid" 2>/dev/null
   kill "$logp" 2>/dev/null; wait "$logp" 2>/dev/null
