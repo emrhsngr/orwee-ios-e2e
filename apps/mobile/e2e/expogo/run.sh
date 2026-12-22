@@ -37,6 +37,8 @@ EXE="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$EGAPP/Info.plist"
 E2E="$RUNNER_TEMP/m/e2e"; rm -rf "$RUNNER_TEMP/m"; mkdir -p "$RUNNER_TEMP/m"; cp -R "$SRC" "$E2E"
 ln -s "$MOBILE/assets" "$RUNNER_TEMP/m/assets"   # flows reach ../../../assets (addMedia)
 python3 "$HERE/adapt.py" "$E2E" | tee -a "$SUMMARY"
+# the mailbox readers: maestro/1162/getcode.js reads mail.tm only (no domains today) -> both get the provider-aware copy
+cp "$HERE/getcode.js" "$E2E/1176/getcode.js"; cp "$HERE/getcode.js" "$E2E/maestro/1162/getcode.js"
 GEN="$OUT/fixtures-1176"; python3 "$SRC/1176/fixtures_1176.py" "$GEN" >> "$SUMMARY"
 FIX="$SRC/1155-isletme/fixtures"
 
