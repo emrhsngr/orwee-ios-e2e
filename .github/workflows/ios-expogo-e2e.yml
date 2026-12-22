@@ -16,6 +16,9 @@ on:
       label:
         description: 'a name for this job (artifact + concurrency group)'
         default: 'e2e'
+      runs_on:
+        description: 'macOS runner: macos-15 (arm64) | macos-15-intel | macos-14 (arm64 capacity is often short)'
+        default: 'macos-15'
 
 permissions:
   contents: read
@@ -26,7 +29,7 @@ concurrency:
 
 jobs:
   e2e:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runs_on || 'macos-15' }}
     timeout-minutes: 120
     env:
       MAESTRO_CLI_NO_ANALYTICS: '1'

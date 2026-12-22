@@ -34,11 +34,12 @@ appId: host.exp.Exponent
       text: ".*(Loading project|Downloading|İndiriliyor|Building JavaScript|Opening project|Loading from|New update available).*"
     timeout: 600000
     optional: true
-# Expo Go's own one-time "This is the developer menu" sheet (after every clearState): closed with Continue
+# Expo Go's own one-time "This is the developer menu" sheet (after every clearState: waited up to 5 min, the bundle
+# comes through the tunnel; otherwise 10 s): closed with Continue
 - extendedWaitUntil:
     visible:
       text: ".*This is the developer menu.*"
-    timeout: 12000
+    timeout: ${SHEET_MS}
     optional: true
 - runFlow:
     when:
@@ -75,7 +76,8 @@ def adapt(text: str, rel_ac: str) -> str:
             i += 1
         mb = re.search(r'appId:\s*(\S+)', '\n'.join(block))
         if (mb.group(1) if mb else file_app) == 'ai.orwee.app':
-            out.append(' ' * ind + f'- runFlow: {{file: {rel_ac}}}')
+            ms = 300000 if re.search(r'clearState:\s*true', '\n'.join(block)) else 10000
+            out.append(' ' * ind + f'- runFlow: {{file: {rel_ac}, env: {{SHEET_MS: "{ms}"}}}}')
     text = '\n'.join(out)
     text = text.replace('appId: ai.orwee.app', 'appId: host.exp.Exponent')
     # the Android subflows some iOS flows call: Expo Go is host.exp.exponent there, host.exp.Exponent on iOS
