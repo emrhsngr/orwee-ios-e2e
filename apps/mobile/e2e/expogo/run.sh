@@ -77,12 +77,17 @@ extra_env() { # per-flow parameters the old runners gave (run-1176.sh)
   esac
 }
 
-E1=; P1=; E2=; P2=
+E1=; P1=; M1=; E2=; P2=; M2=
 flow() { # udid dir name path same-inbox(0|1)
   local udid="$1" dir="$2" name="$3" path="$4" rc started=$SECONDS
   mkdir -p "$dir/$name"
   # "~" before a flow path in the list: the same account as the flow before it (e.g. sign-in again after kayıt)
-  if [ "$5" != 1 ] || [ -z "$E1" ]; then read -r E1 P1 <<< "$(inbox)"; sleep 2; read -r E2 P2 <<< "$(inbox)"; fi
+  if [ "$5" != 1 ] || [ -z "$E1" ]; then
+    read -r E1 P1 M1 <<< "$(python3 "$HERE/kutu.py" 2>>"$SUMMARY")"; sleep 2
+    read -r E2 P2 M2 <<< "$(python3 "$HERE/kutu.py" 2>>"$SUMMARY")"
+  fi
+  [ -n "$E1" ] && [ -n "$E2" ] || { echo "$name: no throwaway inbox could be made, flow not run" | tee -a "$SUMMARY"; FAILED+=("$name"); return; }
+  echo "$name: inbox provider $M1" >> "$SUMMARY"
   xcrun simctl io "$udid" recordVideo --codec=h264 --force "$dir/$name/video.mp4" >/dev/null 2>&1 &
   local vid=$!
   xcrun simctl spawn "$udid" log stream --level debug --style compact --predicate "process == \"$EXE\"" > "$dir/$name/app.log" 2>&1 &
@@ -91,7 +96,7 @@ flow() { # udid dir name path same-inbox(0|1)
   # shellcheck disable=SC2046
   ( cd "$dir/$name" && maestro --device "$udid" test "$E2E/$path.yaml" --format junit --output "$dir/$name/report.xml" \
       --test-output-dir "$dir/$name/shots" --debug-output "$dir/$name/debug" \
-      -e SHOT="$name" -e EMAIL="$E1" -e MAILPW="$P1" -e EMAIL2="$E2" -e MAILPW2="$P2" -e MAIL_PROVIDER=mailtm \
+      -e SHOT="$name" -e EMAIL="$E1" -e MAILPW="$P1" -e EMAIL2="$E2" -e MAILPW2="$P2" -e MAIL_PROVIDER="$M1" \
       -e METRO_EXP="$METRO_EXP" -e METRO="$METRO_EXP" $(extra_env "$path") ) > "$dir/$name/maestro.txt" 2>&1
   rc=$?
   kill -INT "$vid" 2>/dev/null; wait "$vid" 2>/dev/null
