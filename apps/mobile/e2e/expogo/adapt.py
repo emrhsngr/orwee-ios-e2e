@@ -50,6 +50,28 @@ appId: host.exp.Exponent
           text: "Continue"
       - waitForAnimationToEnd:
           timeout: 3000
+# after Continue Expo Go shows its developer menu itself (Reload / Go home): closed by tapping the dimmed app above it,
+# then by swiping it down if it is still up
+- runFlow:
+    when:
+      visible:
+        text: "Go home"
+    commands:
+      - tapOn:
+          point: "50%,12%"
+      - waitForAnimationToEnd:
+          timeout: 3000
+- runFlow:
+    when:
+      visible:
+        text: "Go home"
+    commands:
+      - swipe:
+          start: "50%,50%"
+          end: "50%,98%"
+          duration: 400
+      - waitForAnimationToEnd:
+          timeout: 3000
 """
 
 LAUNCH = re.compile(r'^(\s*)- launchApp\b')
