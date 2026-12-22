@@ -25,19 +25,26 @@ appId: host.exp.Exponent
       - runScript: prefs.js
       - launchApp
 - openLink: ${METRO_EXP}
-# iOS asks before the link opens Expo Go ("“Expo Go” ile Açılsın mı?" Vazgeç / Aç); it can come a few seconds late
-- extendedWaitUntil:
-    visible:
-      text: ".*(Expo Go.*(Açılsın|Open)|Open in .Expo Go).*"
-    timeout: 10000
-    optional: true
-- runFlow:
-    when:
+# iOS asks before the link opens Expo Go ("“Expo Go” ile Açılsın mı?" Vazgeç / Aç); on a slow runner it can come
+# minutes late: answered while Expo Go's own home screen is still up (up to ~5 min)
+- repeat:
+    while:
       visible:
-        text: ".*(Expo Go.*(Açılsın|Open)|Open in .Expo Go).*"
+        text: "Open a new playground|Aç|Vazgeç|Open|Cancel"
+    times: 45
     commands:
-      - tapOn:
-          text: "Aç|Open"
+      - runFlow:
+          when:
+            visible:
+              text: "Aç|Open"
+          commands:
+            - tapOn:
+                text: "Aç|Open"
+      - extendedWaitUntil:
+          visible:
+            id: never-there-expogo
+          timeout: 5000
+          optional: true
 - extendedWaitUntil:
     visible:
       id: never-there-expogo
