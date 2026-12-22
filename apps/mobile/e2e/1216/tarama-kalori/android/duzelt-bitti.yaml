@@ -1,0 +1,13 @@
+# QA 1216 tarama-kalori: Düzelt screen → "Tamam" → the result card again.
+# env: SHOT
+appId: host.exp.exponent
+---
+- tapOn:
+    id: adjust-done
+- extendedWaitUntil:
+    visible:
+      id: result-screen
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}

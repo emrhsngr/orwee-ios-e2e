@@ -1,0 +1,89 @@
+# QA 1216 tarif · dil değiştir → Mercimek Çorbası adı, malzeme, ilk adım o dilde mi + o dilde arama. env: LANG, SHOT, NAME, STEP, Q, HIT
+appId: ai.orwee.app
+---
+- tapOn:
+    id: tab-today
+- scrollUntilVisible:
+    element:
+      id: open-settings
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-language
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-language
+- extendedWaitUntil:
+    visible:
+      id: settings-language-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: lang-${LANG}
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: lang-${LANG}
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow: ../../../1176/ios/geri.yaml
+- runFlow: ../../../1176/ios/geri.yaml
+- tapOn:
+    id: tab-recipes
+- tapOn:
+    id: recipe-group-soups
+- scrollUntilVisible:
+    element:
+      id: recipe-card-mercimek-corbasi
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: ${SHOT}-kart
+- tapOn:
+    id: recipe-card-mercimek-corbasi
+- extendedWaitUntil:
+    visible:
+      id: dish-name
+    timeout: 10000
+- takeScreenshot: ${SHOT}-detay
+- runFlow:
+    when:
+      notVisible: ${NAME}
+    commands:
+      - takeScreenshot: ${SHOT}-X-AD-CEVRILMEMIS
+- scrollUntilVisible:
+    element:
+      id: dish-ingredients
+    timeout: 10000
+- takeScreenshot: ${SHOT}-malzeme
+- scrollUntilVisible:
+    element:
+      text: ${STEP}
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-adimlar
+- runFlow:
+    when:
+      notVisible: ${STEP}
+    commands:
+      - takeScreenshot: ${SHOT}-X-ADIM-CEVRILMEMIS
+- tapOn:
+    id: dish-back
+# kategori seçimini kaldır (sonraki dil turu aynı yerden başlasın)
+- tapOn:
+    id: recipe-group-soups
+# o dilde arama (1219): Q yazılınca HIT ilk sonuçlarda; sonra kutu temizlenir
+- runFlow:
+    file: ara.yaml
+    env:
+      Q: ${Q}
+      HIT: ${HIT}
+      MISS: "ZZZ_DENETIM_YOK_ZZZ"
+      SHOT: ${SHOT}-arama
+- tapOn:
+    id: recipes-search
+- eraseText: 30
+- hideKeyboard

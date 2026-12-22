@@ -1,0 +1,66 @@
+# 1216 abonelik-aile U1–U6: koşucu uygulama dilini/bölgesini değiştirdikten sonra (adb cmd locale set-app-locales) ödeme
+# ekranını açar, fiyatları beklenenle karşılaştırır. Para birimi cihaz bölgesinden (lib/locale.ts deviceCurrency), sayı
+# yazımı uygulama dilinden. Beklenen düzenli ifadeleri koşucu storeCatalog'dan bağımsız hesaplar (run_abonelik.py).
+# env: METRO, SHOT, LOC, R_YIL, R_YIL_AY, R_AY, R_AILE, R_AILE_AY
+appId: host.exp.exponent
+---
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: offer-screen|pretrial-try
+      SHOT: ${SHOT}-${LOC}-ac
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-${LOC}-odeme
+- runFlow:
+    when:
+      notVisible:
+        id: offer-yearly-price
+        text: ${R_YIL}
+    commands:
+      - takeScreenshot: ${SHOT}-X-${LOC}-yillik
+- runFlow:
+    when:
+      notVisible:
+        id: offer-yearly-month
+        text: ${R_YIL_AY}
+    commands:
+      - takeScreenshot: ${SHOT}-X-${LOC}-yillik-ayda
+- runFlow:
+    when:
+      notVisible:
+        id: offer-monthly-price
+        text: ${R_AY}
+    commands:
+      - takeScreenshot: ${SHOT}-X-${LOC}-aylik
+- runFlow:
+    when:
+      notVisible:
+        id: offer-family-price
+        text: ${R_AILE}
+    commands:
+      - takeScreenshot: ${SHOT}-X-${LOC}-aile
+- runFlow:
+    when:
+      notVisible:
+        id: offer-family-month
+        text: ${R_AILE_AY}
+    commands:
+      - takeScreenshot: ${SHOT}-X-${LOC}-aile-ayda
+- scrollUntilVisible:
+    element:
+      id: offer-cancel-how
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: ${SHOT}-${LOC}-alt

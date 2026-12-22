@@ -1,0 +1,212 @@
+# QA 1216 kilo-hedef-su-rapor K07: Ayarlar → Hedefler (components/GoalsForm). Each profile typed in, the suggestion
+# card ("Öneri: … kcal / gün", "Haftada ≈ … kg") compared with the value computed beforehand (RAPOR.md). The pace is the
+# one chosen at sign-up (orta / steady). P3 is saved last: Ana sayfa must show 2.080 and its macros 130 / 234 / 69 g.
+# The account is deleted by sil.yaml (after K06). env: SHOT, METRO
+appId: host.exp.exponent
+---
+- tapOn:
+    id: tab-today
+- scrollUntilVisible:
+    element:
+      id: goal-status
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: goal-status
+- extendedWaitUntil:
+    visible:
+      id: goals-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-K07-hedefler-ilk
+# the saved P1 profile comes back: suggestion 1.250, weekly 740 × 7 / 7.700 = 0,67
+- runFlow:
+    when:
+      notVisible:
+        text: ".*1[.,]?250 kcal.*"
+        childOf:
+          id: goal-suggestion
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-P1-ONERI-1250-DEGIL
+
+# P2 Erkek 35, 180 cm, 90 kg, Hafif, kilo ver: 1.855 × 1,55 = 2.875 → 2.880; −750 = 2.130, 0,68 kg/hafta
+- runFlow:
+    file: profil-yaz.yaml
+    env: { SEX: "Erkek", AGE: "35", CM: "180", KG: "90", ACT: "Hafif", GOAL: goal-lose, RX: ".*2[.,]?130 kcal.*", WK: ".*0,68 kg.*", TAG: P2, SHOT: "${SHOT}" }
+# P4 Erkek 23, 175 cm, 60 kg, Yüksek, kilo al: 1.583,75 × 1,9 = 3.009 → 3.010; + 0,5 × 7.700 / 7 = 3.560
+- runFlow:
+    file: profil-yaz.yaml
+    env: { SEX: "Erkek", AGE: "23", CM: "175", KG: "60", ACT: "Y.ksek", GOAL: goal-gain, RX: ".*3[.,]?560 kcal.*", WK: ".*0,5 kg.*", TAG: P4, SHOT: "${SHOT}" }
+# P5 Kadın 67, 158 cm, 72 kg, Az, kilo ver: 1.211,5 × 1,4 = 1.696 → 1.700; 65+ only the slow pace: 1.200 → floor 1.250, 0,41
+- runFlow:
+    file: profil-yaz.yaml
+    env: { SEX: "Kad.n", AGE: "67", CM: "158", KG: "72", ACT: "Az", GOAL: goal-lose, RX: ".*1[.,]?250 kcal.*", WK: ".*0,41 kg.*", TAG: P5, SHOT: "${SHOT}" }
+- runFlow:
+    when:
+      notVisible:
+        id: goal-slow-only
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-P5-YAVAS-TEMPO-NOTU-YOK
+# P7 Diğer 40, 170 cm, 80 kg, Hafif, kilo ver: (−78) 1.584,5 × 1,55 = 2.456 → 2.460; −750 = 1.710 (floor 1.500)
+- runFlow:
+    file: profil-yaz.yaml
+    env: { SEX: "Di.er", AGE: "40", CM: "170", KG: "80", ACT: "Hafif", GOAL: goal-lose, RX: ".*1[.,]?710 kcal.*", WK: ".*0,68 kg.*", TAG: P7, SHOT: "${SHOT}" }
+# P6 Kadın 32, 168 cm, 68 kg, Hafif, kilo ver + hamileyim: no "lose", the suggestion is maintenance 1.409 × 1,55 = 2.184 → 2.180
+- runFlow:
+    file: profil-yaz.yaml
+    env: { SEX: "Kad.n", AGE: "32", CM: "168", KG: "68", ACT: "Hafif", GOAL: goal-lose, RX: ".*", WK: ".*", TAG: P6, SHOT: "${SHOT}" }
+- scrollUntilVisible:
+    element:
+      id: sensitive-pregnant
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: sensitive-pregnant
+- waitForAnimationToEnd:
+    timeout: 1500
+- scrollUntilVisible:
+    element:
+      id: goal-suggestion
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- takeScreenshot: ${SHOT}-K07-P6-hamile
+- runFlow:
+    when:
+      notVisible:
+        text: ".*2[.,]?180 kcal.*"
+        childOf:
+          id: goal-suggestion
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-P6-ONERI-2180-DEGIL
+- scrollUntilVisible:
+    element:
+      id: goal-maintain
+    direction: UP
+    timeout: 10000
+- runFlow:
+    when:
+      visible:
+        id: goal-lose
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-P6-HAMILEDE-KILO-VER-GORUNUYOR
+- runFlow:
+    when:
+      notVisible:
+        id: goal-no-lose
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-P6-NOT-YOK
+# the pregnancy answer taken back
+- scrollUntilVisible:
+    element:
+      id: sensitive-pregnant
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: sensitive-pregnant
+# edges: age 17 (not kept, note), height 300 (Geçersiz değer)
+- scrollUntilVisible:
+    element:
+      id: goal-age
+    direction: UP
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: goal-age
+- eraseText: 6
+- inputText: "17"
+- tapOn:
+    id: goal-height
+- eraseText: 6
+- inputText: "300"
+- hideKeyboard
+- takeScreenshot: ${SHOT}-K07-uc-yas17-boy300
+- runFlow:
+    when:
+      notVisible:
+        id: goal-age-note
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-YAS17-NOTU-YOK
+- runFlow:
+    when:
+      notVisible: ".*Ge.ersiz de.er.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-BOY300-HATASI-YOK
+- runFlow:
+    when:
+      visible:
+        id: goal-suggestion
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-GECERSIZ-GIRDIDE-ONERI-VAR
+# P3 Kadın 50, 160 cm, 60 kg, Orta, kilo koru: 1.189 × 1,75 = 2.080,75 → 2.080; saved
+- runFlow:
+    file: profil-yaz.yaml
+    env: { SEX: "Kad.n", AGE: "50", CM: "160", KG: "60", ACT: "Orta", GOAL: goal-maintain, RX: ".*2[.,]?080 kcal.*", WK: ".*", TAG: P3, SHOT: "${SHOT}" }
+- tapOn:
+    id: goal-use-suggestion
+- scrollUntilVisible:
+    element:
+      id: goal-protein
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- takeScreenshot: ${SHOT}-K07-P3-makro
+- runFlow:
+    when:
+      notVisible:
+        id: goal-protein
+        text: ".*130.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-P3-PROTEIN-130-DEGIL
+- runFlow:
+    when:
+      notVisible:
+        id: goal-carb
+        text: ".*234.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-P3-KARB-234-DEGIL
+- runFlow:
+    when:
+      notVisible:
+        id: goal-fat
+        text: ".*69.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-P3-YAG-69-DEGIL
+- tapOn:
+    id: goals-save
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-K07-P3-kaydedildi
+- back
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-K07-ana-sayfa-2080
+- runFlow:
+    when:
+      notVisible: ".*2[.,]?080.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-ANA-SAYFA-2080-YOK
+# water goal follows the new weight: the latest logged weight (69,0) wins over the profile's 60 → still 2.300 ml
+- scrollUntilVisible:
+    element:
+      id: water-card
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${SHOT}-K07-su-hedefi
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      METRO: ${METRO}
+      WAIT: today-screen
+      SHOT: ${SHOT}-K07-oldur-ac
+- runFlow:
+    when:
+      notVisible: ".*2[.,]?080.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-OLDUR-AC-2080-YOK

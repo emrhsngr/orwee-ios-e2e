@@ -1,0 +1,157 @@
+# QA 1216 tarama-kalori (Android, Expo Go): a new person signs up the way the owner does — film skipped, Kendim için,
+# e-posta + kod, yedek Evet, the questions (1176/android/sorular.yaml), sözleşme, ilk tarama, ödeme ekranı (Başlat) —
+# and stops on Ana sayfa with nothing logged. Every scan step runs after this as its own Maestro call (kos.py), so the
+# runner can read the screen between steps and compare it with the value computed beforehand.
+# env: METRO, EMAIL, MAILPW, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: intro-video|onboarding-who|welcome-screen
+      SHOT: ${SHOT}-00-acilis
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-start|onboarding-who
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: welcome-start
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: who-personal
+    timeout: 20000
+- tapOn:
+    id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- tapOn:
+    id: account-email
+- tapOn:
+    id: account-email-input
+- inputText: ${EMAIL}
+- hideKeyboard
+- evalScript: ${output.after = String(Date.now())}
+- repeat:
+    while:
+      notVisible:
+        id: account-code-input
+    times: 5
+    commands:
+      - tapOn:
+          id: account-email-send
+      - extendedWaitUntil:
+          visible:
+            id: account-code-input|account-email-error
+          timeout: 25000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: account-email-error
+          commands:
+            - extendedWaitUntil:
+                visible:
+                  id: never-there-1216
+                timeout: 65000
+                optional: true
+            - evalScript: ${output.after = String(Date.now())}
+- runFlow:
+    file: ../../../1155/code.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: kod
+- extendedWaitUntil:
+    visible:
+      id: backup-yes
+    timeout: 30000
+- tapOn:
+    id: backup-yes
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start|ob-next
+    timeout: 20000
+- runFlow:
+    file: ../../../1176/android/sorular.yaml
+    env:
+      SHOT: ${SHOT}-01-soru
+      LIMIT: "99"
+- extendedWaitUntil:
+    visible:
+      id: ob-first-scan
+    timeout: 20000
+- tapOn:
+    id: legal-accept-box
+- tapOn:
+    id: agreement-jump-end
+- tapOn:
+    id: legal-accept-approve
+    enabled: true
+- tapOn:
+    id: ob-first-scan
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: pretrial-next|offer-screen
+    timeout: 60000
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-start
+    timeout: 20000
+- takeScreenshot: ${SHOT}-02-odeme
+- scrollUntilVisible:
+    element:
+      id: offer-terms-check
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: offer-terms-check
+    commands:
+      - tapOn:
+          id: offer-terms-check
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: offer-terms-approve
+          enabled: true
+- tapOn:
+    id: offer-consents-waiver
+    optional: true
+- tapOn:
+    id: offer-start
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet|ai-consent-sheet
+    timeout: 40000
+# the first scan screen opens by itself after the plan: closed, the scans below start from Ana sayfa like a person's day
+- tapOn:
+    id: capture-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- tapOn:
+    id: streak-close
+    optional: true
+- takeScreenshot: ${SHOT}-03-ana-sayfa-bos

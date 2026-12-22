@@ -1,0 +1,99 @@
+# QA 1216 hesap-veri — HV5, HV6a (run after veri-dongu.yaml on the same phone, run_hv.py KEEP=1; the account and
+# its three days are on the phone):
+#   HV5 Ayarlar → "Verilerimi dışa aktar": the share sheet opens with orwee-veriler.json. run_hv.py pulls the file the
+#       app wrote (Expo Go cache, adb root) and compares it with the server copy (sunucu.py ozet): every table, the
+#       fasts, goals, settings — KVKK md. 11 / GDPR art. 15+20 ask for all of it.
+#   HV6a Ayarlar → "Telefon değiştir": short password refused, then a password ≥ 8 → the file; run_hv.py decrypts it
+#       (sunucu.py tasima) and compares with the server copy.
+# env: METRO, SHOT, TPW (transfer password)
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: today-screen
+      SHOT: ${SHOT}-HV5-acilis
+# --- HV5 dışa aktar ---
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-export
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- takeScreenshot: ${SHOT}-HV5-ayarlar
+- tapOn:
+    id: settings-export
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-HV5-paylasim
+- back
+- waitForAnimationToEnd:
+    timeout: 2000
+# --- HV6a taşıma dosyası ---
+- runFlow:
+    when:
+      notVisible:
+        id: settings-transfer
+    commands:
+      - tapOn:
+          id: tab-today
+          optional: true
+      - tapOn:
+          id: open-settings
+          optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-transfer
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: settings-transfer
+- extendedWaitUntil:
+    visible:
+      id: transfer-pw
+    timeout: 10000
+- takeScreenshot: ${SHOT}-HV6-ekran
+# a 4-letter password must be refused (MIN_PASSWORD_LENGTH 8)
+- tapOn:
+    id: transfer-pw
+- inputText: "kisa"
+- tapOn:
+    id: transfer-pw2
+- inputText: "kisa"
+- hideKeyboard
+- tapOn:
+    id: transfer-create
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-HV6-kisa-parola
+- runFlow:
+    when:
+      notVisible:
+        id: transfer-pw
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV6-KISA-PAROLA-KABUL-EDILDI
+      - back
+      - tapOn:
+          id: settings-transfer
+- tapOn:
+    id: transfer-pw
+- eraseText: 30
+- inputText: ${TPW}
+- tapOn:
+    id: transfer-pw2
+- eraseText: 30
+- inputText: ${TPW}
+- hideKeyboard
+- tapOn:
+    id: transfer-create
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${SHOT}-HV6-paylasim
+- back
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-HV6-son

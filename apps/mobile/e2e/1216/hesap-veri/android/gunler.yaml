@@ -1,0 +1,9 @@
+# QA 1216 hesap-veri: today, yesterday and the day before as YYYY-MM-DD in output.d0..d2 — the iOS runner passes no
+# dates; Maestro's JS runs on the Mac next to the simulator, so its calendar is the simulator's. (Android: run_hv.py
+# passes D0..D2 from the emulator; oku.yaml prefers those.)
+appId: ai.orwee.app
+---
+- evalScript: >-
+    ${var f = function (n) { var d = new Date(Date.now() - n * 86400000);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
+      output.d0 = f(0); output.d1 = f(1); output.d2 = f(2)}

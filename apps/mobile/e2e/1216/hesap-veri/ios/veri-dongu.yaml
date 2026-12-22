@@ -1,0 +1,256 @@
+# iOS kopyası: android/veri-dongu.yaml akışından ios_uret.py ile üretildi (elle düzeltme yok; android/ düzeltilir, yeniden üretilir).
+# QA 1216 hesap-veri — HV1..HV4 (Android Expo Go, a person's three days, then the account round trip):
+#   HV1 kayıt + üç günlük veri: D2 mercimek + 1 bardak, D1 yumurta + 2 bardak, D0 ekmek + 1 bardak; kilo D2 74, D1 73,
+#       D0 72; bir oruç (başlat → bitir). Beklenen su: D2 250 ml, D1 500 ml, D0 250 ml; güncel kilo 72; kcal = seçilen
+#       besinin varsayılan gramı (sunucu dökümü run_hv.py sonunda sunucu.py oku ile aynı hesaptan okunur).
+#   HV2 öldür-aç: her değer aynı (karsilastir once/oldur).
+#   HV3 Çıkış (yedek açık) → aynı e-postayla giriş: telefon boş başlar, yedekten her değer aynen geri gelir (once/sonra).
+#   HV4 tek oturum (KARARLAR §10 [1191, 1192]): ikinci cihaz aynı hesapla girer → telefon yeniden açılınca kilitli,
+#       "Başka cihazdan giriş yapıldı" → telefon yeniden girer → veri aynen duruyor (once/ikinci) → ikinci cihaz kapandı.
+# env: METRO, EMAIL, MAILPW, MAIL_PROVIDER, APP_KEY, D0, D1, D2 (emulator dates), SHOT
+appId: ai.orwee.app
+---
+- runFlow:
+    file: ../android/gunler.yaml
+- runFlow:
+    file: kayit.yaml
+    env:
+      SHOT: ${SHOT}-HV1
+
+# --- HV1 üç gün veri ---
+- runFlow:
+    file: ../android/gun.yaml
+    env:
+      DAY: ${output.d2}
+- runFlow:
+    file: ../android/yemek.yaml
+    env:
+      WORD: mercimek
+      SHOT: ${SHOT}-HV1-d2-yemek
+- runFlow:
+    file: ../android/su.yaml
+- runFlow:
+    file: ../android/gun.yaml
+    env:
+      DAY: ${output.d1}
+- runFlow:
+    file: ../android/yemek.yaml
+    env:
+      WORD: yumurta
+      SHOT: ${SHOT}-HV1-d1-yemek
+- runFlow:
+    file: ../android/su.yaml
+- runFlow:
+    file: ../android/su.yaml
+- runFlow:
+    file: ../android/gun.yaml
+    env:
+      DAY: ${output.d0}
+- runFlow:
+    file: ../android/yemek.yaml
+    env:
+      WORD: ekmek
+      SHOT: ${SHOT}-HV1-d0-yemek
+- runFlow:
+    file: ../android/su.yaml
+- runFlow:
+    file: ../android/kilo.yaml
+    env:
+      KG: "74"
+      PREV: "2"
+      SHOT: ${SHOT}-HV1-kilo74
+- runFlow:
+    file: ../android/kilo.yaml
+    env:
+      KG: "73"
+      PREV: "1"
+      SHOT: ${SHOT}-HV1-kilo73
+- runFlow:
+    file: ../android/kilo.yaml
+    env:
+      KG: "72"
+      PREV: "0"
+      SHOT: ${SHOT}-HV1-kilo72
+# oruç: the introduction once (Devam until the screen), then Başlat → Şimdi, a short wait, Bitir → onay
+- tapOn:
+    id: tab-fasting
+- repeat:
+    while:
+      visible:
+        id: fasting-next
+    times: 6
+    commands:
+      - tapOn:
+          id: fasting-next
+      - waitForAnimationToEnd:
+          timeout: 2000
+- tapOn:
+    id: fasting-start
+- tapOn:
+    id: fasting-start-now
+- extendedWaitUntil:
+    visible:
+      id: never-there-1216
+    timeout: 65000
+    optional: true
+- takeScreenshot: ${SHOT}-HV1-oruc-suruyor
+- tapOn:
+    id: fasting-end
+- tapOn:
+    id: fasting-end-confirm
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../android/oku.yaml
+    env:
+      P: once
+      SHOT: ${SHOT}-HV1
+- evalScript: >-
+    ${output.bek = (output.once_su0.indexOf('250') >= 0 && output.once_su1.indexOf('500') >= 0 && output.once_su2.indexOf('250') >= 0) ? 'ok' : 'x';
+      output.bek_kilo = output.once_kilo.indexOf('72') >= 0 ? 'ok' : 'x'}
+- runFlow:
+    when:
+      true: ${output.bek != 'ok'}
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV1-SU-BEKLENEN-DEGIL
+- runFlow:
+    when:
+      true: ${output.bek_kilo != 'ok'}
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV1-KILO-BEKLENEN-DEGIL
+
+# --- HV2 öldür-aç ---
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: today-screen
+      SHOT: ${SHOT}-HV2-acilis
+- runFlow:
+    file: ../android/oku.yaml
+    env:
+      P: oldur
+      SHOT: ${SHOT}-HV2
+- runFlow:
+    file: ../android/karsilastir.yaml
+    env:
+      A: once
+      B: oldur
+      TAG: HV2
+
+# --- HV3 çıkış → aynı e-postayla giriş ---
+- runFlow:
+    file: cikis.yaml
+    env:
+      SHOT: ${SHOT}-HV3-cikis
+- runFlow:
+    when:
+      visible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV3-CIKIS-OLMADI
+- runFlow:
+    file: giris-tekrar.yaml
+    env:
+      TAG: HV3
+      SHOT: ${SHOT}-HV3
+- runFlow:
+    file: ../android/oku.yaml
+    env:
+      P: sonra
+      SHOT: ${SHOT}-HV3
+- runFlow:
+    file: ../android/karsilastir.yaml
+    env:
+      A: once
+      B: sonra
+      TAG: HV3
+
+# --- HV4 ikinci cihaz ---
+- runFlow:
+    file: ../../../1176/ikinci-cihaz.yaml
+    env:
+      MODE: bireysel
+      SHOT: ${SHOT}-HV4
+- runFlow:
+    when:
+      true: ${output.ik_ok != 'ok'}
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV4-IKINCI-CIHAZ-GIREMEDI
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: account-screen|today-screen
+      SHOT: ${SHOT}-HV4-yeniden-acilis
+- extendedWaitUntil:
+    visible: ".*[Bb]aşka cihazdan giriş yapıldı.*"
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-HV4-kilit
+- runFlow:
+    when:
+      notVisible:
+        id: account-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV4-KILITLENMEDI
+- runFlow:
+    when:
+      notVisible: ".*[Bb]aşka cihazdan giriş yapıldı.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV4-MESAJ-YOK
+- runFlow:
+    when:
+      visible:
+        id: account-screen
+    commands:
+      - runFlow:
+          file: ../../../1176/ios/giris.yaml
+          env:
+            TAG: HV4
+- extendedWaitUntil:
+    visible:
+      id: today-screen|backup-yes|legal-accept-box
+    timeout: 40000
+- tapOn:
+    id: backup-yes
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: legal-accept-box
+    commands:
+      - takeScreenshot: ${SHOT}-HV4-kosullar
+      - tapOn:
+          id: legal-accept-box
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: legal-accept-approve
+          enabled: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 30000
+- runFlow:
+    file: ../android/oku.yaml
+    env:
+      P: ikinci
+      SHOT: ${SHOT}-HV4
+- runFlow:
+    file: ../android/karsilastir.yaml
+    env:
+      A: once
+      B: ikinci
+      TAG: HV4
+- runFlow:
+    file: ../../../1176/ikinci-cihaz.yaml
+    env:
+      MODE: bireysel-yokla
+      SHOT: ${SHOT}-HV4b
+- runFlow:
+    when:
+      true: ${output.ik_ok != 'kapandi'}
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV4b-IKINCI-CIHAZ-HALA-ACIK
+- takeScreenshot: ${SHOT}-HV-son

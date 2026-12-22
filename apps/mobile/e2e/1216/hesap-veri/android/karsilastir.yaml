@@ -1,0 +1,15 @@
+# QA 1216 hesap-veri: the readings of oku.yaml under prefix A against prefix B, value by value (kcal and water of three
+# days, current weight, newest fast). A difference leaves <SHOT>-X-<TAG>-<field> (the runner lists every X- shot) and
+# is logged with both values. env: A, B, TAG, SHOT
+appId: host.exp.exponent
+---
+- evalScript: >-
+    ${output.fark = ['kcal0', 'kcal1', 'kcal2', 'su0', 'su1', 'su2', 'kilo', 'oruc']
+      .filter(function (f) { return String(output[A + '_' + f]) !== String(output[B + '_' + f]) })
+      .join('-');
+      console.log('KARSILASTIR ' + TAG + ' ' + A + '/' + B + ' fark=' + (output.fark || 'yok'))}
+- runFlow:
+    when:
+      true: ${output.fark !== ''}
+    commands:
+      - takeScreenshot: ${SHOT}-X-${TAG}-FARK-${output.fark}

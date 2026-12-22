@@ -1,0 +1,265 @@
+# 1216 abonelik-aile A1–A11 (iOS simülatör, TR) — android/01-odeme.yaml'ın eşi. Kayıt: e2e/maestro/1162/signup.yaml
+# (gerçek mail.tm kodu, ödeme ekranında biter). Beklenen (storeCatalog.json, RAPOR.md §1): yıllık $22,44 / ₺1.149,99,
+# ayda ₺95,83, 12×aylık ₺2.748, %58; aylık $4,47 / ₺229; aile $64,39 / ₺3.299,99, ayda ₺275; deneme: hatırlatma
+# BUGÜN+2 (REMIND_D), ödeme BUGÜN+3 (BILL_D), AY = ödeme ayının adı (düzenli ifade, ör. "Aral.k").
+# Mağaza derlemesinde fiyat StoreKit'ten gelir: fark "X-" karesiyle işaretlenir, akış durmaz.
+# Hesap sonunda silinir (Ayarlar bağlantısı → Hesap → Hesabı sil).
+# env: EMAIL, MAILPW, SHOT, REMIND_D, BILL_D, AY
+appId: ai.orwee.app
+---
+- runFlow:
+    file: ../../../maestro/1162/signup.yaml
+- takeScreenshot: ${SHOT}-A02-odeme-ilk
+# --- A2 fiyatlar
+- runFlow:
+    when:
+      notVisible:
+        id: offer-yearly-price
+        text: "(?s).*22,44.*1\\.149,99.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-A02-yillik-fiyat
+- runFlow:
+    when:
+      notVisible:
+        id: offer-yearly-month
+        text: ".*95,83.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-A02-yillik-ayda
+- runFlow:
+    when:
+      notVisible:
+        id: offer-monthly-price
+        text: "(?s).*4,47.*229.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-A02-aylik
+- runFlow:
+    when:
+      notVisible:
+        id: offer-family-price
+        text: "(?s).*64,39.*3\\.299,99.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-A02-aile
+- runFlow:
+    when:
+      notVisible:
+        id: offer-family-month
+        text: ".*275.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-A02-aile-ayda
+# --- A3 deneme çizelgesi
+- runFlow:
+    when:
+      visible:
+        id: offer-timeline
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: offer-timeline
+          direction: DOWN
+          timeout: 10000
+      - takeScreenshot: ${SHOT}-A03-deneme-cizelge
+      - runFlow:
+          when:
+            notVisible: ".*${BILL_D} ${AY}: .*1\\.149,99.*"
+          commands:
+            - takeScreenshot: ${SHOT}-X-A03-odeme-gunu
+      - runFlow:
+          when:
+            notVisible: ".*${REMIND_D} ${AY}: deneme.*"
+          commands:
+            - takeScreenshot: ${SHOT}-X-A03-hatirlatma-gunu
+- runFlow:
+    when:
+      notVisible:
+        id: offer-timeline
+    commands:
+      - takeScreenshot: ${SHOT}-X-A03-DENEME-CIZELGESI-YOK
+# --- A4 yenileme + iptal yolu (1210)
+- scrollUntilVisible:
+    element:
+      id: offer-cancel-how
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: ${SHOT}-A04-yenileme-iptal
+- assertVisible:
+    id: offer-renew
+- runFlow:
+    when:
+      notVisible:
+        id: offer-cancel-how
+        text: ".*Ayarlar.*Abonelikler.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-A04-iptal-yolu
+# --- A6 R9-3 (a72eba026): her bağlantıya kenardan dokunuş ios/02-baglantilar.yaml'da; burada metnin ortası
+- scrollUntilVisible:
+    element:
+      id: offer-terms
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: ${SHOT}-A06-baglantilar
+- tapOn:
+    text: "Kullan.m ko.ullar."
+- extendedWaitUntil:
+    visible:
+      id: legal-terms|family-screen|legal-privacy
+    timeout: 10000
+- takeScreenshot: ${SHOT}-A06b-kosullar-dokunus
+- runFlow:
+    when:
+      visible:
+        id: family-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-A06-R9-3-KOSULLAR-YERINE-AILE
+# iOS'ta geri tuşu yok: ekranın kapat düğmesi ya da kenardan kaydırma
+- tapOn:
+    id: screen-back|legal-close|family-close
+    optional: true
+- swipe:
+    start: 2%, 50%
+    end: 80%, 50%
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: offer-privacy
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: "Gizlilik politikas."
+- extendedWaitUntil:
+    visible:
+      id: legal-privacy|family-screen|legal-terms
+    timeout: 10000
+- takeScreenshot: ${SHOT}-A06c-gizlilik-dokunus
+- runFlow:
+    when:
+      notVisible:
+        id: legal-privacy
+    commands:
+      - takeScreenshot: ${SHOT}-X-A06c-GIZLILIK-YERINE-BASKA
+- swipe:
+    start: 2%, 50%
+    end: 80%, 50%
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 10000
+# --- A7 aile kodu: geçersiz ve küçük harf/tireli
+- scrollUntilVisible:
+    element:
+      id: offer-family-code
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: offer-family-code
+- extendedWaitUntil:
+    visible:
+      id: family-screen
+    timeout: 10000
+- tapOn:
+    id: family-code
+- inputText: "ZZZZ9999"
+- tapOn:
+    id: family-join
+- extendedWaitUntil:
+    visible:
+      id: family-error
+    timeout: 15000
+- takeScreenshot: ${SHOT}-A07b-gecersiz-kod
+- assertVisible:
+    id: family-error
+    text: "Kod bulunamad.\\."
+- swipe:
+    start: 2%, 50%
+    end: 80%, 50%
+    duration: 400
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 10000
+# --- A10 derin bağlantılar ödemeyi atlatmaz
+- openLink: orwee://today
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|pretrial-next|today-screen
+    timeout: 20000
+- takeScreenshot: ${SHOT}-A10-link-today
+- runFlow:
+    when:
+      visible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-A10-ODEME-ATLANDI-LINK
+- openLink: orwee://settings/referral
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|pretrial-next|referral-screen
+    timeout: 20000
+- takeScreenshot: ${SHOT}-A10b-link-referral
+- runFlow:
+    when:
+      visible:
+        id: referral-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-A10-link-referral-acildi
+# --- A11 öldür-aç
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|pretrial-next|today-screen
+    timeout: 30000
+- takeScreenshot: ${SHOT}-A11-oldur-ac
+- runFlow:
+    when:
+      visible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-A11-ODEME-ATLANDI
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+# --- hesap silinir: ödeme ekranının "Ayarlar" bağlantısı → Hesap → Hesabı sil
+- scrollUntilVisible:
+    element:
+      id: offer-settings
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: offer-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: settings-wipe
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    text: "Hesap"
+    above:
+      id: settings-wipe
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: account-delete
+- tapOn:
+    text: "Kal.c. olarak sil|Sil"
+- extendedWaitUntil:
+    visible:
+      id: welcome-signin|onboarding-who|intro-video
+    timeout: 30000
+- takeScreenshot: ${SHOT}-A14-silindi

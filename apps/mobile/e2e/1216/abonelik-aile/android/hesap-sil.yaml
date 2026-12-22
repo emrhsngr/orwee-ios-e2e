@@ -1,0 +1,46 @@
+# 1216 abonelik-aile: Ayarlar → Hesap → Hesabı sil → Kalıcı olarak sil (1155/bireysel.yaml sonu). Bugün'den ya da
+# Ayarlar'dan başlar. env: SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    when:
+      notVisible:
+        id: settings-screen
+    commands:
+      - tapOn:
+          id: tab-today
+          optional: true
+      - tapOn:
+          id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: settings-wipe
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    text: "Hesap"
+    above:
+      id: settings-wipe
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: account-delete
+- extendedWaitUntil:
+    visible:
+      id: "android:id/button1"
+    timeout: 10000
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    visible:
+      id: welcome-signin|welcome-screen|onboarding-who|intro-video
+    timeout: 30000
+- takeScreenshot: ${SHOT}-silindi

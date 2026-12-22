@@ -1,0 +1,42 @@
+# 1216 saglik (iOS simülatör): Sağlık uygulamasına bilinen test verisi girer (simctl'in sağlık komutu yok).
+# Bugün, şimdiki saatle: Adım 6500, Aktif Enerji 300 kcal, Su 500 mL, Kilo 72,4 kg. Beklenen: docs/qa/1216/saglik/RAPOR.md §3.
+# Önce 01-bagla-oku.yaml'den ÖNCE koşulur. Dil tr veya en. env: SHOT
+appId: com.apple.Health
+---
+- launchApp:
+    appId: com.apple.Health
+    clearState: false
+# ilk açılış tanıtımı
+- repeat:
+    times: 4
+    while:
+      visible:
+        text: "(Continue|Devam|Get Started|Başlayın|Not Now|Şimdi Değil)"
+    commands:
+      - tapOn:
+          text: "(Continue|Devam|Get Started|Başlayın|Not Now|Şimdi Değil)"
+- takeScreenshot: ${SHOT}-V0-saglik-acildi
+- runFlow:
+    file: veri-ekle.yaml
+    env:
+      TUR: "(Steps|Adımlar)"
+      DEGER: "6500"
+      KARE: ${SHOT}-V1-adim
+- runFlow:
+    file: veri-ekle.yaml
+    env:
+      TUR: "(Active Energy|Aktif Enerji)"
+      DEGER: "300"
+      KARE: ${SHOT}-V2-aktif-enerji
+- runFlow:
+    file: veri-ekle.yaml
+    env:
+      TUR: "(Water|Su)"
+      DEGER: "500"
+      KARE: ${SHOT}-V3-su
+- runFlow:
+    file: veri-ekle.yaml
+    env:
+      TUR: "(Weight|Kilo)"
+      DEGER: "72.4"
+      KARE: ${SHOT}-V4-kilo

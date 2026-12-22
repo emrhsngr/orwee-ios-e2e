@@ -1,0 +1,30 @@
+# QA 1216 hesap-veri: Bugün's day sheet → the day DAY (YYYY-MM-DD, the emulator's calendar; run_hv.py passes D0/D1/D2).
+# A day of the week before is reached with week-prev. env: DAY
+appId: host.exp.exponent
+---
+- tapOn:
+    id: tab-today
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: day-picker
+    direction: UP
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: day-picker
+- extendedWaitUntil:
+    visible:
+      id: day-sheet
+    timeout: 8000
+- runFlow:
+    when:
+      notVisible:
+        id: day-${DAY}
+    commands:
+      - tapOn:
+          id: week-prev
+- tapOn:
+    id: day-${DAY}
+- waitForAnimationToEnd:
+    timeout: 3000

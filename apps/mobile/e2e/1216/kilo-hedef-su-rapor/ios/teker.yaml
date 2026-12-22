@@ -1,0 +1,39 @@
+# QA 1216 kilo-hedef-su-rapor: one onboarding wheel (components/onboarding/parts Wheel) stepped one row at a time,
+# slowly (no fling), until its value is the wanted one. The wheel is an "adjustable" view whose accessibility value is
+# the shown value (Android: in the content description), so the loop stops on id + text.
+# env: ID (testID), RX (regex of the wanted value in the description), DIR (UP = larger value, DOWN = smaller),
+#      Y0 / Y1 (start / end of one-row drag, screen %, calibrated on the emulator: one row = 48 dp), SHOT
+appId: ai.orwee.app
+---
+- repeat:
+    while:
+      notVisible:
+        id: ${ID}
+        text: ${RX}
+    times: 60
+    commands:
+      - runFlow:
+          when:
+            true: ${DIR == 'UP'}
+          commands:
+            - swipe:
+                start: 50%, ${Y0}
+                end: 50%, ${Y1}
+                duration: 1400
+      - runFlow:
+          when:
+            true: ${DIR == 'DOWN'}
+          commands:
+            - swipe:
+                start: 50%, ${Y1}
+                end: 50%, ${Y0}
+                duration: 1400
+      - waitForAnimationToEnd:
+          timeout: 1500
+- runFlow:
+    when:
+      notVisible:
+        id: ${ID}
+        text: ${RX}
+    commands:
+      - takeScreenshot: ${SHOT}-X-TEKER-${ID}-DEGER-TUTMADI

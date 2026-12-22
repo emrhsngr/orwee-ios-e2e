@@ -1,0 +1,317 @@
+# QA 1216 topluluk (iOS, tester derlemesi, canlı API) — android/topluluk.yaml'ın tek cihazlık karşılığı: iOS'ta iki
+# telefon yok, ikinci kişinin tarafı Android koşusunda ve sunucu betiğinde (api_iki_hesap.py) kanıtlanır. Burada A'nın
+# yaptığı her şey ve ekranda gördüğü değer: kayıt → profil (küfürlü ad reddi, renk) → kurallar → oda (üye +1) → metin
+# (incelemede → yayın) → foto → küfür (bekletildi) → kendi mesajını sil → başlık aç → istek aç + kendi oyu (0 → 1 → 0)
+# → özel grup + davet kodu → yanlış kod → ayrıl → öldür-aç (profil ve oda üyeliği kalıcı) → hesap sil.
+# ios-testci'ye: dosya adı + env EMAIL, MAILPW, KOD=mail, K35=0, SHOT, KADI (qa+8 hex), METIN (benzersiz)
+appId: ai.orwee.app
+---
+- runFlow:
+    file: ../../../1176/ios/kisisel-kayit.yaml
+- tapOn:
+    id: tab-community
+- extendedWaitUntil:
+    visible:
+      id: community-screen
+    timeout: 20000
+- takeScreenshot: ${SHOT}-T01a-topluluk-ilk
+# --- T01 profil: küfürlü görünen ad → Kaydet sonrası hata; sonra düzgün ad
+- tapOn:
+    id: community-profile
+- extendedWaitUntil:
+    visible:
+      id: community-profile-screen
+    timeout: 15000
+- tapOn:
+    id: profile-name
+- inputText: "siktir git"
+- tapOn:
+    id: profile-username
+- inputText: ${KADI}
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: avatar-color-3
+    optional: true
+- tapOn:
+    id: profile-save
+    enabled: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-T01f-kufurlu-ad
+- runFlow:
+    when:
+      visible:
+        id: guidelines-agree
+    commands:
+      - takeScreenshot: ${SHOT}-X-T01f-KUFURLU-AD-KABUL-EDILDI
+      - back
+- tapOn:
+    id: profile-name
+- eraseText: 20
+- inputText: "QA Ios 1216"
+- hideKeyboard
+- tapOn:
+    id: profile-save
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: guidelines-agree
+    timeout: 15000
+- takeScreenshot: ${SHOT}-T01d-kurallar
+- tapOn:
+    id: guidelines-agree
+- extendedWaitUntil:
+    visible:
+      id: community-screen
+    timeout: 15000
+- takeScreenshot: ${SHOT}-T01e-profilli
+# --- T03 oda: üye sayısı önce / sonra
+- scrollUntilVisible:
+    element:
+      id: group-weight-loss
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: ${SHOT}-T03a-katilmadan
+- tapOn:
+    id: group-weight-loss-join
+- extendedWaitUntil:
+    visible:
+      id: mine-weight-loss|group-screen
+    timeout: 15000
+- takeScreenshot: ${SHOT}-T03b-katildi
+- runFlow:
+    when:
+      notVisible:
+        id: group-screen
+    commands:
+      - tapOn:
+          id: mine-weight-loss
+- extendedWaitUntil:
+    visible:
+      id: group-screen
+    timeout: 20000
+# --- T04 metin: incelemede → yayın
+- tapOn:
+    id: composer-input
+- inputText: ${METIN}
+- tapOn:
+    id: composer-send
+- extendedWaitUntil:
+    visible: ${METIN}
+    timeout: 15000
+- takeScreenshot: ${SHOT}-T04a-incelemede
+- extendedWaitUntil:
+    notVisible:
+      id: "msg-[0-9]+-status"
+    timeout: 90000
+    optional: true
+- takeScreenshot: ${SHOT}-T04b-yayinlandi
+- runFlow:
+    when:
+      visible:
+        id: "msg-[0-9]+-status"
+    commands:
+      - takeScreenshot: ${SHOT}-X-T04b-90SN-SONRA-HALA-INCELEMEDE
+# --- T10 küfür: bekletildi etiketi
+- tapOn:
+    id: composer-input
+- inputText: "siktir git"
+- tapOn:
+    id: composer-send
+- extendedWaitUntil:
+    visible: "siktir git"
+    timeout: 15000
+- takeScreenshot: ${SHOT}-T10a-kufur-bekletildi
+# --- T11 kendi küfürlü mesajını sil (uzun bas → Sil)
+- longPressOn: "siktir git"
+- extendedWaitUntil:
+    visible:
+      id: action-delete
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-T11a-menu
+- runFlow:
+    when:
+      visible:
+        id: action-report
+    commands:
+      - takeScreenshot: ${SHOT}-X-T11a-KENDI-MESAJINDA-BILDIR-VAR
+- tapOn:
+    id: action-delete
+    optional: true
+- extendedWaitUntil:
+    notVisible: "siktir git"
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-T11b-silindi
+- runFlow:
+    when:
+      visible: "siktir git"
+    commands:
+      - takeScreenshot: ${SHOT}-X-T11b-SILINEN-HALA-GORUNUYOR
+# --- T06 başlık aç
+- tapOn:
+    id: group-tabs
+    optional: true
+- tapOn:
+    text: "Başlıklar|Konular"
+    optional: true
+- tapOn:
+    id: topic-new
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: thread-new
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: thread-title-input
+    optional: true
+- inputText: "Aksam yemegi fikirleri"
+- tapOn:
+    id: thread-body-input
+    optional: true
+- inputText: "Hafif ve proteinli ne yiyorsunuz?"
+- hideKeyboard
+- tapOn:
+    id: thread-submit
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-T06a-baslik
+- runFlow:
+    file: ../../../1176/ios/geri.yaml
+- runFlow:
+    file: ../../../1176/ios/geri.yaml
+# --- T14 öldür-aç: profil + üyelik kalıcı
+- stopApp
+- launchApp:
+    stopApp: false
+- tapOn:
+    id: tab-community
+- extendedWaitUntil:
+    visible:
+      id: mine-weight-loss
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${SHOT}-T14a-oldur-ac
+- runFlow:
+    when:
+      notVisible:
+        id: mine-weight-loss
+    commands:
+      - takeScreenshot: ${SHOT}-X-T14-UYELIK-OLDUR-ACTA-YOK
+# --- T07 istek + kendi oyu
+- scrollUntilVisible:
+    element:
+      id: community-requests
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: community-requests
+- tapOn:
+    id: requests-new
+- tapOn:
+    id: request-title
+- inputText: ${METIN}
+- tapOn:
+    id: request-body
+- inputText: "Bildirim sesini degistirmek istiyorum."
+- hideKeyboard
+- tapOn:
+    id: request-submit
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-T07a-istek
+- tapOn: ${METIN}
+- extendedWaitUntil:
+    visible:
+      id: request-detail
+    timeout: 15000
+- takeScreenshot: ${SHOT}-T07b-oy-0
+- tapOn:
+    id: request-vote
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-T07c-oy-1
+- tapOn:
+    id: request-vote
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-T07d-oy-0
+- runFlow:
+    file: ../../../1176/ios/geri.yaml
+- runFlow:
+    file: ../../../1176/ios/geri.yaml
+# --- T12 özel grup: kur, kod görünür; yanlış kod; ayrıl
+- tapOn:
+    id: community-new-group
+- tapOn:
+    id: new-group-name
+- inputText: "QA Aile Diyeti"
+- hideKeyboard
+- tapOn:
+    id: new-group-create
+- extendedWaitUntil:
+    visible:
+      id: invite-code
+    timeout: 20000
+- takeScreenshot: ${SHOT}-T12a-davet-kodu
+- tapOn:
+    id: new-group-open
+- extendedWaitUntil:
+    visible:
+      id: group-screen
+    timeout: 15000
+- tapOn:
+    id: group-menu
+- tapOn:
+    id: group-leave
+- takeScreenshot: ${SHOT}-T12e-ayril-onay
+- tapOn:
+    id: group-leave-yes
+- extendedWaitUntil:
+    visible:
+      id: community-screen
+    timeout: 15000
+- takeScreenshot: ${SHOT}-T12f-ayrildi
+- tapOn:
+    id: community-join-code
+- tapOn:
+    id: join-code-input
+- inputText: "ZZZZ9999"
+- tapOn:
+    id: join-code-submit
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-T12b-yanlis-kod
+- runFlow:
+    file: ../../../1176/ios/geri.yaml
+# --- hesap sil
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 40000
+- tapOn:
+    id: settings-account
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: account-delete
+- tapOn:
+    text: "Kalıcı olarak sil"
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|welcome-signin|onboarding-who|intro-video
+    timeout: 60000
+- takeScreenshot: ${SHOT}-T13-hesap-silindi

@@ -1,0 +1,21 @@
+# 1216 abonelik-aile: ön-deneme adımlarını geçip ödeme ekranında durur (kayit-odemeye.yaml'dan sonra). env: SHOT
+appId: host.exp.exponent
+---
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: offer-settings
+    direction: DOWN
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-L00-baglantilar

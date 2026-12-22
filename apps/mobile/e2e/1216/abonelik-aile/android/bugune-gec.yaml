@@ -1,0 +1,64 @@
+# 1216 abonelik-aile: giriş kodundan sonra (yeni ya da var olan hesap) Bugün ekranına kadar: yedek sorusu, kayıt soruları
+# (yeni hesapta), koşullar, ön-deneme adımları, ödeme ekranı (katalog: deneme telefonda açılır). env: SHOT
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible:
+      id: today-screen|offer-screen|pretrial-try|backup-yes|onboarding-start
+    timeout: 40000
+- tapOn:
+    id: backup-yes
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: onboarding-start
+    commands:
+      - runFlow:
+          file: ../../../1176/android/sorular.yaml
+          env:
+            LIMIT: "99"
+            SHOT: ${SHOT}-ob
+      - tapOn:
+          id: legal-accept-box
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: legal-accept-approve
+          enabled: true
+      - tapOn:
+          id: ob-first-scan
+          enabled: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen|offer-screen|pretrial-try
+    timeout: 60000
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - runFlow: ../../../1176/android/odeme-gec.yaml
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet|ai-consent-sheet
+    timeout: 30000
+- tapOn:
+    id: ai-decline
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 30000

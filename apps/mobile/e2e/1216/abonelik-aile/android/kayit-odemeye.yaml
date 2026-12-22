@@ -1,0 +1,55 @@
+# 1216 abonelik-aile (Android, Expo Go): yeni kurulumdan kişisel kayıt, ödeme ekranının ÖNÜNDE durur (ön-deneme
+# adımı "pretrial-try" ya da doğrudan ödeme ekranı). 1176/android/kisisel-kayit.yaml'ın ilk yarısı; ödeme geçilmez.
+# env: METRO, EMAIL, MAILPW, SHOT, TAG (giriş kodu karesinin etiketi)
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: intro-video|onboarding-who
+      SHOT: ${SHOT}-00
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 30000
+- tapOn:
+    id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- runFlow:
+    file: ../../../1176/android/giris.yaml
+    env:
+      TAG: ${TAG}
+- extendedWaitUntil:
+    visible:
+      id: backup-yes|onboarding-start
+    timeout: 30000
+- tapOn:
+    id: backup-yes
+    optional: true
+- runFlow:
+    file: ../../../1176/android/sorular.yaml
+    env:
+      LIMIT: "99"
+      SHOT: ${SHOT}-ob
+- tapOn:
+    id: legal-accept-box
+- tapOn:
+    id: agreement-jump-end
+- tapOn:
+    id: legal-accept-approve
+    enabled: true
+- tapOn:
+    id: ob-first-scan
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: pretrial-try|offer-screen
+    timeout: 60000

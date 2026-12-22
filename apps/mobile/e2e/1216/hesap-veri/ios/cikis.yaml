@@ -1,0 +1,43 @@
+# iOS kopyası: android/cikis.yaml akışından ios_uret.py ile üretildi (elle düzeltme yok; android/ düzeltilir, yeniden üretilir).
+# QA 1216 hesap-veri: Ayarlar → Hesap → Çıkış yap with the backup on: the dialog "Çıkış yapılsın mı? — Verileriniz
+# hesabınızda; bu telefondan silinecek." → Çıkış yap → the app's start. env: SHOT
+appId: ai.orwee.app
+---
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-account
+- extendedWaitUntil:
+    visible:
+      id: account-signout
+    timeout: 10000
+- takeScreenshot: ${SHOT}-hesap
+- tapOn:
+    id: account-signout
+- extendedWaitUntil:
+    visible: "Çıkış yapılsın mı\\?"
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-onay
+- runFlow:
+    when:
+      notVisible: ".*Verileriniz hesabınızda.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-CIKIS-METNI-YOK
+- tapOn:
+    text: "ÇIKIŞ YAP|Çıkış yap"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|welcome-signin|onboarding-who|intro-video
+    timeout: 40000
+    optional: true
+- takeScreenshot: ${SHOT}-cikti

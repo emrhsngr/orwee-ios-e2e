@@ -1,0 +1,33 @@
+# Sağlık uygulamasında bir türe "Veri Ekle". env: TUR (metin deseni), DEGER, KARE
+appId: com.apple.Health
+---
+- tapOn:
+    text: "(Browse|Göz At)"
+- tapOn:
+    text: "(Search|Ara)"
+- inputText: ${TUR.replace(/[()]/g, '').split('|')[0]}
+- runFlow:
+    when:
+      notVisible:
+        text: ${TUR}
+    commands:
+      - eraseText: 30
+      - inputText: ${TUR.replace(/[()]/g, '').split('|')[1]}
+- tapOn:
+    text: ${TUR}
+    index: 0
+- tapOn:
+    text: "(Add Data|Veri Ekle)"
+# sayı alanı: tarih ve saatin altındaki ilk değer alanı
+- tapOn:
+    text: "(Steps|Adım|kcal|Cal|mL|kg|Kilo|Value|Değer).*"
+    index: 0
+    optional: true
+- inputText: ${DEGER}
+- takeScreenshot: ${KARE}-giris
+- tapOn:
+    text: "(Add|Ekle)"
+- takeScreenshot: ${KARE}-eklendi
+- tapOn:
+    text: "(Browse|Göz At)"
+    optional: true

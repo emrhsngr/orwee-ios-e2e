@@ -1,0 +1,45 @@
+# QA 1216 arama-manuel M12: test hesabı uygulamadan silinir (Ayarlar → Hesap → Hesabı sil).
+# env: SHOT, METRO
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      METRO: ${METRO}
+      WAIT: today-screen
+      SHOT: ${SHOT}-M12-ac
+- scrollUntilVisible:
+    element:
+      id: open-settings
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-wipe
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    text: "Hesap"
+    above:
+      id: settings-wipe
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: account-delete
+- extendedWaitUntil:
+    visible:
+      id: "android:id/button1"
+    timeout: 10000
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    visible:
+      id: welcome-signin
+    timeout: 30000
+- takeScreenshot: ${SHOT}-M12-hesap-silindi

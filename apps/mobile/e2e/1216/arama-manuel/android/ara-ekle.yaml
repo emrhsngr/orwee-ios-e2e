@@ -1,0 +1,110 @@
+# QA 1216 arama-manuel (Android): Ana sayfa → büyüteç (Ara) → Q yazılır → liste karesi → ROW satırı → sonuç ekranı karesi
+# → (PORSIYON_ARTI=1: porsiyon +1) → (GRAM: satırı aç, gramı yaz) → öğün MEAL → Günlüğe kaydet → Ana sayfa.
+# env: Q, ROW (satırın testID'si, ör. food-orwee:muz-ithal-cesit / search-dish-simit), MEAL (breakfast|lunch|dinner|snack),
+#      PORSIYON_ARTI ("0"|"1"), GRAM ("" ya da sayı), SHOT, TAG
+appId: host.exp.exponent
+---
+- scrollUntilVisible:
+    element:
+      id: fab-search
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: fab-search
+- extendedWaitUntil:
+    visible:
+      id: food-search-input
+    timeout: 15000
+- tapOn:
+    id: food-search-input
+- inputText: ${Q}
+- extendedWaitUntil:
+    visible:
+      id: ${ROW}
+    timeout: 15000
+    optional: true
+- hideKeyboard
+- takeScreenshot: ${SHOT}-${TAG}-liste
+- runFlow:
+    when:
+      notVisible:
+        id: ${ROW}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ${ROW}
+          direction: DOWN
+          timeout: 10000
+          optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: ${ROW}
+    commands:
+      - takeScreenshot: ${SHOT}-X-${TAG}-SATIR-YOK
+- tapOn:
+    id: ${ROW}
+- extendedWaitUntil:
+    visible:
+      id: save-to-log
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-${TAG}-sonuc
+- runFlow:
+    when:
+      true: ${PORSIYON_ARTI == '1'}
+    commands:
+      - tapOn:
+          id: portion-inc
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: ${SHOT}-${TAG}-porsiyon-2
+- runFlow:
+    when:
+      true: ${GRAM != ''}
+    commands:
+      - tapOn:
+          id: "component-.*"
+      - extendedWaitUntil:
+          visible:
+            id: "stepper-.*-value"
+          timeout: 10000
+      - tapOn:
+          id: "stepper-.*-value"
+      - tapOn:
+          id: "grams-input-.*"
+      - eraseText: 10
+      - inputText: ${GRAM}
+      - pressKey: Enter
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: ${SHOT}-${TAG}-gram-${GRAM}
+      - tapOn:
+          id: adjust-done
+      - extendedWaitUntil:
+          visible:
+            id: save-to-log
+          timeout: 10000
+      - takeScreenshot: ${SHOT}-${TAG}-sonuc-gram-${GRAM}
+- tapOn:
+    id: meal-tag
+- extendedWaitUntil:
+    visible:
+      id: meal-pick-sheet
+    timeout: 8000
+- tapOn:
+    id: meal-${MEAL}
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-${TAG}-ogun
+- tapOn:
+    id: save-to-log
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-${TAG}-ana-sayfa

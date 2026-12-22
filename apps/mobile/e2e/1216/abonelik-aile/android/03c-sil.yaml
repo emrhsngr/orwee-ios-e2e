@@ -1,0 +1,30 @@
+# 1216 abonelik-aile: ödeme ekranındaki hesap (abonesiz) "Ayarlar" bağlantısından silinir. env: METRO, SHOT
+appId: host.exp.exponent
+---
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: offer-screen|pretrial-try
+      SHOT: ${SHOT}-sil-ac
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: offer-settings
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: offer-settings
+- runFlow:
+    file: hesap-sil.yaml
+    env:
+      SHOT: ${SHOT}-U

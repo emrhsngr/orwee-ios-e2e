@@ -1,0 +1,853 @@
+# QA 1216 bildirim-ayar-birim (Android Expo Go): bireysel Ayarlar ve tüm uygulamaya etkisi, DEĞER doğrulamalı.
+#   python apps/mobile/e2e/1216/bildirim-ayar-birim/android/run_ayar.py <serial> <metro-port>
+# Beklenen değerler önceden hesaplandı (docs/qa/1216/bildirim-ayar-birim/RAPOR.md "Beklenen"):
+#   82 kg = 82 / 0,45359237 = 180,78 → "180,8 lb"     · 180 lb yazılır → 81,6466 kg → 0,1'e yuvarlanır 81,6 kg →
+#   geri lb 179,8975 → "179,9 lb" (yazılan 180,0 değil: sapma ise X- karesi)
+#   su hedefi 2500 ml → 84,54 → "85 fl oz" · bardak 250 ml → "8 fl oz" · 16 fl oz eklenir → 473,18 ml → ml'de "473"
+# Sapma kareleri "X-" önekli; akış durmaz. Hesap SİLİNMEZ: run_ayar.py sonra buyuk-yazi.yaml (font_scale 2.0) ve
+# 1155/delete.yaml koşturur.
+# env: METRO, EMAIL, MAILPW, SHOT, TZOFF (cihazın UTC farkı, dakika; run_ayar.py adb'den okur)
+appId: host.exp.exponent
+---
+# --- kayıt (1155 yolu, hatırlatma sorusu "Hayır") ---
+- runFlow:
+    file: ../../../1155/odeme-durak.yaml
+- extendedWaitUntil:
+    visible:
+      id: offer-start
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: offer-terms-check
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: offer-terms-check
+    commands:
+      - tapOn:
+          id: offer-terms-check
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: offer-terms-approve
+          enabled: true
+- tapOn:
+    id: offer-consents-waiver
+- tapOn:
+    id: offer-start
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent-sheet|nudge-sheet
+    timeout: 60000
+- tapOn:
+    text: "Reddet"
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: capture-screen
+    commands:
+      - tapOn:
+          id: capture-close
+          optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- takeScreenshot: ${SHOT}-00-ana-sayfa-kg-ml
+
+# ============ BİRİM 1: kilo kg → lb ============
+- tapOn:
+    id: tab-weight
+- extendedWaitUntil:
+    visible:
+      id: weight-screen
+    timeout: 15000
+- tapOn:
+    id: weight-add
+- tapOn:
+    id: weight-type
+    optional: true
+- tapOn:
+    id: weight-input
+- eraseText: 8
+- inputText: "82"
+- tapOn:
+    id: weight-save
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-B01-kilo-82-kg
+- runFlow:
+    when:
+      notVisible: "82"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B01-82-KG-GORUNMEDI
+- scrollUntilVisible:
+    element:
+      id: weight-unit
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    text: "lb"
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-B02-kilo-lb-180,8
+- runFlow:
+    when:
+      notVisible: ".*180,8.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B02-180,8-LB-BEKLENIYORDU
+# lb ile yazılan değer kaydedildiği gibi görünmeli
+- tapOn:
+    id: weight-add
+- tapOn:
+    id: weight-type
+    optional: true
+- tapOn:
+    id: weight-input
+- eraseText: 8
+- inputText: "180"
+- tapOn:
+    id: weight-save
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-B03-180-lb-yazildi
+- runFlow:
+    when:
+      visible: ".*179,9.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B03-180-LB-YAZILDI-179,9-GORUNUYOR
+- runFlow:
+    when:
+      notVisible: "180"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B03-180-LB-GORUNMEDI
+# İlerleme ve Ana sayfa lb mi
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: open-progress
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-B04-ilerleme-lb
+- runFlow:
+    when:
+      visible: ".*81,6 kg.*|.*82,0 kg.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B04-ILERLEMEDE-KG-KALDI
+- scrollUntilVisible:
+    element: ".*VK[İI].*|.*BMI.*"
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-B04b-ilerleme-vki
+- back
+# Ayarlar → Hedefler: kilo alanı lb mi
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: settings-goals
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-goals
+- scrollUntilVisible:
+    element:
+      id: goal-weight
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+    optional: true
+- takeScreenshot: ${SHOT}-B05-hedefler-kilo-alani
+- runFlow:
+    when:
+      visible: ".*\\(kg\\).*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B05-HEDEFLERDE-KG-LB-SECILIYKEN
+# 6e44fe180: "Kilo (lb)" alanı yazılan 180, boy ft + in
+- runFlow:
+    when:
+      notVisible: ".*Kilo \\(lb\\).*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B05-KILO-LB-ETIKETI-YOK
+- runFlow:
+    when:
+      notVisible:
+        id: goal-height-ft
+    commands:
+      - takeScreenshot: ${SHOT}-X-B05-BOY-FT-ALANI-YOK
+- back
+# rapor
+- scrollUntilVisible:
+    element:
+      id: settings-report
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-report
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-B06-rapor-lb
+- runFlow:
+    when:
+      visible: ".*81,6 kg.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B06-RAPORDA-KG-KALDI
+- back
+# Ayarlar → Dil ve birim: seçili olan lb mi (iki yer aynı tercihi mi gösteriyor)
+- scrollUntilVisible:
+    element:
+      id: settings-language
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-language
+- takeScreenshot: ${SHOT}-B07-dil-birim-lb-secili
+- back
+# öldür-aç: lb duruyor mu
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: today-screen|nudge-sheet|settings-screen
+      SHOT: ${SHOT}-B08-oldur-ac
+- tapOn:
+    id: nudge-close
+    optional: true
+- tapOn:
+    id: tab-weight
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-B08b-kilo-oldur-ac-sonrasi
+- runFlow:
+    when:
+      notVisible: ".*lb.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B08-OLDUR-AC-SONRASI-LB-KAYBOLDU
+# geri kg: 81,6 kg
+- scrollUntilVisible:
+    element:
+      id: weight-unit
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    text: "kg"
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-B09-geri-kg-81,6
+- runFlow:
+    when:
+      notVisible: ".*81,6.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B09-81,6-KG-GORUNMEDI
+
+# ============ BİRİM 2: su ml → fl oz ============
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-water
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-water
+- extendedWaitUntil:
+    visible:
+      id: water-settings-screen
+    timeout: 10000
+- tapOn:
+    id: water-goal-value
+- tapOn:
+    id: water-goal-entry-input
+- eraseText: 8
+- inputText: "2500"
+- tapOn:
+    id: water-goal-entry-save
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-B10-su-hedef-2500-ml
+- runFlow:
+    when:
+      notVisible: ".*2\\.500 ml.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B10-2.500-ML-GORUNMEDI
+- tapOn:
+    text: "fl oz"
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-B11-su-oz-85-8
+- runFlow:
+    when:
+      notVisible: ".*85 fl oz.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B11-HEDEF-85-FL-OZ-BEKLENIYORDU
+- runFlow:
+    when:
+      notVisible: ".*8 fl oz.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B11-BARDAK-8-FL-OZ-BEKLENIYORDU
+- back
+- back
+- tapOn:
+    id: tab-today
+- scrollUntilVisible:
+    element:
+      id: water-card
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: water-open
+- extendedWaitUntil:
+    visible:
+      id: water-sheet
+    timeout: 8000
+- takeScreenshot: ${SHOT}-B12-su-ekle-oz-hazirlari
+- tapOn:
+    id: water-preset-16
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-B12b-su-16-fl-oz
+- runFlow:
+    when:
+      notVisible:
+        id: water-amount
+        text: "16"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B12-ANA-SAYFA-SU-16-DEGIL
+# geri ml: 473
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-water
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-water
+- tapOn:
+    text: "ml"
+- back
+- back
+- tapOn:
+    id: tab-today
+- scrollUntilVisible:
+    element:
+      id: water-card
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- takeScreenshot: ${SHOT}-B13-su-geri-ml-473
+- runFlow:
+    when:
+      notVisible:
+        id: water-amount
+        text: "473"
+    commands:
+      - takeScreenshot: ${SHOT}-X-B13-473-ML-BEKLENIYORDU
+
+# ============ KOYU MOD ============
+- scrollUntilVisible:
+    element:
+      id: open-settings
+    direction: UP
+    timeout: 10000
+    visibilityPercentage: 50
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-theme
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    text: "Koyu"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-D01-koyu-ayarlar
+- scrollUntilVisible:
+    element:
+      id: settings-notifications
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-notifications
+- takeScreenshot: ${SHOT}-D02-koyu-bildirimler
+- back
+- back
+- takeScreenshot: ${SHOT}-D03-koyu-ana-sayfa
+- tapOn:
+    id: water-open
+    optional: true
+- takeScreenshot: ${SHOT}-D04-koyu-su-penceresi
+- back
+- tapOn:
+    id: tab-weight
+- takeScreenshot: ${SHOT}-D05-koyu-kilo
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-theme
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    text: "Açık"
+
+# ============ DİL: İngilizce → sayı / tarih biçimi → Türkçe ============
+- scrollUntilVisible:
+    element:
+      id: settings-language
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-language
+- tapOn:
+    id: lang-en
+- waitForAnimationToEnd:
+    timeout: 3000
+- back
+- tapOn:
+    id: tab-today
+- takeScreenshot: ${SHOT}-L01-en-ana-sayfa
+- tapOn:
+    id: tab-weight
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-L02-en-kilo-81.6
+- runFlow:
+    when:
+      notVisible: ".*81\\.6.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-L02-EN-81.6-NOKTALI-BEKLENIYORDU
+- runFlow:
+    when:
+      visible: ".*81,6.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-L02-EN-VIRGUL-KALDI
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-water
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-water
+- takeScreenshot: ${SHOT}-L03-en-su-2,500
+- runFlow:
+    when:
+      notVisible: ".*2,500 ml.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-L03-EN-2,500-ML-BEKLENIYORDU
+- back
+- scrollUntilVisible:
+    element:
+      id: settings-language
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-language
+- tapOn:
+    id: lang-tr
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-L04-geri-turkce
+- back
+
+# ============ BİLDİRİM: izin reddi → izin → kahvaltı hatırlatması (şimdi + 2 dk) → dokun → kamera ============
+- scrollUntilVisible:
+    element:
+      id: settings-notifications
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-notifications
+- extendedWaitUntil:
+    visible:
+      id: settings-notifications-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-N01-bildirimler-ilk
+- tapOn:
+    id: notif-master
+- runFlow:
+    file: ../../../1176/android/izin-reddet.yaml
+    env:
+      SHOT: ${SHOT}-N02-izin-penceresi-red
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-N02b-izin-reddedildi
+- runFlow:
+    when:
+      notVisible:
+        id: notif-denied
+    commands:
+      - takeScreenshot: ${SHOT}-X-N02-IZIN-KAPALI-UYARISI-YOK
+- runFlow:
+    when:
+      visible:
+        id: reminder-breakfast
+    commands:
+      - takeScreenshot: ${SHOT}-X-N02-RED-SONRASI-ANAHTAR-ACIK-KALDI
+# ikinci deneme: sistem bir kez daha sorar → İzin ver
+- tapOn:
+    id: notif-master
+- extendedWaitUntil:
+    visible:
+      text: "Allow|İzin ver"
+    timeout: 6000
+    optional: true
+- takeScreenshot: ${SHOT}-N03-izin-penceresi-2
+- tapOn:
+    text: "Allow|İzin ver"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-N03b-bildirimler-acik
+- runFlow:
+    when:
+      notVisible:
+        id: reminder-breakfast
+    commands:
+      - takeScreenshot: ${SHOT}-X-N03-IZIN-VERILDI-ANAHTAR-ACILMADI
+# kahvaltı açık değilse aç, saati şimdi + 2 dk yaz ("HH.MM": Android'in ondalık klavyesinde ":" yok)
+- evalScript: "${output.t = (function(){ var d = new Date(Date.now() + (Number(TZOFF) + 2) * 60000); var p = function(n){ return (n < 10 ? '0' : '') + n; }; return p(d.getUTCHours()) + '.' + p(d.getUTCMinutes()); })()}"
+- runFlow:
+    when:
+      notVisible:
+        id: reminder-time-breakfast
+    commands:
+      - tapOn:
+          id: reminder-breakfast
+- tapOn:
+    id: reminder-time-breakfast-value
+- tapOn:
+    id: reminder-time-breakfast-entry-input
+- eraseText: 6
+- inputText: ${output.t}
+- takeScreenshot: ${SHOT}-N04-saat-yazildi
+- tapOn:
+    id: reminder-time-breakfast-entry-save
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-N04b-kahvalti-saati
+- back
+- back
+- tapOn:
+    id: tab-today
+# uygulama önde: bildirim tepeden düşer (setNotificationHandler: banner)
+- extendedWaitUntil:
+    visible: ".*(Güne iyi başlayın|Kahvaltı vakti|Sabah tabağınız|Güne kayıtla başlayın).*"
+    timeout: 240000
+    optional: true
+- takeScreenshot: ${SHOT}-N05-bildirim-geldi-mi
+- runFlow:
+    when:
+      notVisible: ".*(Güne iyi başlayın|Kahvaltı vakti|Sabah tabağınız|Güne kayıtla başlayın).*"
+    commands:
+      # bildirim çekmecesi
+      - swipe:
+          start: "50%,1%"
+          end: "50%,70%"
+          duration: 600
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ${SHOT}-N05b-cekmece
+- runFlow:
+    when:
+      notVisible: ".*(Güne iyi başlayın|Kahvaltı vakti|Sabah tabağınız|Güne kayıtla başlayın).*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-N05-KAHVALTI-HATIRLATMASI-GELMEDI
+      - back
+- tapOn:
+    text: ".*(Güne iyi başlayın|Kahvaltı vakti|Sabah tabağınız|Güne kayıtla başlayın).*"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: capture-screen
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: ../../../1176/android/expo-izin.yaml
+- takeScreenshot: ${SHOT}-N06-dokununca-acilan
+- runFlow:
+    when:
+      notVisible:
+        id: capture-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-N06-DOKUNUNCA-KAMERA-ACILMADI
+- tapOn:
+    id: capture-close
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - back
+# kapatınca gelmez: kahvaltı kapalı, saat şimdi + 2 dk (önce saat, sonra anahtar)
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-notifications
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-notifications
+- evalScript: "${output.t2 = (function(){ var d = new Date(Date.now() + (Number(TZOFF) + 2) * 60000); var p = function(n){ return (n < 10 ? '0' : '') + n; }; return p(d.getUTCHours()) + '.' + p(d.getUTCMinutes()); })()}"
+- tapOn:
+    id: reminder-time-breakfast-value
+- tapOn:
+    id: reminder-time-breakfast-entry-input
+- eraseText: 6
+- inputText: ${output.t2}
+- tapOn:
+    id: reminder-time-breakfast-entry-save
+- tapOn:
+    id: reminder-breakfast
+- takeScreenshot: ${SHOT}-N07-kahvalti-kapali
+- back
+- back
+- tapOn:
+    id: tab-today
+- extendedWaitUntil:
+    visible: ".*(Güne iyi başlayın|Kahvaltı vakti|Sabah tabağınız|Güne kayıtla başlayın).*"
+    timeout: 200000
+    optional: true
+- takeScreenshot: ${SHOT}-N08-kapaliyken-bekleme-sonu
+- runFlow:
+    when:
+      visible: ".*(Güne iyi başlayın|Kahvaltı vakti|Sabah tabağınız|Güne kayıtla başlayın).*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-N08-KAPALIYKEN-BILDIRIM-GELDI
+
+# ============ DESTEK formu (gönderilmez: sahibin kutusuna test mesajı düşmesin; Önizle'ye kadar) ============
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-support
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-support
+- extendedWaitUntil:
+    visible:
+      id: settings-support-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-S01-destek-bos
+- runFlow:
+    when:
+      visible:
+        id: support-preview
+        enabled: true
+    commands:
+      - takeScreenshot: ${SHOT}-X-S01-BOS-METINDE-ONIZLE-AKTIF
+- tapOn:
+    id: support-text
+- inputText: "QA 1216 deneme: kilo lb iken hedefler ekrani. Gonderilmeyecek."
+- hideKeyboard
+- tapOn:
+    id: support-preview
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-S02-destek-onizleme
+- back
+- back
+
+# ============ YASAL bağlantılar (2.18) ============
+- scrollUntilVisible:
+    element:
+      id: settings-terms
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-terms
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-Y01-kosullar
+- runFlow:
+    when:
+      notVisible: ".*2\\.18.*"
+    commands:
+      - scrollUntilVisible:
+          element: ".*2\\.18.*"
+          direction: DOWN
+          timeout: 20000
+          optional: true
+      - takeScreenshot: ${SHOT}-Y01b-kosullar-surum
+- back
+- scrollUntilVisible:
+    element:
+      id: settings-policy
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-policy
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-Y02-gizlilik
+- back
+- scrollUntilVisible:
+    element:
+      id: settings-kvkk
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-kvkk
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-Y03-kvkk
+- back
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: settings-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-Y03-GERI-AYARLARA-DONMEDI
+
+# ============ YASAL güncelleme penceresi (G148, test satırı) ============
+- scrollUntilVisible:
+    element:
+      id: settings-test-legal-old
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: settings-test-legal-old
+    commands:
+      - takeScreenshot: ${SHOT}-X-G148-TEST-SATIRI-YOK
+- tapOn:
+    id: settings-test-legal-old
+    optional: true
+- back
+# pencere bir kullanıcı işinden sonra gelir (acted): bir bardak su
+- tapOn:
+    id: tab-today
+- scrollUntilVisible:
+    element:
+      id: water-card
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: water-plus
+- extendedWaitUntil:
+    visible:
+      id: legal-update
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-G148-pencere
+- runFlow:
+    when:
+      notVisible:
+        id: legal-update
+    commands:
+      - stopApp
+      - runFlow:
+          file: ../../../1176/android/ac.yaml
+          env:
+            WAIT: today-screen|nudge-sheet|legal-update
+            SHOT: ${SHOT}-G148-oldur-ac
+      - tapOn:
+          id: water-plus
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: legal-update
+          timeout: 10000
+          optional: true
+      - takeScreenshot: ${SHOT}-G148b-pencere-oldur-ac-sonrasi
+- runFlow:
+    when:
+      notVisible:
+        id: legal-update
+    commands:
+      - takeScreenshot: ${SHOT}-X-G148-PENCERE-GELMEDI
+- tapOn:
+    id: legal-update-check
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-G148c-metin
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: legal-update-accept
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-G148d-onaylandi
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: today-screen|nudge-sheet|legal-update
+      SHOT: ${SHOT}-G148e-oldur-ac
+- tapOn:
+    id: water-plus
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible:
+        id: legal-update
+    commands:
+      - takeScreenshot: ${SHOT}-X-G148-ONAYDAN-SONRA-YINE-SORDU
+- takeScreenshot: ${SHOT}-Z-son

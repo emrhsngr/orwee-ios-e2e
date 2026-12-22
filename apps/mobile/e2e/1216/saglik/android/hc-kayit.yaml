@@ -1,0 +1,18 @@
+# Health Connect ayarları (koşucu adb ile açtı): Veri ve erişim → TUR → kayıtları kareler. env: TUR (desen), SHOT
+appId: com.google.android.healthconnect.controller
+---
+- extendedWaitUntil:
+    visible:
+      text: "(Data and access|Veri ve erişim)"
+    timeout: 15000
+- tapOn:
+    text: "(Data and access|Veri ve erişim)"
+- scrollUntilVisible:
+    element:
+      text: ${TUR}
+- tapOn:
+    text: ${TUR}
+- tapOn:
+    text: "(See all entries|Tüm girişleri göster|Tüm girişleri gör)"
+    optional: true
+- takeScreenshot: ${SHOT}-hc-kayitlar

@@ -1,0 +1,26 @@
+# QA 1216 tarama-kalori: long press on a logged row (ENTRY regex on its accessibility text, e.g. ".*Mercimek.*")
+# → Sil → the row is gone (Ana sayfa read again by kos.py).
+# env: SHOT, ENTRY
+appId: host.exp.exponent
+---
+- scrollUntilVisible:
+    element:
+      text: ${ENTRY}
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- longPressOn:
+    text: ${ENTRY}
+- extendedWaitUntil:
+    visible:
+      id: entry-sheet
+    timeout: 6000
+- takeScreenshot: ${SHOT}-menu
+- tapOn:
+    id: entry-delete
+- tapOn:
+    text: "Sil|SİL"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ${SHOT}

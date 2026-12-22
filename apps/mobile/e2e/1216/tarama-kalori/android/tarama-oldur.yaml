@@ -1,0 +1,37 @@
+# QA 1216 tarama-kalori: a scan started and the app killed while it runs (Y-U87), then opened again. kos.py reads
+# Ana sayfa: the photo should be waiting ("Analiz bekliyor") or analysed, not silently gone.
+# env: METRO, SHOT, MODE
+appId: host.exp.exponent
+---
+- tapOn:
+    id: fab-add
+- runFlow: ../../../1176/android/expo-izin.yaml
+- tapOn:
+    id: photo-tips-ok
+    optional: true
+- runFlow:
+    when:
+      true: ${MODE != ''}
+    commands:
+      - tapOn:
+          id: ${MODE}
+          optional: true
+- tapOn:
+    id: capture-gallery|capture-gallery-inline
+- runFlow:
+    file: ../../../1155-isletme/pick-photo.yaml
+- extendedWaitUntil:
+    visible:
+      id: result-loading
+    timeout: 5000
+    optional: true
+- takeScreenshot: ${SHOT}-suruyor
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: today-screen|result-screen|capture-screen
+      SHOT: ${SHOT}-acildi
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}

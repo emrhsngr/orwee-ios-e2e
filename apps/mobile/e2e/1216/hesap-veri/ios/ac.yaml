@@ -1,0 +1,14 @@
+# QA 1216 hesap-veri (iOS): the app opened again without clearing it (the iOS counterpart of 1176/android/ac.yaml).
+# env: WAIT (regex of testIDs), SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: ${WAIT}
+    timeout: 120000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}

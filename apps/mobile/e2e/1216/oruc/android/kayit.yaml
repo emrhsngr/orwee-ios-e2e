@@ -1,0 +1,136 @@
+# QA 1216 oruç (Android Expo Go): a new personal account, the owner's way, up to Ana sayfa. Reuses the 1176 pieces
+# (ac.yaml, sorular.yaml, 1155/code.yaml). The sign-up answers fix what Oruç starts from: first meal 09:00, last 19:00
+# (the wheel defaults), "Aralıklı oruç denediniz mi?" = tried, reminders "Şimdilik hayır" (notif.on = false).
+# env: METRO, EMAIL, MAILPW, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: intro-video|onboarding-who|welcome-screen
+      SHOT: ${SHOT}-k01-acilis
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-start|onboarding-who
+    timeout: 30000
+    optional: true
+- tapOn:
+    id: welcome-start
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: who-personal
+    timeout: 30000
+- tapOn:
+    id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- runFlow:
+    file: ../../../1176/android/giris.yaml
+    env:
+      TAG: k02
+- extendedWaitUntil:
+    visible:
+      id: backup-yes|onboarding-start
+    timeout: 30000
+- tapOn:
+    id: backup-yes
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start
+    timeout: 20000
+- runFlow:
+    file: ../../../1176/android/sorular.yaml
+    env:
+      SHOT: ${SHOT}-k03-soru
+      LIMIT: "99"
+- extendedWaitUntil:
+    visible:
+      id: ob-first-scan
+    timeout: 20000
+- takeScreenshot: ${SHOT}-k04-plan
+- tapOn:
+    id: legal-accept-box
+- tapOn:
+    id: agreement-jump-end
+- tapOn:
+    id: legal-accept-approve
+    enabled: true
+- tapOn:
+    id: ob-first-scan
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: pretrial-next|offer-screen
+    timeout: 60000
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-start
+    timeout: 20000
+- takeScreenshot: ${SHOT}-k05-odeme
+- scrollUntilVisible:
+    element:
+      id: offer-terms-check
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: offer-terms-check
+    commands:
+      - tapOn:
+          id: offer-terms-check
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: offer-terms-approve
+          enabled: true
+- tapOn:
+    id: offer-consents-waiver
+    optional: true
+- tapOn:
+    id: offer-start
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet|ai-consent-sheet
+    timeout: 30000
+- tapOn:
+    id: ai-decline
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: today-screen
+    times: 5
+    commands:
+      - tapOn:
+          id: capture-close
+          optional: true
+      - tapOn:
+          id: nudge-close
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: today-screen
+          timeout: 5000
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+- takeScreenshot: ${SHOT}-k06-ana-sayfa

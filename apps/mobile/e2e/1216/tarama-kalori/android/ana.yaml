@@ -1,0 +1,37 @@
+# QA 1216 tarama-kalori: Ana sayfa scrolled through so every logged row has been on screen (kos.py reads the
+# hierarchy after each part). PART = ust (top: the hero kcal, macros) | alt (the meals list).
+# env: SHOT, PART
+appId: host.exp.exponent
+---
+- runFlow:
+    when:
+      notVisible:
+        id: today-screen
+    commands:
+      - tapOn:
+          id: tab-today
+          optional: true
+- runFlow:
+    when:
+      true: ${PART == 'alt'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "entry-.*"
+          direction: DOWN
+          timeout: 10000
+          centerElement: true
+          optional: true
+- runFlow:
+    when:
+      true: ${PART == 'ust'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: today-kcal
+          direction: UP
+          timeout: 8000
+          optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-${PART}

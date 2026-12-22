@@ -1,0 +1,19 @@
+# QA 1216 hesap-veri: one glass (Bardak · 250 ml) on the selected day. env: (none)
+appId: host.exp.exponent
+---
+- scrollUntilVisible:
+    element:
+      id: water-plus
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: water-plus
+- extendedWaitUntil:
+    visible:
+      id: water-preset-250
+    timeout: 10000
+- tapOn:
+    id: water-preset-250
+- waitForAnimationToEnd:
+    timeout: 3000

@@ -1,0 +1,202 @@
+# QA 1216 · isletme-toplu-menu (Android, Expo Go). Mevcut işletme hesabıyla (kodla giriş) gerçek dosyalar:
+#   dosyalar: docs/qa/1216/isletme-toplu-menu/dosyalar/*  -> adb push /sdcard/Download/ (ASCII adlarla:
+#   lokanta.pdf, pastane.xlsx, kafe.docx, ev.txt, menemen.docx, menu.jpg, buyuk.pdf, bozuk.pdf, eski.doc)
+#   buyuk.pdf/bozuk.pdf/eski.doc: docs/qa/1216/isletme-toplu-menu/uret.py üretir (git'e ikili girmez)
+#   koşum: python apps/mobile/e2e/1176/android/run_1176_android.py <serial> <metro> ../../1216/isletme-toplu-menu/android/toplu-menu.yaml
+# Beklenen değerler: docs/qa/1216/isletme-toplu-menu/RAPOR.md (veri.py: her ürünün adı/bileşeni/gramı).
+# Hesap: üye işletme hesabı; ürünler her koşudan önce silinir (aynı ad = name_exists sorusu).
+# env: EMAIL, MAILPW, MAIL_PROVIDER, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: intro-video|onboarding-who|biz-products
+      SHOT: ${SHOT}-T00-acilis
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: onboarding-who
+    commands:
+      - tapOn:
+          id: who-business
+      - tapOn:
+          id: who-continue
+      - tapOn:
+          id: biz-login-switch
+          optional: true
+- runFlow:
+    when:
+      visible:
+        id: biz-login
+    commands:
+      - tapOn:
+          id: biz-email
+      - tapOn:
+          id: biz-email-switch
+      - tapOn:
+          id: biz-email-input
+      - inputText: ${EMAIL}
+      - hideKeyboard
+      - evalScript: ${output.after = String(Date.now())}
+      - tapOn:
+          id: biz-send-code
+      - runFlow:
+          file: ../../../1176/android/kod-isletme.yaml
+          env:
+            EMAIL: ${EMAIL}
+            MAILPW: ${MAILPW}
+            MAIL_PROVIDER: ${MAIL_PROVIDER}
+            AFTER: ${output.after}
+            SHOT: ${SHOT}
+            TAG: T01
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 30000
+
+# --- T2 toplu: 4 dosya birlikte (PDF 12 + Excel 12 + Word 10 + txt 10 = 44 ürün) ---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-bulk
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk
+    timeout: 10000
+- repeat:
+    times: 1
+    commands:
+      - tapOn:
+          id: biz-bulk-pick
+      - runFlow: {file: ../../../1155-isletme/pick-file.yaml, env: {FILE: lokanta.pdf}}
+      - tapOn:
+          id: biz-bulk-pick
+      - runFlow: {file: ../../../1155-isletme/pick-file.yaml, env: {FILE: pastane.xlsx}}
+      - tapOn:
+          id: biz-bulk-pick
+      - runFlow: {file: ../../../1155-isletme/pick-file.yaml, env: {FILE: kafe.docx}}
+      - tapOn:
+          id: biz-bulk-pick
+      - runFlow: {file: ../../../1155-isletme/pick-file.yaml, env: {FILE: ev.txt}}
+- takeScreenshot: ${SHOT}-T02-dort-dosya-secildi
+- tapOn:
+    id: biz-bulk-upload
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-results|biz-bulk-error
+    timeout: 240000
+- takeScreenshot: ${SHOT}-T02-sonuc-ust
+# Word'ün ilk ürünü (H1): adı "Menemen" olmalı, belge başlığı değil
+- runFlow:
+    when:
+      visible: "Kafe Çiçek — Ürün Reçeteleri"
+    commands:
+      - takeScreenshot: ${SHOT}-X-H1-WORD-BASLIK-URUN-ADI
+- scrollUntilVisible:
+    element: "Çiğ Köfte"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: ${SHOT}-T02-sonuc-alt
+# ürün ayrıntısı: Kemalpaşa Tatlısı alerjeni (H3) ve Yaprak Sarma yer fıstığı (H4)
+- scrollUntilVisible:
+    element: "Kemalpaşa Tatlısı"
+    direction: UP
+    timeout: 30000
+- tapOn: "Kemalpaşa Tatlısı"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-T03-kemalpasa-alerjen
+- back
+
+# --- T4 uç durumlar: 15 MB üstü (istemcide reddedilir), bozuk PDF, .doc seçilemez ---
+- tapOn:
+    id: biz-bulk-done
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-bulk
+- tapOn:
+    id: biz-bulk-pick
+- runFlow: {file: ../../../1155-isletme/pick-file.yaml, env: {FILE: buyuk.pdf}}
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-error
+    timeout: 10000
+- assertVisible: ".*15 MB.*"
+- takeScreenshot: ${SHOT}-T04-15mb
+- tapOn:
+    id: biz-bulk-pick
+- runFlow: {file: ../../../1155-isletme/pick-file.yaml, env: {FILE: bozuk.pdf}}
+- tapOn:
+    id: biz-bulk-upload
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-results|biz-bulk-error
+    timeout: 120000
+- takeScreenshot: ${SHOT}-T04-bozuk
+- assertNotVisible: ".*İnternet.*"
+- tapOn:
+    id: biz-bulk-done
+    optional: true
+
+# --- T5 ağ yokken yükle ---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-bulk
+- tapOn:
+    id: biz-bulk-pick
+- runFlow: {file: ../../../1155-isletme/pick-file.yaml, env: {FILE: ev.txt}}
+- setAirplaneMode: enabled
+- tapOn:
+    id: biz-bulk-upload
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-error
+    timeout: 60000
+- takeScreenshot: ${SHOT}-T05-agsiz
+- assertVisible:
+    id: biz-bulk-file-0
+- setAirplaneMode: disabled
+- back
+
+# --- T6 menü fotoğrafı: 12 ad, fiyat satırı olmamalı (H2), süre < 60 sn ---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-scan
+- tapOn:
+    id: biz-scan-mode-menu
+- tapOn:
+    id: biz-scan-gallery
+- tapOn:
+    text: "menu.*"
+    index: 0
+- tapOn:
+    id: biz-scan-start
+- extendedWaitUntil:
+    visible:
+      id: biz-scan-row-0|biz-scan-error
+    timeout: 60000
+- takeScreenshot: ${SHOT}-T06-menu-satirlar
+- runFlow:
+    when:
+      visible: "95 TL"
+    commands:
+      - takeScreenshot: ${SHOT}-X-H2-FIYAT-SATIR-OLDU
+- back
+
+# --- T7 QR menü: say, aç ---
+- tapOn:
+    id: biz-tab-outputs
+- tapOn:
+    id: biz-qr-menu
+- extendedWaitUntil:
+    visible:
+      id: biz-qr-sheet
+    timeout: 10000
+- takeScreenshot: ${SHOT}-T07-qr

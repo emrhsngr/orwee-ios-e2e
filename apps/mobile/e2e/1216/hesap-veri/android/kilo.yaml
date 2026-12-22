@@ -1,0 +1,50 @@
+# QA 1216 hesap-veri: a weight KG for today minus PREV days (0, 1 or 2) from the Kilo tab's "+": the sheet's day
+# arrows, "Değeri yaz" (only when the typed field is not already open: the button switches between wheel and field),
+# the typed value. The sheet's own testID is not in the Android tree (GCP run 18 Ara): its buttons are waited for.
+# env: KG, PREV, SHOT
+appId: host.exp.exponent
+---
+- tapOn:
+    id: tab-weight
+- tapOn:
+    id: weight-add
+- extendedWaitUntil:
+    visible:
+      id: weight-save
+    timeout: 8000
+- runFlow:
+    when:
+      true: ${Number(PREV) >= 1}
+    commands:
+      - tapOn:
+          id: weight-day-prev
+- runFlow:
+    when:
+      true: ${Number(PREV) >= 2}
+    commands:
+      - tapOn:
+          id: weight-day-prev
+- runFlow:
+    when:
+      notVisible:
+        id: weight-input
+    commands:
+      - tapOn:
+          id: weight-type
+- tapOn:
+    id: weight-input
+- eraseText: 8
+- inputText: ${KG}
+- takeScreenshot: ${SHOT}-sheet
+- hideKeyboard
+- tapOn:
+    id: weight-save
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible:
+        id: weight-save
+    commands:
+      - takeScreenshot: ${SHOT}-X-KILO-KAYDEDILMEDI
+      - back

@@ -1,0 +1,23 @@
+# 1216 abonelik-aile: Bugün → Ayarlar → Arkadaşını davet et. env: SHOT
+appId: host.exp.exponent
+---
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: settings-referral
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: settings-referral
+- extendedWaitUntil:
+    visible:
+      id: referral-code
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000

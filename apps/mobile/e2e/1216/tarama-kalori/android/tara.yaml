@@ -1,0 +1,79 @@
+# QA 1216 tarama-kalori: from Ana sayfa, "+" → photo → gallery → the newest picture (kos.py pushed the photo of this
+# step just before, touched so it sorts first) → waits for whatever the scan answers (result, "Bu doğru mu?", package
+# choice, an error state, the offline/queue state) and leaves the screen as it is: kos.py reads it.
+# The photo-analysis consent (first scan) is given, as a person who wants the scan would.
+# env: SHOT, MODE (mode-plate | mode-package; empty = the camera's default), WAIT_MS (default 90000)
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: fab-add
+- runFlow:
+    when:
+      visible:
+        id: ai-consent-check|ai-accept
+    commands:
+      - takeScreenshot: ${SHOT}-riza
+      - tapOn:
+          id: ai-consent-check
+          optional: true
+      - tapOn:
+          id: agreement-jump-end
+          optional: true
+      - tapOn:
+          id: ai-accept
+          optional: true
+      - tapOn:
+          id: ai-accept
+          optional: true
+- runFlow: ../../../1176/android/expo-izin.yaml
+- runFlow:
+    file: ../../../maestro/sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-kamera-izni
+- tapOn:
+    id: photo-tips-ok
+    optional: true
+- runFlow: ../../../1176/android/expo-izin.yaml
+- runFlow:
+    when:
+      true: ${MODE != ''}
+    commands:
+      - tapOn:
+          id: ${MODE}
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: capture-gallery|capture-gallery-inline
+    timeout: 15000
+- tapOn:
+    id: capture-gallery|capture-gallery-inline
+- runFlow:
+    file: ../../../1155-isletme/pick-photo.yaml
+- evalScript: ${output.t0 = Date.now()}
+- extendedWaitUntil:
+    visible:
+      id: result-loading
+    timeout: 4000
+    optional: true
+- takeScreenshot: ${SHOT}-yukleniyor
+- extendedWaitUntil:
+    visible:
+      id: save-to-log|result-choice|result-package-choice|result-empty|result-outage|result-offline|result-queued|result-rate|result-not-recognised|result-daily-limit|result-label-unreadable|result-no-consent|capture-notice
+    timeout: 90000
+    optional: true
+- evalScript: ${output.sure = String(Math.round((Date.now() - output.t0) / 1000))}
+# the first result may ask the training consent ("Orwee sizi tanısın"): "Şimdi değil"
+- runFlow:
+    when:
+      visible: "Orwee sizi tan.*"
+    commands:
+      - takeScreenshot: ${SHOT}-egitim-rizasi
+      - tapOn: "Şimdi değil"
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ${SHOT}-cevap-${output.sure}sn

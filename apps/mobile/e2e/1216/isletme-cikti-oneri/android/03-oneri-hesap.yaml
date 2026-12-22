@@ -1,0 +1,152 @@
+# 1216 isletme-cikti-oneri O1–O6, H2–H6 (Android, Expo Go): Öneriler in Turkish (pastane: Sütlaç / Limonata), retry,
+# Hesap: membership row ("N gün kaldı": expected from sub_end, RAPOR §4), language → English: Öneriler + Çıktılar + the
+# sheet in English; → Arabic: Öneriler (server answered "warming_up" for ar on 18 Ara: the quiet line + retry expected,
+# never an empty screen); back to Türkçe; kill-reopen keeps the language.
+# env: METRO, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: biz-products|biz-outputs|biz-advice|biz-account
+      SHOT: ${SHOT}-O0-acilis
+# --- O1 Öneriler TR ---
+- tapOn:
+    id: biz-tab-advice
+- extendedWaitUntil:
+    visible:
+      id: biz-advice
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: "advice-trend-.*|biz-advice-unchecked|biz-advice-error|biz-advice-empty"
+    timeout: 40000
+    optional: true
+- takeScreenshot: ${SHOT}-O1-oneri-tr
+- runFlow:
+    when:
+      visible:
+        id: biz-advice-error
+    commands:
+      - takeScreenshot: ${SHOT}-X-O1-ONERI-HATA
+      - tapOn:
+          id: biz-advice-error-retry
+      - takeScreenshot: ${SHOT}-O3-tekrar-dene
+- scroll
+- takeScreenshot: ${SHOT}-O1-oneri-tr-2
+- scroll
+- takeScreenshot: ${SHOT}-O1-oneri-tr-3
+# O2 leave and come back: a different order (owner 567), cards still in Turkish
+- tapOn:
+    id: biz-tab-outputs
+- tapOn:
+    id: biz-tab-advice
+- extendedWaitUntil:
+    visible:
+      id: "advice-trend-.*|biz-advice-unchecked"
+    timeout: 40000
+    optional: true
+- takeScreenshot: ${SHOT}-O2-oneri-tr-tekrar
+# --- H2 Hesap: membership ---
+- tapOn:
+    id: biz-tab-account
+- extendedWaitUntil:
+    visible:
+      id: biz-plan
+    timeout: 20000
+- takeScreenshot: ${SHOT}-H2-uyelik
+# --- H3 language → English ---
+- tapOn:
+    id: biz-account-language
+- extendedWaitUntil:
+    visible:
+      id: settings-language-screen
+    timeout: 10000
+- tapOn:
+    id: lang-en
+- back
+- extendedWaitUntil:
+    visible:
+      id: biz-account
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-H3-hesap-en
+- tapOn:
+    id: biz-tab-advice
+- extendedWaitUntil:
+    visible:
+      id: "advice-trend-.*|biz-advice-unchecked|biz-advice-error"
+    timeout: 40000
+    optional: true
+- takeScreenshot: ${SHOT}-O4-oneri-en
+- scroll
+- takeScreenshot: ${SHOT}-O4-oneri-en-2
+- tapOn:
+    id: biz-tab-outputs
+- extendedWaitUntil:
+    visible: "Rice pudding|Sütlaç"
+    timeout: 20000
+- takeScreenshot: ${SHOT}-H3-cikti-en
+- tapOn: "Rice pudding|Sütlaç"
+- extendedWaitUntil:
+    visible:
+      id: biz-output-sheet
+    timeout: 10000
+- takeScreenshot: ${SHOT}-H3-belgeler-en
+- tapOn:
+    id: "biz-output-[0-9]+-pdf"
+- extendedWaitUntil:
+    visible: "(Share|Gmail|Drive|Bluetooth|Copy).*"
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-H3-pdf-en-paylas
+- back
+- back
+# --- H4 language → Arabic: Öneriler ---
+- tapOn:
+    id: biz-tab-account
+- tapOn:
+    id: biz-account-language
+- tapOn:
+    id: lang-ar
+- back
+- tapOn:
+    id: biz-tab-advice
+- extendedWaitUntil:
+    visible:
+      id: "advice-trend-.*|biz-advice-unchecked|biz-advice-error|biz-advice-empty"
+    timeout: 40000
+    optional: true
+- takeScreenshot: ${SHOT}-O5-oneri-ar
+- runFlow:
+    when:
+      visible:
+        id: biz-advice-retry
+    commands:
+      - tapOn:
+          id: biz-advice-retry
+      - extendedWaitUntil:
+          visible:
+            id: "advice-trend-.*"
+          timeout: 20000
+          optional: true
+      - takeScreenshot: ${SHOT}-O5-oneri-ar-tekrar
+- scroll
+- takeScreenshot: ${SHOT}-O5-oneri-ar-2
+# --- back to Türkçe, kill-reopen keeps it ---
+- tapOn:
+    id: biz-tab-account
+- tapOn:
+    id: biz-account-language
+- tapOn:
+    id: lang-tr
+- back
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: biz-products|biz-login
+      SHOT: ${SHOT}-H5-yeniden-acilis
+- tapOn:
+    id: biz-tab-account
+- takeScreenshot: ${SHOT}-H5-dil-kalici

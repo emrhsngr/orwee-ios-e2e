@@ -1,0 +1,32 @@
+# 1216 saglik E1/E2/E4: izinler geri alındıktan sonra (koşucu: `adb shell pm revoke ai.orwee.app
+# android.permission.health.READ_STEPS` ... ya da HC ayarlarından "Tümünü kaldır") uygulama: adım "veri yok", yakılan 0,
+# hero-burned yok, çökme yok, sıfır yazmaz. Sonra Bağlantıyı kes (E4). env: SHOT
+appId: ai.orwee.app
+---
+- launchApp
+- openLink: orwee://settings/health
+- tapOn:
+    id: health-sync
+- openLink: orwee://today
+- extendedWaitUntil:
+    visible:
+      id: hero-card
+    timeout: 20000
+- assertNotVisible:
+    id: hero-burned
+- takeScreenshot: ${SHOT}-E2-izin-yok-kalan
+- swipe:
+    from:
+      id: limits-page
+    direction: LEFT
+    optional: true
+- takeScreenshot: ${SHOT}-E2-izin-yok-aktivite
+- openLink: orwee://health
+- takeScreenshot: ${SHOT}-E2-saglik-ekrani
+# E4: bağlantıyı kes
+- openLink: orwee://settings/health
+- tapOn:
+    id: health-disconnect
+- assertVisible:
+    id: health-settings-connect
+- takeScreenshot: ${SHOT}-E4-baglanti-kesildi

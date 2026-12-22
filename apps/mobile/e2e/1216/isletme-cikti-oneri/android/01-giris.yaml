@@ -1,0 +1,88 @@
+# 1216 isletme-cikti-oneri (Android, Expo Go): a business that ALREADY has an account opens the app on a new phone and
+# signs in with an e-mail code (no extra device code, owner 1191/1192). The account was opened by canli_api.py (kayit +
+# 2 approved products: Limonata 250 g, Sütlaç 150 g). Ends on Ürünler.
+# env: METRO, EMAIL, MAILPW, MAIL_PROVIDER, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: intro-video|onboarding-who|biz-login|biz-products
+      SHOT: ${SHOT}-00-acilis
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: onboarding-who
+    commands:
+      - tapOn:
+          id: who-business
+      - tapOn:
+          id: who-continue
+      - tapOn:
+          id: type-bakery
+      - scrollUntilVisible:
+          element:
+            id: business-name
+          direction: DOWN
+      - tapOn:
+          id: business-name
+      - inputText: Ayse Hanim Pastanesi QA
+      - hideKeyboard
+      - tapOn:
+          id: business-continue
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: legal-accept-box
+    commands:
+      - runFlow:
+          file: ../../../maestro/sub/accept-agreement.yaml
+          env:
+            ROW: legal-accept-box
+            APPROVE: legal-accept-approve
+            SHOT: ${SHOT}-01
+- tapOn:
+    id: biz-email
+- runFlow:
+    when:
+      visible:
+        id: biz-signup
+    commands:
+      - tapOn:
+          id: biz-email-switch
+- tapOn:
+    id: biz-email-input
+- inputText: ${EMAIL}
+- hideKeyboard
+- takeScreenshot: ${SHOT}-02-eposta
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: biz-send-code
+- extendedWaitUntil:
+    visible:
+      id: biz-code
+    timeout: 25000
+- runFlow:
+    file: ../../../1176/android/kod-isletme.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: "03"
+# H1: no device-code screen, straight to the products (the account has a test membership: no paywall)
+- extendedWaitUntil:
+    visible:
+      id: biz-products|offer-screen
+    timeout: 30000
+- takeScreenshot: ${SHOT}-04-urunler
+- runFlow:
+    when:
+      notVisible:
+        id: biz-products
+    commands:
+      - takeScreenshot: ${SHOT}-X-H1-URUNLER-ACILMADI

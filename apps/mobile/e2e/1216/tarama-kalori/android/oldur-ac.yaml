@@ -1,0 +1,16 @@
+# QA 1216 tarama-kalori: the app killed and opened again (Expo Go keeps the project's data), back on Ana sayfa.
+# env: METRO, SHOT
+appId: host.exp.exponent
+---
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: today-screen|result-screen|capture-screen|offer-screen
+      SHOT: ${SHOT}
+- tapOn:
+    id: streak-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true

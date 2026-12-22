@@ -1,0 +1,220 @@
+# 1216 abonelik-aile D1–D9 (Android, Expo Go, TR, canlı sunucu): davet kodu, iki gerçek hesapla.
+# Beklenen (apps/api src/monetize/service.ts): kod 8 harf, alfabe I/L/O/0/1 içermez; yeni hesapta "0 davet · 0 abone";
+# kendi kodu → "Kendi kodunuzu giremezsiniz."; olmayan kod → "Kod bulunamadı."; B, A'nın kodunu girer → "Davet kodu
+# eklendi.", giriş alanı kalkar (kişi başı bir kod); A'da "1 davet · 0 abone" (B ücretli abone değil: deneme/katalog
+# sayılmaz, ödül YOK); A, B'nin kodunu girer → "Bu kişiyi siz davet ettiniz." (karşılıklı yok). Sonunda iki hesap silinir.
+# env: METRO, EMAIL, MAILPW, EMAIL2, MAILPW2, SHOT
+appId: host.exp.exponent
+---
+# ---------- A: kayıt, kendi kodu
+- runFlow:
+    file: kayit-odemeye.yaml
+    env:
+      TAG: "DA"
+- runFlow:
+    file: bugune-gec.yaml
+- runFlow: davet-ekrani.yaml
+- takeScreenshot: ${SHOT}-D01-A-davet-ekrani
+- assertVisible:
+    id: referral-code
+    text: "[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}"
+- assertVisible:
+    id: referral-stats
+    text: "0 davet . 0 abone"
+- copyTextFrom:
+    id: referral-code
+- evalScript: ${output.refA = maestro.copiedText}
+- scrollUntilVisible:
+    element:
+      id: referral-input
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: referral-input
+- inputText: ${output.refA}
+- hideKeyboard
+- tapOn:
+    id: referral-apply
+- extendedWaitUntil:
+    visible: "Kendi kodunuzu giremezsiniz\\."
+    timeout: 15000
+- takeScreenshot: ${SHOT}-D02-A-kendi-kodu
+- tapOn:
+    id: referral-input
+- eraseText: 20
+- inputText: "ZZZZZZZZ"
+- hideKeyboard
+- tapOn:
+    id: referral-apply
+- extendedWaitUntil:
+    visible: "Kod bulunamad.\\."
+    timeout: 15000
+- takeScreenshot: ${SHOT}-D03-A-olmayan-kod
+- back
+- runFlow:
+    file: ../../../1155/signout.yaml
+# ---------- B: kayıt, A'nın kodu
+- clearState
+- runFlow:
+    file: kayit-odemeye.yaml
+    env:
+      TAG: "DB"
+      EMAIL: ${EMAIL2}
+      MAILPW: ${MAILPW2}
+- runFlow:
+    file: bugune-gec.yaml
+- runFlow: davet-ekrani.yaml
+- takeScreenshot: ${SHOT}-D04-B-davet-ekrani
+- copyTextFrom:
+    id: referral-code
+- evalScript: ${output.refB = maestro.copiedText}
+- assertTrue: ${output.refB != output.refA}
+- scrollUntilVisible:
+    element:
+      id: referral-input
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: referral-input
+- inputText: ${output.refA.toLowerCase()}
+- hideKeyboard
+- tapOn:
+    id: referral-apply
+- extendedWaitUntil:
+    visible: "Davet kodu eklendi\\."
+    timeout: 15000
+- takeScreenshot: ${SHOT}-D05-B-A-kodu-eklendi
+- extendedWaitUntil:
+    notVisible:
+      id: referral-input
+    timeout: 10000
+- takeScreenshot: ${SHOT}-D05b-B-giris-alani-kalkti
+- back
+- runFlow:
+    file: ../../../1155/signout.yaml
+# ---------- A yeniden: sayaç, karşılıklı kod
+- clearState
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: intro-video|onboarding-who|welcome-signin
+      SHOT: ${SHOT}-D06-ac
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-signin|who-signin|onboarding-who
+    timeout: 30000
+- tapOn:
+    id: welcome-signin|who-signin
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: onboarding-who
+    commands:
+      - tapOn:
+          id: who-personal
+      - tapOn:
+          id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- runFlow:
+    file: ../../../1176/android/giris.yaml
+    env:
+      TAG: DA2
+- runFlow:
+    file: bugune-gec.yaml
+- runFlow: davet-ekrani.yaml
+- takeScreenshot: ${SHOT}-D06-A-sayac
+- assertVisible:
+    id: referral-code
+    text: ${output.refA}
+- assertVisible:
+    id: referral-stats
+    text: "1 davet . 0 abone"
+- runFlow:
+    when:
+      visible:
+        id: referral-claim-.*
+    commands:
+      - takeScreenshot: ${SHOT}-X-D06-ODUL-UCRETSIZ-ABONEYE-VERILDI
+- scrollUntilVisible:
+    element:
+      id: referral-input
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: referral-input
+- inputText: ${output.refB}
+- hideKeyboard
+- tapOn:
+    id: referral-apply
+- extendedWaitUntil:
+    visible: "Bu ki.iyi siz davet ettiniz\\."
+    timeout: 15000
+- takeScreenshot: ${SHOT}-D07-A-karsilikli-red
+# öldür-aç: sayaç sunucudan, aynı
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: today-screen|offer-screen|pretrial-try
+      SHOT: ${SHOT}-D08-oldur-ac
+- runFlow:
+    file: bugune-gec.yaml
+- runFlow: davet-ekrani.yaml
+- assertVisible:
+    id: referral-stats
+    text: "1 davet . 0 abone"
+- takeScreenshot: ${SHOT}-D08-A-sayac-kalici
+- back
+- runFlow:
+    file: hesap-sil.yaml
+    env:
+      SHOT: ${SHOT}-D09-A
+# ---------- B yeniden: sil
+- clearState
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: intro-video|onboarding-who|welcome-signin
+      SHOT: ${SHOT}-D09-ac
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-signin|who-signin|onboarding-who
+    timeout: 30000
+- tapOn:
+    id: welcome-signin|who-signin
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: onboarding-who
+    commands:
+      - tapOn:
+          id: who-personal
+      - tapOn:
+          id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- runFlow:
+    file: ../../../1176/android/giris.yaml
+    env:
+      TAG: DB2
+      EMAIL: ${EMAIL2}
+      MAILPW: ${MAILPW2}
+- runFlow:
+    file: bugune-gec.yaml
+- runFlow:
+    file: hesap-sil.yaml
+    env:
+      SHOT: ${SHOT}-D09-B

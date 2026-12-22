@@ -1,0 +1,36 @@
+# 1216 saglik W1/W6: uygulamada 250 ml su → Health Connect'e Hydration 250 ml (kaynak Orwee) yazılır; geri okunurken çift
+# sayılmaz (su kartı = önceki + 250, Toolbox'un 500'ü bir kez). Önkoşul: 01-bagla-oku.yaml (bağlı).
+# HC tarafı: koşucu bu akıştan sonra `adb shell am start -a android.health.connect.action.HEALTH_HOME_SETTINGS` açar ve
+# hc-kayit.yaml ile Veri ve erişim → Hidrasyon kaydını kareler. env: SHOT
+appId: ai.orwee.app
+---
+- launchApp
+- openLink: orwee://today
+- extendedWaitUntil:
+    visible:
+      id: hero-card
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: water-card
+- takeScreenshot: ${SHOT}-W1-su-once
+- tapOn:
+    id: water-plus
+- tapOn:
+    id: water-preset-250
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOT}-W1-su-sonra
+# yazma: 1,2 sn gecikme; sonra zorla eşitle ve tekrar oku (W6: çift sayım yok)
+- openLink: orwee://settings/health
+- tapOn:
+    id: health-sync
+- extendedWaitUntil:
+    visible:
+      id: never-there-saglik
+    timeout: 4000
+    optional: true
+- openLink: orwee://today
+- scrollUntilVisible:
+    element:
+      id: water-card
+- takeScreenshot: ${SHOT}-W6-su-eslitleme-sonrasi

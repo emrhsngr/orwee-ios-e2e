@@ -1,0 +1,42 @@
+# QA 1216 hesap-veri: one meal on the selected day, as a person adds it without a photo (no paid call): + search →
+# a real word → the first food (foods come before dishes) → result → "Günlüğe kaydet". The first meal of a day can
+# open the streak sheet (Devam). env: WORD, SHOT
+appId: host.exp.exponent
+---
+- tapOn:
+    id: fab-search
+- extendedWaitUntil:
+    visible:
+      id: food-search-input
+    timeout: 10000
+- tapOn:
+    id: food-search-input
+- inputText: ${WORD}
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: "food-(?!search).+"
+    timeout: 15000
+- takeScreenshot: ${SHOT}-arama
+- tapOn:
+    id: "food-(?!search).+"
+- extendedWaitUntil:
+    visible:
+      id: save-to-log
+    timeout: 30000
+- takeScreenshot: ${SHOT}-sonuc
+- tapOn:
+    id: save-to-log
+- extendedWaitUntil:
+    visible: "Devam"
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: "Devam"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000

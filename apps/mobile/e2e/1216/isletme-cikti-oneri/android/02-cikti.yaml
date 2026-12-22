@@ -1,0 +1,196 @@
+# 1216 isletme-cikti-oneri C1–C9 (Android, Expo Go): Çıktılar like a person: the list (2 approved products), the QR
+# menu row, Sütlaç's documents (PDF / image / Word / card / Excel / JSON through the share sheet), the QR sheet, the
+# menu page opened in the browser (values on the page are compared with RAPOR §2 by the reader), "Download all",
+# kill-reopen. Values: the documents' CONTENT is checked by canli_api.py cikti (same signed links the app gets).
+# env: METRO, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: biz-products|biz-outputs|biz-advice|biz-account
+      SHOT: ${SHOT}-C0-acilis
+- tapOn:
+    id: biz-tab-outputs
+- extendedWaitUntil:
+    visible:
+      id: biz-outputs
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Sütlaç"
+    timeout: 20000
+- takeScreenshot: ${SHOT}-C1-liste
+- assertVisible: "Limonata"
+- assertVisible:
+    id: biz-qr-menu
+# C2 the QR row says 2 products on the menu (2 approved)
+- assertVisible:
+    id: biz-qr-menu-count
+    text: ".*2.*"
+# --- C3 Sütlaç: every document through the share sheet ---
+- tapOn: "Sütlaç"
+- extendedWaitUntil:
+    visible:
+      id: biz-output-sheet
+    timeout: 10000
+- takeScreenshot: ${SHOT}-C3-belgeler
+- tapOn:
+    id: "biz-output-[0-9]+-pdf"
+- extendedWaitUntil:
+    visible: "(Share|Paylaş|Gmail|Drive|Bluetooth|Kopyala|Copy).*"
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-C3-pdf-paylas
+- runFlow:
+    when:
+      notVisible: "(Share|Paylaş|Gmail|Drive|Bluetooth|Kopyala|Copy).*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-C3-PDF-PAYLASIM-ACILMADI
+- back
+- extendedWaitUntil:
+    visible:
+      id: biz-output-sheet
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: biz-output-sheet
+    commands:
+      - tapOn: "Sütlaç"
+- tapOn:
+    id: "biz-output-[0-9]+-docx"
+- extendedWaitUntil:
+    visible: "(Share|Paylaş|Gmail|Drive|Bluetooth|Kopyala|Copy).*"
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-C3-word-paylas
+- back
+- runFlow:
+    when:
+      notVisible:
+        id: biz-output-sheet
+    commands:
+      - tapOn: "Sütlaç"
+- scrollUntilVisible:
+    element:
+      id: "biz-output-[0-9]+-xlsx"
+    direction: DOWN
+    optional: true
+- tapOn:
+    id: "biz-output-[0-9]+-xlsx"
+- extendedWaitUntil:
+    visible: "(Share|Paylaş|Gmail|Drive|Bluetooth|Kopyala|Copy).*"
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-C3-excel-paylas
+- back
+# close the sheet (its X), back to the list
+- runFlow:
+    when:
+      visible:
+        id: biz-output-sheet
+    commands:
+      - back
+- runFlow:
+    when:
+      notVisible:
+        id: biz-outputs
+    commands:
+      - takeScreenshot: ${SHOT}-C3-geri-sonrasi
+      - runFlow:
+          file: ../../../1176/android/ac.yaml
+          env:
+            WAIT: biz-outputs|biz-products
+            SHOT: ${SHOT}-C3-donus
+      - tapOn:
+          id: biz-tab-outputs
+# --- C5 QR sheet + the menu page in the browser ---
+- extendedWaitUntil:
+    visible:
+      id: biz-qr-menu
+    timeout: 15000
+- tapOn:
+    id: biz-qr-menu
+- extendedWaitUntil:
+    visible:
+      id: biz-qr-image
+    timeout: 10000
+- takeScreenshot: ${SHOT}-C5-qr
+- assertVisible:
+    id: biz-qr-url
+    text: "business.orwee.ai/m/.*"
+- tapOn:
+    id: biz-qr-open
+# a new phone's Chrome shows its first-run page once
+- extendedWaitUntil:
+    visible: "(Hesap olmadan kullan|Use without an account|Sütlaç|Limonata).*"
+    timeout: 20000
+    optional: true
+- tapOn:
+    text: "Hesap olmadan kullan|Use without an account"
+    optional: true
+- tapOn:
+    text: "(Hayır, teşekkürler|No thanks|Anladım|Got it)"
+    optional: true
+- extendedWaitUntil:
+    visible: "(Sütlaç|Limonata).*"
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-C6-menu-sayfasi
+- runFlow:
+    when:
+      notVisible: "(Sütlaç|Limonata).*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-C6-MENU-SAYFASI-ACILMADI
+- scroll
+- takeScreenshot: ${SHOT}-C6-menu-sayfasi-2
+- back
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: biz-outputs|biz-qr-sheet|biz-products
+      SHOT: ${SHOT}-C6-donus
+- runFlow:
+    when:
+      visible:
+        id: biz-qr-sheet
+    commands:
+      - back
+# --- C7 Download all (ZIP of PDFs) ---
+- runFlow:
+    when:
+      notVisible:
+        id: biz-outputs
+    commands:
+      - tapOn:
+          id: biz-tab-outputs
+- tapOn:
+    id: biz-outputs-all
+- extendedWaitUntil:
+    visible:
+      id: biz-archive-sheet
+    timeout: 10000
+- takeScreenshot: ${SHOT}-C7-hepsi
+- tapOn:
+    id: biz-archive-pdf
+- extendedWaitUntil:
+    visible: "(Share|Paylaş|Gmail|Drive|Bluetooth|Kopyala|Copy).*"
+    timeout: 40000
+    optional: true
+- takeScreenshot: ${SHOT}-C7-zip-paylas
+- back
+- back
+# --- C8 kill and reopen: the list is still there ---
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: biz-products|biz-outputs|biz-login
+      SHOT: ${SHOT}-C8-yeniden-acilis
+- tapOn:
+    id: biz-tab-outputs
+- extendedWaitUntil:
+    visible: "Sütlaç"
+    timeout: 20000
+- takeScreenshot: ${SHOT}-C8-kalici

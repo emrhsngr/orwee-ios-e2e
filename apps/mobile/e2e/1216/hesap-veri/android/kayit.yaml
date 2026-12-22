@@ -1,0 +1,98 @@
+# QA 1216 hesap-veri (Android Expo Go): a new personal account the way a person makes one — film skipped, "Bireysel",
+# e-mail code (the real mail), backup YES (KARARLAR §3 [1073]), the sign-up questions, the terms read to the end, the
+# plan screen (test build: the server test membership, BRIF "Dev: skip" accepted), ends on Bugün.
+# Same steps as e2e/1176/android/oturum-iki-cihaz.yaml's start. env: METRO, EMAIL, MAILPW, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: intro-video|onboarding-who
+      SHOT: ${SHOT}-00-acilis
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- tapOn:
+    id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- runFlow:
+    file: ../../../1176/android/giris.yaml
+    env:
+      TAG: "kayit"
+- extendedWaitUntil:
+    visible:
+      id: backup-yes
+    timeout: 30000
+- takeScreenshot: ${SHOT}-01-yedek-onayi
+- tapOn:
+    id: backup-yes
+- runFlow:
+    file: ../../../1176/android/sorular.yaml
+    env:
+      LIMIT: "99"
+      SHOT: ${SHOT}-ob
+- tapOn:
+    id: legal-accept-box
+- tapOn:
+    id: agreement-jump-end
+- tapOn:
+    id: legal-accept-approve
+    enabled: true
+- tapOn:
+    id: ob-first-scan
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: pretrial-next|offer-screen
+    timeout: 60000
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: offer-terms-check
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: offer-terms-check
+    commands:
+      - tapOn:
+          id: offer-terms-check
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: offer-terms-approve
+          enabled: true
+- tapOn:
+    id: offer-consents-waiver
+- tapOn:
+    id: offer-start
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet
+    timeout: 30000
+- tapOn:
+    id: ai-decline
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- takeScreenshot: ${SHOT}-02-bugun-bos

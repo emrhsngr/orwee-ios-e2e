@@ -1,0 +1,111 @@
+# 1216 saglik (iOS, ios-sim-tester derlemesi ai.orwee.app): Ayarlar → Sağlık → Bağlan → HealthKit izni → Ana sayfa
+# değerleri; yazma: 1 bardak su (W1) ve izin sonrası öldür-aç (E5). Önkoşul: kayıt soruları bitmiş (1176/ios/sorular.yaml,
+# Sağlık adımı "Atla"), 00-saglik-veri.yaml koşulmuş. Beklenen (RAPOR.md §3): adım 6.500; "300 kcal eklendi";
+# Kalan = hedef + 300 − yenen; su = uygulamadaki + 500 mL. env: SHOT
+appId: ai.orwee.app
+---
+- launchApp
+- openLink: orwee://settings/health
+- extendedWaitUntil:
+    visible:
+      id: health-settings-screen
+    timeout: 20000
+- takeScreenshot: ${SHOT}-S0-ayarlar-saglik-once
+- tapOn:
+    id: health-settings-connect
+# HealthKit izin sayfası
+- extendedWaitUntil:
+    visible:
+      text: "(Turn On All|Tümünü Aç|Tümünü Etkinleştir)"
+    timeout: 15000
+    optional: true
+- takeScreenshot: ${SHOT}-S0-healthkit-izin
+- tapOn:
+    text: "(Turn On All|Tümünü Aç|Tümünü Etkinleştir)"
+    optional: true
+- tapOn:
+    text: "(Allow|İzin Ver)"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: health-status
+    timeout: 20000
+- takeScreenshot: ${SHOT}-S1-bagli
+- tapOn:
+    id: health-sync
+    optional: true
+- openLink: orwee://today
+- extendedWaitUntil:
+    visible:
+      id: hero-card
+    timeout: 20000
+- takeScreenshot: ${SHOT}-S2-S3-kalan-yakilan
+- assertVisible:
+    id: hero-burned
+- swipe:
+    from:
+      id: limits-page
+    direction: LEFT
+    optional: true
+- takeScreenshot: ${SHOT}-S1-aktivite-adim
+- scrollUntilVisible:
+    element:
+      id: water-card
+- takeScreenshot: ${SHOT}-S8-su-once
+# W1: bir bardak su ekle → Sağlık'a 250 mL yazılmalı; su kartı +250 (Sağlık'taki 500 çift sayılmamalı)
+- tapOn:
+    id: water-plus
+- tapOn:
+    id: water-preset-250
+- waitForAnimationToEnd
+- takeScreenshot: ${SHOT}-W1-W6-su-sonra
+# yazmanın gitmesi için bekle (1,2 sn gecikme + eşitleme)
+- extendedWaitUntil:
+    visible:
+      id: never-there-saglik
+    timeout: 5000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: plan-card
+- takeScreenshot: ${SHOT}-S9-S11-plan
+# S4: Yakılanları hedefe ekle kapalı → hero-burned kaybolur
+- openLink: orwee://settings/health
+- tapOn:
+    id: health-add-burned
+- openLink: orwee://today
+- extendedWaitUntil:
+    visible:
+      id: hero-card
+    timeout: 20000
+- assertNotVisible:
+    id: hero-burned
+- takeScreenshot: ${SHOT}-S4-kalan-yakilansiz
+- openLink: orwee://settings/health
+- tapOn:
+    id: health-add-burned
+# E5: öldür-aç
+- stopApp
+- launchApp
+- openLink: orwee://today
+- extendedWaitUntil:
+    visible:
+      id: hero-burned
+    timeout: 30000
+- takeScreenshot: ${SHOT}-E5-oldur-ac
+# W1 doğrulama: Sağlık → Su → Orwee kaynaklı 250 mL
+- launchApp:
+    appId: com.apple.Health
+- tapOn:
+    text: "(Browse|Göz At)"
+- tapOn:
+    text: "(Search|Ara)"
+- inputText: "Su"
+- tapOn:
+    text: "(Water|Su)"
+    index: 0
+- takeScreenshot: ${SHOT}-W1-saglik-su
+- tapOn:
+    text: "(Show All Data|Tüm Verileri Göster)"
+    optional: true
+- takeScreenshot: ${SHOT}-W1-saglik-su-kayitlar

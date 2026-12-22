@@ -1,0 +1,39 @@
+# QA 1216 tarama-kalori: "Düzelt" → (the choices sheet of a photo result → "Daha fazla düzelt") → the Düzelt screen,
+# the first component's grams typed as GRAM; kos.py reads the line and the total, then "Tamam" back to the result.
+# env: SHOT, GRAM
+appId: host.exp.exponent
+---
+- scrollUntilVisible:
+    element:
+      id: result-fix
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: result-fix
+- extendedWaitUntil:
+    visible:
+      id: fix-sheet|adjust-screen
+    timeout: 8000
+- tapOn:
+    id: fix-more
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: adjust-screen
+    timeout: 8000
+- takeScreenshot: ${SHOT}-once
+- scrollUntilVisible:
+    element:
+      id: "grams-input-.*"
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: "grams-input-.*"
+    index: 0
+- eraseText: 8
+- inputText: ${GRAM}
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-sonra

@@ -1,0 +1,20 @@
+# QA 1216 tarama-kalori: result X → "Kaydetmeden çık" asked → Çık → Ana sayfa (nothing logged).
+# env: SHOT
+appId: host.exp.exponent
+---
+- tapOn:
+    id: result-close|capture-close
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-soru
+- tapOn:
+    text: "Kaydetmeden çık|KAYDETMEDEN ÇIK|Çık|ÇIK"
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+- takeScreenshot: ${SHOT}

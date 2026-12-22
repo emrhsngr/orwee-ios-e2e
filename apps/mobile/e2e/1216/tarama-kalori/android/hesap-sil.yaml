@@ -1,0 +1,25 @@
+# QA 1216 tarama-kalori: Ayarlar → Hesap → Hesabı sil → Kalıcı olarak sil (the test account is removed at the end).
+# env: SHOT
+appId: host.exp.exponent
+---
+- tapOn:
+    id: tab-today
+    optional: true
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-account
+- tapOn:
+    id: account-delete
+- tapOn: "Kalıcı olarak sil|KALICI OLARAK SİL"
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|welcome-signin|onboarding-who|intro-video
+    timeout: 30000
+- takeScreenshot: ${SHOT}

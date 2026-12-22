@@ -1,0 +1,103 @@
+# QA 1216 bildirim-ayar-birim Y-G134 (Android): en büyük sistem yazısı (font_scale 2.0, run_ayar.py adb ile kurar ve
+# geri alır). ayar-birim.yaml'ın açtığı hesapla, veri silinmeden: Ayarlar ekranları + kilo + su, kare kare.
+# Geçti = kesik / üst üste binen / taşan yazı yok (kareler gözle). env: METRO, SHOT
+appId: host.exp.exponent
+---
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: today-screen|nudge-sheet|legal-update|settings-screen
+      SHOT: ${SHOT}-G134-00-acilis
+- tapOn:
+    id: nudge-close
+    optional: true
+- tapOn:
+    id: tab-today
+    optional: true
+- takeScreenshot: ${SHOT}-G134-01-ana-sayfa
+- scrollUntilVisible:
+    element:
+      id: water-card
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+    optional: true
+- takeScreenshot: ${SHOT}-G134-02-ana-sayfa-su
+- tapOn:
+    id: tab-weight
+- takeScreenshot: ${SHOT}-G134-03-kilo
+- tapOn:
+    id: weight-add
+    optional: true
+- takeScreenshot: ${SHOT}-G134-04-kilo-penceresi
+- back
+- tapOn:
+    id: tab-today
+- scrollUntilVisible:
+    element:
+      id: open-settings
+    direction: UP
+    timeout: 10000
+    visibilityPercentage: 50
+- tapOn:
+    id: open-settings
+- takeScreenshot: ${SHOT}-G134-05-ayarlar-1
+- scroll
+- takeScreenshot: ${SHOT}-G134-06-ayarlar-2
+- scroll
+- takeScreenshot: ${SHOT}-G134-07-ayarlar-3
+- scroll
+- takeScreenshot: ${SHOT}-G134-08-ayarlar-4
+- scrollUntilVisible:
+    element:
+      id: settings-notifications
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-notifications
+- takeScreenshot: ${SHOT}-G134-09-bildirimler
+- scroll
+- takeScreenshot: ${SHOT}-G134-10-bildirimler-2
+- back
+- scrollUntilVisible:
+    element:
+      id: settings-water
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-water
+- takeScreenshot: ${SHOT}-G134-11-su-ayari
+- back
+- scrollUntilVisible:
+    element:
+      id: settings-language
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-language
+- takeScreenshot: ${SHOT}-G134-12-dil-birim
+- back
+- scrollUntilVisible:
+    element:
+      id: settings-support
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-support
+- takeScreenshot: ${SHOT}-G134-13-destek
+- back
+- scrollUntilVisible:
+    element:
+      id: settings-goals
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-goals
+- takeScreenshot: ${SHOT}-G134-14-hedefler
+- back

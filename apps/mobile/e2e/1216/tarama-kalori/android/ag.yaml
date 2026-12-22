@@ -1,0 +1,16 @@
+# QA 1216 tarama-kalori: Android airplane mode (Metro comes through adb reverse and keeps working). ON = true | false
+# env: ON
+appId: host.exp.exponent
+---
+- runFlow:
+    when:
+      true: ${ON == 'true'}
+    commands:
+      - setAirplaneMode: enabled
+- runFlow:
+    when:
+      true: ${ON != 'true'}
+    commands:
+      - setAirplaneMode: disabled
+- waitForAnimationToEnd:
+    timeout: 3000

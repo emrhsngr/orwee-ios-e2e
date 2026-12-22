@@ -1,0 +1,359 @@
+# QA 1216 tarama-kalori — iOS simülatör (tester derlemesi), Android android/*.yaml adımlarının tek dosyalık karşılığı.
+# Koşturan: ios-testci (1176/ios/run-1176.sh, FLOW=../../1216/tarama-kalori/ios/tarama-kalori). Değerler karelerden
+# okunur ve docs/qa/1216/tarama-kalori/RAPOR.md'deki önceden hesaplanmış değerle (referans.ts) karşılaştırılır.
+# Sıra: kayıt → ödeme geçişi → rıza VER → mercimek çorbası fotoğrafı (1 ücretli) → "Bu doğru mu?" ise 1. seçenek →
+# porsiyon 1 → 2 → Düzelt: ilk satır 100 g → Kaydet → Ana sayfa → öldür-aç → sezar salata fotoğrafı (1 ücretli) → 2.
+# seçenek varsa o → Kaydet → Ana sayfa toplamı → ilk kaydı sil → toplam → etiket fotoğrafı (ücretsiz) → 473 kcal → hesap sil.
+# Ücretli tarama: 2. Sapma kareleri "X-" önekli; akış durmaz. env: EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: unset
+      camera: allow
+      photos: allow
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 180000
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 60000
+- runFlow:
+    file: ../../../maestro/1162/signup.yaml
+    env:
+      SHOT: ${SHOT}-kayit
+- runFlow:
+    file: ../../../1176/ios/odeme-gec.yaml
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet|ai-consent-sheet
+    timeout: 60000
+- tapOn:
+    id: capture-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- tapOn:
+    id: streak-close
+    optional: true
+- takeScreenshot: ${SHOT}-T00-ana-sayfa-bos
+
+# --- T1 mercimek çorbası: rıza, galeri, cevap ---
+- addMedia:
+    - ../../../../assets/dishes/mercimek-corbasi.jpg
+- tapOn:
+    id: fab-add
+- tapOn:
+    id: ai-consent-check
+    optional: true
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: ai-accept
+    optional: true
+- tapOn:
+    id: ai-accept
+    optional: true
+- runFlow:
+    file: ../../../maestro/sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-kamera-izni
+- tapOn:
+    id: photo-tips-ok
+    optional: true
+- tapOn:
+    id: mode-plate
+    optional: true
+- runFlow:
+    file: ../../../1176/ios/galeri.yaml
+    env:
+      SHOT: ${SHOT}-T1
+- extendedWaitUntil:
+    visible:
+      id: save-to-log|result-choice|result-empty|result-outage|result-rate|result-not-recognised
+    timeout: 120000
+    optional: true
+- runFlow:
+    when:
+      visible: "Orwee sizi tan.*"
+    commands:
+      - tapOn: "Şimdi değil"
+- takeScreenshot: ${SHOT}-T1-cevap
+# T2 "Bu doğru mu?": the first row (its kcal is on this frame) → the result must show the same name and kcal
+- runFlow:
+    when:
+      visible:
+        id: choice-0
+    commands:
+      - takeScreenshot: ${SHOT}-T2-secenekler
+      - tapOn:
+          id: choice-0
+      - extendedWaitUntil:
+          visible:
+            id: save-to-log
+          timeout: 30000
+      - takeScreenshot: ${SHOT}-T2-secilen-0
+- runFlow:
+    when:
+      visible: "Orwee sizi tan.*"
+    commands:
+      - tapOn: "Şimdi değil"
+- takeScreenshot: ${SHOT}-T3-sonuc-porsiyon-1
+# T3 porsiyon 1 → 2: kcal and every macro ×2
+- tapOn:
+    id: portion-inc
+- tapOn:
+    id: portion-inc
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-T3-sonuc-porsiyon-2
+- tapOn:
+    id: portion-dec
+- tapOn:
+    id: portion-dec
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-T3-sonuc-porsiyon-1-geri
+# T4 Düzelt: the first line 100 g → line kcal = its kcal/100 g
+- scrollUntilVisible:
+    element:
+      id: result-fix
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: result-fix
+- tapOn:
+    id: fix-more
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: adjust-screen
+    timeout: 8000
+- takeScreenshot: ${SHOT}-T4-duzelt-once
+- tapOn:
+    id: "grams-input-.*"
+    index: 0
+- eraseText: 8
+- inputText: "100"
+- tapOn:
+    id: adjust-kcal
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-T4-duzelt-100g
+- tapOn:
+    id: adjust-done
+- extendedWaitUntil:
+    visible:
+      id: save-to-log
+    timeout: 10000
+- takeScreenshot: ${SHOT}-T4-sonuc-100g
+# T5 Kaydet → Ana sayfa
+- scrollUntilVisible:
+    element:
+      id: save-to-log
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: save-to-log
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- tapOn:
+    id: streak-close
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ${SHOT}-T5-ana-sayfa-1-kayit
+- scrollUntilVisible:
+    element:
+      id: "entry-.*"
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+    optional: true
+- takeScreenshot: ${SHOT}-T5-ana-sayfa-1-kayit-liste
+# T6 öldür-aç: the entry and the total stay
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 60000
+- tapOn:
+    id: streak-close
+    optional: true
+- takeScreenshot: ${SHOT}-T6-oldur-ac
+- scrollUntilVisible:
+    element:
+      id: "entry-.*"
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+    optional: true
+- takeScreenshot: ${SHOT}-T6-oldur-ac-liste
+- scrollUntilVisible:
+    element:
+      id: fab-add
+    direction: UP
+    timeout: 8000
+    optional: true
+
+# --- T7 sezar salata: second paid scan, the 2nd option when asked ---
+- addMedia:
+    - ../../../../assets/dishes/sezar-salata.jpg
+- tapOn:
+    id: fab-add
+- tapOn:
+    id: photo-tips-ok
+    optional: true
+- tapOn:
+    id: mode-plate
+    optional: true
+- runFlow:
+    file: ../../../1176/ios/galeri.yaml
+    env:
+      SHOT: ${SHOT}-T7
+- extendedWaitUntil:
+    visible:
+      id: save-to-log|result-choice|result-empty|result-outage|result-rate|result-not-recognised
+    timeout: 120000
+    optional: true
+- takeScreenshot: ${SHOT}-T7-cevap
+- runFlow:
+    when:
+      visible:
+        id: choice-1
+    commands:
+      - tapOn:
+          id: choice-1
+      - extendedWaitUntil:
+          visible:
+            id: save-to-log
+          timeout: 30000
+      - takeScreenshot: ${SHOT}-T7-secilen-1
+- takeScreenshot: ${SHOT}-T7-sonuc
+- scrollUntilVisible:
+    element:
+      id: save-to-log
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: save-to-log
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- tapOn:
+    id: streak-close
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ${SHOT}-T8-ana-sayfa-2-kayit
+- scrollUntilVisible:
+    element:
+      id: "entry-.*"
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+    optional: true
+- takeScreenshot: ${SHOT}-T8-ana-sayfa-2-kayit-liste
+# T9 the first entry deleted → the total drops by exactly its kcal
+- longPressOn:
+    id: "entry-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: entry-sheet
+    timeout: 6000
+    optional: true
+- tapOn:
+    id: entry-delete
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ${SHOT}-T9-sil-sonra-liste
+- scrollUntilVisible:
+    element:
+      id: today-kcal
+    direction: UP
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-T9-sil-sonra-toplam
+
+# --- T10 besin etiketi (ücretsiz, §6): 473 kcal / 100 g ---
+- addMedia:
+    - ../../../fixtures/etiket.jpg
+- tapOn:
+    id: fab-add
+- tapOn:
+    id: photo-tips-ok
+    optional: true
+- tapOn:
+    id: mode-package
+- runFlow:
+    file: ../../../1176/ios/galeri.yaml
+    env:
+      SHOT: ${SHOT}-T10
+- extendedWaitUntil:
+    visible:
+      id: save-to-log|label-retake|result-empty|result-outage|result-not-recognised
+    timeout: 120000
+    optional: true
+- takeScreenshot: ${SHOT}-T10-etiket
+- runFlow:
+    when:
+      notVisible: ".*473.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-T10-ETIKETTEKI-473-KCAL-YOK
+- tapOn:
+    id: result-close
+    optional: true
+- tapOn:
+    text: "Kaydetmeden çık|Çık"
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+
+# --- hesap sil ---
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-account
+- tapOn:
+    id: account-delete
+- tapOn: "Kalıcı olarak sil|KALICI OLARAK SİL"
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|welcome-signin|onboarding-who|intro-video
+    timeout: 30000
+- takeScreenshot: ${SHOT}-T11-hesap-silindi

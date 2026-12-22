@@ -1,0 +1,655 @@
+# QA 1216 topluluk (Android Expo Go, canlı API) — İKİ telefon: A ve B ayrı emülatörlerde, adım adım. Koşucu
+# (../kos_iki_cihaz.py) her adımda bu akışı ilgili telefonda ADIM=<ad> ile çağırır, adımlar arası bekleme ve süre ölçümünü
+# kendisi yapar. Beklenen değerler: docs/qa/1216/topluluk/RAPOR.md (sunucu doğrusu api_iki_hesap.py). Beklenenden sapan
+# her adım "X-" karesi bırakır, akış durmaz.
+# env: ADIM, METRO, SHOT, EMAIL, MAILPW, KOD=mail, AD (görünen ad), KADI (kullanıcı adı), ALINMIS (diğerinin adı),
+#      METIN, FOTO_METIN, KOD8 (davet kodu), ISTEK, YORUM, KUFUR
+appId: host.exp.exponent
+---
+# ---------------------------------------------------------------- kayit: yeni kurulum → kişisel hesap → Bugün
+- runFlow:
+    when:
+      true: ${ADIM == 'kayit'}
+    file: ../../../1176/android/kisisel-kayit.yaml
+
+# her diğer adım: proje açılır (Expo Go verisi durur), Topluluk sekmesi
+- runFlow:
+    when:
+      true: ${ADIM != 'kayit' && ADIM != 'grup-gir' && ADIM != 'hesap-sil'}
+    commands:
+      - runFlow:
+          file: ../../../1176/android/ac.yaml
+          env:
+            WAIT: tab-community|today-screen|community-screen|group-screen|request-detail|requests-screen
+            SHOT: ${SHOT}-${ADIM}-00
+      - tapOn:
+          text: "Devam"
+          optional: true
+      # a screen pushed over the tab (room, request) is closed: every step starts on the community list
+      - repeat:
+          while:
+            visible:
+              id: group-screen|request-detail|requests-screen|new-group|join-code
+          times: 3
+          commands:
+            - back
+            - waitForAnimationToEnd:
+                timeout: 1500
+      - tapOn:
+          id: tab-community
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: community-screen
+          timeout: 20000
+
+# ---------------------------------------------------------------- T01 profil + kurallar + oda
+- runFlow:
+    when:
+      true: ${ADIM == 'profil'}
+    commands:
+      - takeScreenshot: ${SHOT}-T01a-topluluk-ilk
+      - tapOn:
+          id: community-profile
+      - extendedWaitUntil:
+          visible:
+            id: community-profile-screen
+          timeout: 15000
+      - tapOn:
+          id: profile-name
+      - inputText: ${AD}
+      # önce diğer telefonun aldığı ad (T01b: "alınmış" yazmalı, Kaydet kapalı)
+      - runFlow:
+          when:
+            true: ${ALINMIS != ''}
+          commands:
+            - tapOn:
+                id: profile-username
+            - inputText: ${ALINMIS}
+            - hideKeyboard
+            - waitForAnimationToEnd:
+                timeout: 3000
+            - takeScreenshot: ${SHOT}-T01b-alinmis-ad
+            - runFlow:
+                when:
+                  visible:
+                    id: profile-save
+                    enabled: true
+                commands:
+                  - takeScreenshot: ${SHOT}-X-T01b-ALINMIS-ADLA-KAYDET-ACIK
+            - tapOn:
+                id: profile-username
+            - eraseText: 30
+      - tapOn:
+          id: profile-username
+      - inputText: ${KADI}
+      - hideKeyboard
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - tapOn:
+          id: avatar-color-3
+          optional: true
+      - takeScreenshot: ${SHOT}-T01c-profil-dolu
+      - tapOn:
+          id: profile-save
+          enabled: true
+      - extendedWaitUntil:
+          visible:
+            id: guidelines-agree|community-screen
+          timeout: 15000
+      - takeScreenshot: ${SHOT}-T01d-kurallar
+      - scrollUntilVisible:
+          element:
+            id: guidelines-agree
+          direction: DOWN
+          timeout: 15000
+          optional: true
+      - tapOn:
+          id: guidelines-agree
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: community-screen
+          timeout: 15000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: community-screen
+          commands:
+            - back
+      - extendedWaitUntil:
+          visible:
+            id: community-screen
+          timeout: 15000
+      # T01e: başlıktaki avatar = seçilen renk ve adın baş harfi (kare)
+      - takeScreenshot: ${SHOT}-T01e-profilli-topluluk
+      # T03 odaya katıl: "Kilo verme desteği"; üye sayısı +1 (kare: önce / sonra)
+      - scrollUntilVisible:
+          element:
+            id: group-weight-loss|mine-weight-loss
+          direction: DOWN
+          timeout: 15000
+      - takeScreenshot: ${SHOT}-T03a-katilmadan
+      - tapOn:
+          id: group-weight-loss-join
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - extendedWaitUntil:
+          visible:
+            id: mine-weight-loss|group-screen
+          timeout: 15000
+          optional: true
+      - takeScreenshot: ${SHOT}-T03b-katildi
+      - runFlow:
+          when:
+            notVisible:
+              id: mine-weight-loss|group-screen
+          commands:
+            - takeScreenshot: ${SHOT}-X-T03-KATILAMADI
+
+# ---------------------------------------------------------------- odaya gir (yazmak / okumak için)
+- runFlow:
+    when:
+      true: ${ADIM == 'yaz' || ADIM == 'oku' || ADIM == 'sil' || ADIM == 'silindi-mi' || ADIM == 'engelle' || ADIM == 'kufur' || ADIM == 'agsiz' || ADIM == 'oldur-ac'}
+    commands:
+      - runFlow:
+          when:
+            notVisible:
+              id: group-screen
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: mine-weight-loss
+                direction: DOWN
+                timeout: 15000
+            - tapOn:
+                id: mine-weight-loss
+      - extendedWaitUntil:
+          visible:
+            id: group-screen
+          timeout: 20000
+
+# ---------------------------------------------------------------- T04/T05 A yazar: metin, sonra foto + metin
+- runFlow:
+    when:
+      true: ${ADIM == 'yaz'}
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: composer-send
+              enabled: true
+          commands:
+            - takeScreenshot: ${SHOT}-X-T04-BOS-GONDER-ACIK
+      - tapOn:
+          id: composer-input
+      - inputText: ${METIN}
+      - tapOn:
+          id: composer-send
+      # T04a: kendi mesajı hemen listede, "incelemede" etiketiyle (sunucu: status pending)
+      - extendedWaitUntil:
+          visible: ${METIN}
+          timeout: 15000
+      - takeScreenshot: ${SHOT}-T04a-gonderildi-incelemede
+      # T04b: model "allow" verince etiket kalkar (sunucu ölçümü ~10 sn; oda 5 sn'de bir okur)
+      - extendedWaitUntil:
+          notVisible:
+            id: "msg-[0-9]+-status"
+          timeout: 90000
+          optional: true
+      - takeScreenshot: ${SHOT}-T04b-yayinlandi
+      - runFlow:
+          when:
+            visible:
+              id: "msg-[0-9]+-status"
+          commands:
+            - takeScreenshot: ${SHOT}-X-T04b-90SN-SONRA-HALA-INCELEMEDE
+      - tapOn:
+          id: composer-photo
+      - runFlow: ../../../1155-isletme/pick-photo.yaml
+      - extendedWaitUntil:
+          visible:
+            id: composer-remove-photo
+          timeout: 15000
+      - tapOn:
+          id: composer-input
+      - inputText: ${FOTO_METIN}
+      - tapOn:
+          id: composer-send
+      - extendedWaitUntil:
+          visible: ${FOTO_METIN}
+          timeout: 60000
+      - takeScreenshot: ${SHOT}-T05a-foto-gonderildi
+
+# ---------------------------------------------------------------- T04c/T05b B okur (koşucu süreyi ölçer)
+- runFlow:
+    when:
+      true: ${ADIM == 'oku'}
+    commands:
+      - extendedWaitUntil:
+          visible: ${METIN}
+          timeout: 120000
+      - takeScreenshot: ${SHOT}-T04c-B-metni-gordu
+      - extendedWaitUntil:
+          visible: ${FOTO_METIN}
+          timeout: 240000
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: "msg-[0-9]+-photo"
+          timeout: 30000
+          optional: true
+      - takeScreenshot: ${SHOT}-T05b-B-fotoyu-gordu
+      - runFlow:
+          when:
+            notVisible:
+              id: "msg-[0-9]+-photo"
+          commands:
+            - takeScreenshot: ${SHOT}-X-T05b-FOTO-GORUNMUYOR
+      # T09 bildir: mesaja uzun bas → Bildir → Spam
+      - longPressOn:
+          id: "msg-[0-9]+"
+          containsDescendants:
+            - text: ${METIN}
+      - extendedWaitUntil:
+          visible:
+            id: action-report
+          timeout: 8000
+          optional: true
+      - takeScreenshot: ${SHOT}-T09a-islem-menusu
+      - runFlow:
+          when:
+            notVisible:
+              id: action-report
+          commands:
+            - takeScreenshot: ${SHOT}-X-T09-UZUN-BASINCA-MENU-ACILMADI
+      - runFlow:
+          when:
+            visible:
+              id: action-delete
+          commands:
+            - takeScreenshot: ${SHOT}-X-T09-BASKASININ-MESAJINDA-SIL-VAR
+      - tapOn:
+          id: action-report
+          optional: true
+      - tapOn:
+          id: reason-spam
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: ${SHOT}-T09b-bildirildi
+
+# ---------------------------------------------------------------- T11 A foto mesajını siler
+- runFlow:
+    when:
+      true: ${ADIM == 'sil'}
+    commands:
+      - extendedWaitUntil:
+          visible: ${FOTO_METIN}
+          timeout: 20000
+      - longPressOn:
+          id: "msg-[0-9]+"
+          containsDescendants:
+            - text: ${FOTO_METIN}
+      - extendedWaitUntil:
+          visible:
+            id: action-delete
+          timeout: 8000
+          optional: true
+      - takeScreenshot: ${SHOT}-T11a-kendi-mesaj-menusu
+      - tapOn:
+          id: action-delete
+          optional: true
+      - extendedWaitUntil:
+          notVisible: ${FOTO_METIN}
+          timeout: 15000
+          optional: true
+      - takeScreenshot: ${SHOT}-T11b-A-silindi
+      - runFlow:
+          when:
+            visible: ${FOTO_METIN}
+          commands:
+            - takeScreenshot: ${SHOT}-X-T11b-SILINEN-HALA-GORUNUYOR
+
+# ---------------------------------------------------------------- T11c B: silinen mesaj kayboldu mu
+- runFlow:
+    when:
+      true: ${ADIM == 'silindi-mi'}
+    commands:
+      - extendedWaitUntil:
+          notVisible: ${FOTO_METIN}
+          timeout: 40000
+          optional: true
+      - takeScreenshot: ${SHOT}-T11c-B-silinen-yok
+      - runFlow:
+          when:
+            visible: ${FOTO_METIN}
+          commands:
+            - takeScreenshot: ${SHOT}-X-T11c-B-SILINENI-HALA-GORUYOR
+
+# ---------------------------------------------------------------- T08 B, A'yı engeller → A'nın mesajları gider
+- runFlow:
+    when:
+      true: ${ADIM == 'engelle'}
+    commands:
+      - extendedWaitUntil:
+          visible: ${METIN}
+          timeout: 20000
+      - longPressOn:
+          id: "msg-[0-9]+"
+          containsDescendants:
+            - text: ${METIN}
+      - tapOn:
+          id: action-block
+      - extendedWaitUntil:
+          visible:
+            id: action-block-yes
+          timeout: 8000
+      - takeScreenshot: ${SHOT}-T08a-engelle-onay
+      - tapOn:
+          id: action-block-yes
+      - extendedWaitUntil:
+          notVisible: ${METIN}
+          timeout: 20000
+          optional: true
+      - takeScreenshot: ${SHOT}-T08b-engellendi
+      - runFlow:
+          when:
+            visible: ${METIN}
+          commands:
+            - takeScreenshot: ${SHOT}-X-T08b-ENGELLENENIN-MESAJI-GORUNUYOR
+
+# ---------------------------------------------------------------- T14 öldür-aç: engel ve mesajlar kalıcı mı
+- runFlow:
+    when:
+      true: ${ADIM == 'oldur-ac'}
+    commands:
+      - stopApp
+      - runFlow:
+          file: ../../../1176/android/ac.yaml
+          env:
+            WAIT: tab-community|today-screen|community-screen|group-screen
+            SHOT: ${SHOT}-T14-acildi
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - takeScreenshot: ${SHOT}-T14a-oldur-ac
+      - runFlow:
+          when:
+            visible: ${METIN}
+          commands:
+            - takeScreenshot: ${SHOT}-X-T14-ENGEL-OLDUR-ACTA-KALKTI
+
+# ---------------------------------------------------------------- T10 küfür: A görür "incelemede/bekletildi", B görmez
+- runFlow:
+    when:
+      true: ${ADIM == 'kufur'}
+    commands:
+      - tapOn:
+          id: composer-input
+      - inputText: ${KUFUR}
+      - tapOn:
+          id: composer-send
+      - extendedWaitUntil:
+          visible: ${KUFUR}
+          timeout: 15000
+      - takeScreenshot: ${SHOT}-T10a-kufur-bekletildi
+      - runFlow:
+          when:
+            notVisible:
+              id: "msg-[0-9]+-status"
+          commands:
+            - takeScreenshot: ${SHOT}-X-T10a-KUFURDE-ETIKET-YOK
+
+# ---------------------------------------------------------------- T15 internetsiz: oda açık, gönder → hata, metin kaybolmaz
+- runFlow:
+    when:
+      true: ${ADIM == 'agsiz'}
+    commands:
+      - setAirplaneMode: enabled
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - tapOn:
+          id: composer-input
+      - inputText: "Agsiz deneme"
+      - tapOn:
+          id: composer-send
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ${SHOT}-T15a-agsiz-gonder
+      - runFlow:
+          when:
+            notVisible: "Agsiz deneme"
+          commands:
+            - takeScreenshot: ${SHOT}-X-T15a-AGSIZ-YAZILAN-METIN-KAYBOLDU
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ${SHOT}-T15b-agsiz-liste
+      - setAirplaneMode: disabled
+      - waitForAnimationToEnd:
+          timeout: 6000
+      - takeScreenshot: ${SHOT}-T15c-ag-geldi
+
+# ---------------------------------------------------------------- T12 A özel grup kurar (koşucu kodu ekrandan okur)
+- runFlow:
+    when:
+      true: ${ADIM == 'grup-kur'}
+    commands:
+      - tapOn:
+          id: community-new-group
+      - extendedWaitUntil:
+          visible:
+            id: new-group
+          timeout: 15000
+      - tapOn:
+          id: new-group-name
+      - inputText: "QA Aile Diyeti"
+      - tapOn:
+          id: new-group-description
+      - inputText: "Birlikte takip"
+      - hideKeyboard
+      - tapOn:
+          id: new-group-create
+      - extendedWaitUntil:
+          visible:
+            id: invite-code
+          timeout: 20000
+      - takeScreenshot: ${SHOT}-T12a-davet-kodu
+
+- runFlow:
+    when:
+      true: ${ADIM == 'grup-gir'}
+    commands:
+      - tapOn:
+          id: new-group-open
+      - extendedWaitUntil:
+          visible:
+            id: group-screen
+          timeout: 15000
+      - extendedWaitUntil:
+          visible: ${METIN}
+          timeout: 120000
+          optional: true
+      - takeScreenshot: ${SHOT}-T12d-A-B-nin-mesajini-gordu
+      - runFlow:
+          when:
+            notVisible: ${METIN}
+          commands:
+            - takeScreenshot: ${SHOT}-X-T12d-A-OZEL-GRUP-MESAJINI-GORMEDI
+
+# ---------------------------------------------------------------- T12 B kodla katılır, yazar, sonra ayrılır
+- runFlow:
+    when:
+      true: ${ADIM == 'kodla-katil'}
+    commands:
+      - tapOn:
+          id: community-join-code
+      - tapOn:
+          id: join-code-input
+      - inputText: "ZZZZ9999"
+      - tapOn:
+          id: join-code-submit
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-T12b-yanlis-kod
+      - tapOn:
+          id: join-code-input
+      - eraseText: 12
+      - inputText: ${KOD8}
+      - tapOn:
+          id: join-code-submit
+      - extendedWaitUntil:
+          visible:
+            id: group-screen
+          timeout: 20000
+      - takeScreenshot: ${SHOT}-T12c-B-ozel-grupta
+      - tapOn:
+          id: composer-input
+      - inputText: ${METIN}
+      - tapOn:
+          id: composer-send
+      - extendedWaitUntil:
+          visible: ${METIN}
+          timeout: 15000
+      - takeScreenshot: ${SHOT}-T12c2-B-yazdi
+
+- runFlow:
+    when:
+      true: ${ADIM == 'ayril'}
+    commands:
+      - runFlow:
+          when:
+            notVisible:
+              id: group-screen
+          commands:
+            - scrollUntilVisible:
+                element:
+                  text: "QA Aile Diyeti"
+                direction: DOWN
+                timeout: 15000
+            - tapOn:
+                text: "QA Aile Diyeti"
+      - tapOn:
+          id: group-menu
+      - tapOn:
+          id: group-leave
+      - takeScreenshot: ${SHOT}-T12e-ayril-onay
+      - tapOn:
+          id: group-leave-yes
+      - extendedWaitUntil:
+          visible:
+            id: community-screen
+          timeout: 15000
+      - takeScreenshot: ${SHOT}-T12f-ayrildi
+      - runFlow:
+          when:
+            visible: "QA Aile Diyeti"
+          commands:
+            - takeScreenshot: ${SHOT}-X-T12f-AYRILINCA-GRUP-HALA-LISTEDE
+
+# ---------------------------------------------------------------- T07 istekler: A açar, B oylar + yorum, A sayıları görür
+- runFlow:
+    when:
+      true: ${ADIM == 'istek-ac'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: community-requests
+          direction: DOWN
+          timeout: 15000
+      - tapOn:
+          id: community-requests
+      - tapOn:
+          id: requests-new
+      - tapOn:
+          id: request-title
+      - inputText: ${ISTEK}
+      - tapOn:
+          id: request-body
+      - inputText: "Bildirim sesini degistirmek istiyorum."
+      - hideKeyboard
+      - tapOn:
+          id: request-submit
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - extendedWaitUntil:
+          visible: ${ISTEK}
+          timeout: 15000
+          optional: true
+      - takeScreenshot: ${SHOT}-T07a-istek-acildi
+
+- runFlow:
+    when:
+      true: ${ADIM == 'istek-oyla'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: community-requests
+          direction: DOWN
+          timeout: 15000
+      - tapOn:
+          id: community-requests
+      - tapOn:
+          id: requests-sort
+          optional: true
+      - extendedWaitUntil:
+          visible: ${ISTEK}
+          timeout: 60000
+      - tapOn: ${ISTEK}
+      - extendedWaitUntil:
+          visible:
+            id: request-detail
+          timeout: 15000
+      - takeScreenshot: ${SHOT}-T07b-oy-oncesi
+      - tapOn:
+          id: request-vote
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ${SHOT}-T07c-oy-sonrasi
+      - tapOn:
+          id: comment-input
+      - inputText: ${YORUM}
+      - tapOn:
+          id: comment-send
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-T07d-yorum-gonderildi
+
+- runFlow:
+    when:
+      true: ${ADIM == 'istek-bak'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: community-requests
+          direction: DOWN
+          timeout: 15000
+      - tapOn:
+          id: community-requests
+      - extendedWaitUntil:
+          visible: ${ISTEK}
+          timeout: 15000
+      - takeScreenshot: ${SHOT}-T07e-A-listede-oy
+      - tapOn: ${ISTEK}
+      - extendedWaitUntil:
+          visible:
+            id: request-detail
+          timeout: 15000
+      - extendedWaitUntil:
+          visible: ${YORUM}
+          timeout: 120000
+          optional: true
+      - takeScreenshot: ${SHOT}-T07f-A-detay-yorum
+      - runFlow:
+          when:
+            notVisible: ${YORUM}
+          commands:
+            - takeScreenshot: ${SHOT}-X-T07f-A-B-NIN-YORUMUNU-GORMEDI
+
+# ---------------------------------------------------------------- T13 hesap sil (A önce; B sonra A'nın mesajı gitti mi bakar)
+- runFlow:
+    when:
+      true: ${ADIM == 'hesap-sil'}
+    file: ../../../1155/delete.yaml

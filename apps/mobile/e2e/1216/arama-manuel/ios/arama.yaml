@@ -1,0 +1,523 @@
+# QA 1216 · alan arama-manuel (iOS simülatör, tester derlemesi). Bir insanın gerçek günü: Türkçe ve İngilizce aramalar, yazım hatası,
+# sonuç yok → elle ürün, dört öğüne ekleme, aynı ürün iki kez, düzenleme, silme + geri al, Tekrar ekle, Kaydedilenler,
+# öldür-aç, internetsiz arama. Beklenen her sayı önceden uygulamanın kendi verisinden hesaplandı
+# (docs/qa/1216/arama-manuel/RAPOR.md "Beklenen"); sapma "X-" karesi bırakır, akış durmaz.
+#
+#   M01  kayıt (yeni mail.tm kutusu), sorular, koşullar, test derlemesinin deneme başlatması → Ana sayfa
+#   M02  aramalar (yalnız bakış): "mercimk" (yazım hatası → Mercimek), "qqzzxx" (sonuç yok + 3 yol), "a" (tek harf),
+#        "yumurta" → Yumurta, tavuk, sarı (HATA-1 kanıtı: 1 adet = 50 g, 154 kcal), "chicken breast" → derili çiğ
+#        (HATA-2 kanıtı: karbonhidrat -0,4 g), "muz" birimleri (HATA-3)
+#   M03  Kahvaltı: yumurta (1 adet → porsiyon 2 = 140 kcal) · simit (405 kcal) · beyaz ekmek 1 dilim (80 kcal)
+#   M04  Öğle: mercimek çorbası (231 kcal) · ayran (69 kcal)
+#   M05  Akşam: "chicken breast" → tavuk göğsü derisiz çiğ, 150 g (161 kcal)
+#   M06  Ara öğün: muz 100 g iki kez (79 + 79)
+#   M07  sonuç yok → Elle ekle → "Ev granolası" 450 kcal / 100 g, P10 K60 Y18 → Kaydet ve ekle (saatin öğünü)
+#   M08  düzenle: en yeni muz 100 → 150 g (118 kcal) · sil + Geri al: ayran geri gelir · sil: ekmek gider
+#   M09  Ana sayfa toplamı: 1.653 kcal, P 88, K 175, Y 61 (ekmek silindikten sonra)
+#   M10  öldür-aç: aynı toplam · Tekrar ekle (arama ekranı) + Geri al · Kaydedilenler (basılı tut → Kaydet)
+#   M11  (yalnız Android) uçak modu: "ayran" araması sonuç verir, eklenmez (kare), uçak modu kapanır
+# env: EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: unset
+      photos: allow
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 240000
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-who
+    timeout: 30000
+- tapOn:
+    id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- runFlow:
+    file: ../../../1176/ios/giris.yaml
+    env:
+      EMAIL: ${EMAIL}
+      MAILPW: ${MAILPW}
+      SHOT: ${SHOT}
+      TAG: M01
+- runFlow:
+    file: ../../../1176/ios/sorular.yaml
+    env:
+      SHOT: ${SHOT}-M01-soru
+      LIMIT: "99"
+- extendedWaitUntil:
+    visible:
+      id: ob-plan|ob-first-scan
+    timeout: 20000
+- takeScreenshot: ${SHOT}-M01-plan
+- scrollUntilVisible:
+    element:
+      id: legal-accept-box
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: legal-accept-box
+- tapOn:
+    id: agreement-jump-end
+- tapOn:
+    id: legal-accept-approve
+    enabled: true
+- tapOn:
+    id: ob-first-scan
+- extendedWaitUntil:
+    visible:
+      id: pretrial-next|offer-screen
+    timeout: 60000
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-start|offer-dev-bypass
+    timeout: 60000
+- runFlow:
+    file: ../../../1176/ios/odeme-gec.yaml
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet
+    timeout: 30000
+- tapOn:
+    id: ai-decline
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 30000
+- takeScreenshot: ${SHOT}-M01-ana-sayfa-bos
+
+# --- M02 aramalar, yalnız bakış ---
+- runFlow:
+    file: ara-bak.yaml
+    env: { Q: "mercimk", ROW: "", SHOT: "${SHOT}", TAG: "M02-mercimk" }
+- runFlow:
+    file: ara-bak.yaml
+    env: { Q: "a", ROW: "", SHOT: "${SHOT}", TAG: "M02-tek-harf" }
+- runFlow:
+    file: ara-bak.yaml
+    env: { Q: "mercimek çorbası", ROW: "", SHOT: "${SHOT}", TAG: "M02-mercimek-corbasi" }
+- runFlow:
+    file: ara-bak.yaml
+    env: { Q: "ayran", ROW: "", SHOT: "${SHOT}", TAG: "M02-ayran" }
+- runFlow:
+    file: ara-bak.yaml
+    env: { Q: "simit", ROW: "", SHOT: "${SHOT}", TAG: "M02-simit" }
+- runFlow:
+    file: ara-bak.yaml
+    env: { Q: "chicken breast", ROW: "food-usda:2727569", SHOT: "${SHOT}", TAG: "M02-HATA2-derili-negatif-karb" }
+- runFlow:
+    file: ara-bak.yaml
+    env: { Q: "yumurta", ROW: "food-orwee:yumurta-tavuk-sari", SHOT: "${SHOT}", TAG: "M02-HATA1-yumurta-sarisi" }
+- runFlow:
+    file: ara-bak.yaml
+    env: { Q: "yumurta", ROW: "food-orwee:yumurta-tavuk-beyaz-ak", SHOT: "${SHOT}", TAG: "M02-HATA1-yumurta-aki" }
+
+# --- M03 Kahvaltı ---
+- runFlow:
+    file: ara-ekle.yaml
+    env: { Q: "yumurta", ROW: "food-orwee:yumurta-tavuk-tam", MEAL: breakfast, PORSIYON_ARTI: "1", GRAM: "", SHOT: "${SHOT}", TAG: "M03-yumurta-x2" }
+- runFlow:
+    file: ara-ekle.yaml
+    env: { Q: "simit", ROW: "search-dish-simit", MEAL: breakfast, PORSIYON_ARTI: "0", GRAM: "", SHOT: "${SHOT}", TAG: "M03-simit" }
+- runFlow:
+    file: ara-ekle.yaml
+    env: { Q: "ekmek", ROW: "food-orwee:ekmek-beyaz", MEAL: breakfast, PORSIYON_ARTI: "0", GRAM: "", SHOT: "${SHOT}", TAG: "M03-ekmek-dilim" }
+# --- M04 Öğle ---
+- runFlow:
+    file: ara-ekle.yaml
+    env: { Q: "mercimek çorbası", ROW: "search-dish-mercimek-corbasi", MEAL: lunch, PORSIYON_ARTI: "0", GRAM: "", SHOT: "${SHOT}", TAG: "M04-mercimek-corbasi" }
+- runFlow:
+    file: ara-ekle.yaml
+    env: { Q: "ayran", ROW: "search-dish-ayran", MEAL: lunch, PORSIYON_ARTI: "0", GRAM: "", SHOT: "${SHOT}", TAG: "M04-ayran" }
+# --- M05 Akşam ---
+- runFlow:
+    file: ara-ekle.yaml
+    env: { Q: "chicken breast", ROW: "food-usda:2646170", MEAL: dinner, PORSIYON_ARTI: "0", GRAM: "150", SHOT: "${SHOT}", TAG: "M05-tavuk-150g" }
+# --- M06 Ara öğün: aynı ürün iki kez ---
+- runFlow:
+    file: ara-ekle.yaml
+    env: { Q: "muz", ROW: "food-orwee:muz-ithal-cesit", MEAL: snack, PORSIYON_ARTI: "0", GRAM: "", SHOT: "${SHOT}", TAG: "M06-muz-1" }
+- runFlow:
+    file: ara-ekle.yaml
+    env: { Q: "muz", ROW: "food-orwee:muz-ithal-cesit", MEAL: snack, PORSIYON_ARTI: "0", GRAM: "", SHOT: "${SHOT}", TAG: "M06-muz-2" }
+
+# --- M07 sonuç yok → Elle ekle ---
+- tapOn:
+    id: fab-search
+- tapOn:
+    id: food-search-input
+- inputText: "Ev granolası"
+- extendedWaitUntil:
+    visible:
+      id: search-empty-ways
+    timeout: 10000
+    optional: true
+- hideKeyboard
+- takeScreenshot: ${SHOT}-M07-sonuc-yok
+- runFlow:
+    when:
+      notVisible:
+        id: search-empty-ways
+    commands:
+      - takeScreenshot: ${SHOT}-X-M07-UC-YOL-YOK
+- tapOn:
+    id: empty-manual
+- extendedWaitUntil:
+    visible:
+      id: product-new
+    timeout: 10000
+- runFlow:
+    when:
+      notVisible:
+        id: product-name
+        text: "Ev granolası"
+    commands:
+      - takeScreenshot: ${SHOT}-X-M07-AD-TASINMADI
+- tapOn:
+    id: product-energy_kcal
+- inputText: "450"
+- tapOn:
+    id: product-fat_g
+- inputText: "18"
+- tapOn:
+    id: product-saturated_fat_g
+- inputText: "3"
+- tapOn:
+    id: product-carbohydrate_g
+- inputText: "60"
+- tapOn:
+    id: product-sugars_g
+- inputText: "20"
+- scrollUntilVisible:
+    element:
+      id: product-salt_g
+    direction: DOWN
+    timeout: 8000
+- tapOn:
+    id: product-fiber_g
+- inputText: "8"
+- tapOn:
+    id: product-protein_g
+- inputText: "10"
+- tapOn:
+    id: product-salt_g
+- inputText: "0,1"
+- hideKeyboard
+- takeScreenshot: ${SHOT}-M07-etiket-dolu
+- scrollUntilVisible:
+    element:
+      id: product-save
+    direction: DOWN
+    timeout: 8000
+- tapOn:
+    id: product-save
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-M07-ana-sayfa
+- runFlow:
+    when:
+      notVisible: "Ev granolası"
+    commands:
+      - takeScreenshot: ${SHOT}-X-M07-GRANOLA-GUNE-EKLENMEDI
+
+# --- M08 düzenle: en yeni muz 100 → 150 g ---
+- scrollUntilVisible:
+    element:
+      text: "Muz, İthal çeşit"
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${SHOT}-M08-iki-muz
+- tapOn:
+    text: "Muz, İthal çeşit"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "qty-input-.*"
+    timeout: 15000
+- takeScreenshot: ${SHOT}-M08-duzenle-ac
+- tapOn:
+    id: "qty-input-.*"
+- eraseText: 10
+- inputText: "150"
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-M08-duzenle-150
+- tapOn:
+    id: entry-save
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-M08-duzenlendi
+- runFlow:
+    when:
+      notVisible: ".*118.kcal.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-M08-MUZ-150G-118-KCAL-DEGIL
+
+# sil + Geri al: ayran
+- scrollUntilVisible:
+    element:
+      text: "Ayran"
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- longPressOn:
+    text: "Ayran"
+- extendedWaitUntil:
+    visible:
+      id: entry-sheet
+    timeout: 8000
+- takeScreenshot: ${SHOT}-M08-ayran-menu
+- tapOn:
+    id: entry-delete
+- extendedWaitUntil:
+    visible:
+      id: toast-action
+    timeout: 8000
+- takeScreenshot: ${SHOT}-M08-ayran-silindi
+- tapOn:
+    id: toast-action
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-M08-ayran-geri-alindi
+- runFlow:
+    when:
+      notVisible: "Ayran"
+    commands:
+      - takeScreenshot: ${SHOT}-X-M08-AYRAN-GERI-GELMEDI
+# sil: beyaz ekmek (kalıcı)
+- scrollUntilVisible:
+    element:
+      text: "Beyaz ekmek"
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- longPressOn:
+    text: "Beyaz ekmek"
+- extendedWaitUntil:
+    visible:
+      id: entry-sheet
+    timeout: 8000
+- tapOn:
+    id: entry-delete
+- extendedWaitUntil:
+    visible:
+      id: never-there-1216
+    timeout: 6000
+    optional: true
+- takeScreenshot: ${SHOT}-M08-ekmek-silindi
+- runFlow:
+    when:
+      visible: "Beyaz ekmek"
+    commands:
+      - takeScreenshot: ${SHOT}-X-M08-EKMEK-SILINMEDI
+
+# --- M09 Ana sayfa toplamı ---
+- scrollUntilVisible:
+    element:
+      id: calories-card
+    direction: UP
+    timeout: 15000
+- takeScreenshot: ${SHOT}-M09-ust
+- runFlow:
+    when:
+      notVisible:
+        id: today-kcal
+        text: "1[.]?653"
+    commands:
+      - tapOn:
+          id: hero-switch
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: ${SHOT}-M09-yenilen-gorunum
+- runFlow:
+    when:
+      notVisible: ".*1[.]?653.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-M09-TOPLAM-1653-DEGIL
+- takeScreenshot: ${SHOT}-M09-makrolar
+- runFlow:
+    when:
+      notVisible:
+        id: macro-protein
+        text: ".*88.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-M09-PROTEIN-88-DEGIL
+- runFlow:
+    when:
+      notVisible:
+        id: macro-carb
+        text: ".*175.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-M09-KARB-175-DEGIL
+- runFlow:
+    when:
+      notVisible:
+        id: macro-fat
+        text: ".*61.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-M09-YAG-61-DEGIL
+- tapOn:
+    id: macros-open
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-M09-makro-detay
+- runFlow:
+    file: ../../../1176/ios/geri.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 8000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: meal-breakfast
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: ${SHOT}-M09-kahvalti
+- scrollUntilVisible:
+    element:
+      id: meal-lunch
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: ${SHOT}-M09-ogle
+- scrollUntilVisible:
+    element:
+      id: meal-snack
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: ${SHOT}-M09-aksam-ara
+
+# --- M10 öldür-aç ---
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-M10-oldur-ac
+- runFlow:
+    when:
+      notVisible: ".*1[.]?653.*"
+    commands:
+      - tapOn:
+          id: hero-switch
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 1500
+- takeScreenshot: ${SHOT}-M10-toplam
+- runFlow:
+    when:
+      notVisible: ".*1[.]?653.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-M10-OLDUR-AC-TOPLAM-DEGISTI
+# Tekrar ekle (arama ekranı, boş kelime) + Geri al
+- tapOn:
+    id: fab-search
+- extendedWaitUntil:
+    visible:
+      id: recent-chips
+    timeout: 10000
+    optional: true
+- hideKeyboard
+- takeScreenshot: ${SHOT}-M10-tekrar-ekle
+- runFlow:
+    when:
+      notVisible:
+        id: recent-chips
+    commands:
+      - takeScreenshot: ${SHOT}-X-M10-TEKRAR-EKLE-YOK
+- tapOn:
+    id: "recent-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-M10-tekrar-eklendi
+- tapOn:
+    id: toast-action
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-M10-tekrar-geri-alindi
+# Kaydedilenler: simit basılı tut → Kaydet → Ara → Kaydedilenler sekmesi
+- scrollUntilVisible:
+    element:
+      text: "Simit"
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- longPressOn:
+    text: "Simit"
+- extendedWaitUntil:
+    visible:
+      id: entry-sheet
+    timeout: 8000
+- tapOn:
+    id: entry-save
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    file: ../../../1176/ios/geri.yaml
+- scrollUntilVisible:
+    element:
+      id: fab-search
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: fab-search
+- tapOn:
+    text: "Kaydedilenler"
+- waitForAnimationToEnd:
+    timeout: 1500
+- hideKeyboard
+- takeScreenshot: ${SHOT}-M10-kaydedilenler
+- runFlow:
+    when:
+      notVisible: "Simit"
+    commands:
+      - takeScreenshot: ${SHOT}-X-M10-KAYDEDILEN-SIMIT-YOK
+- tapOn:
+    id: search-close
+
+# M11 (uçak modu) iOS simülatörde otomasyon dışı: ağ kesilemez (YOL-MATRISI Y-U83 notu)

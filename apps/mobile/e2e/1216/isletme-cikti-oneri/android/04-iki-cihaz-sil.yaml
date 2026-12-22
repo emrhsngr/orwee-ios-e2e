@@ -1,0 +1,194 @@
+# 1216 isletme-cikti-oneri T1–T3, H6–H8 (Android, Expo Go): one active session (owner 1191/1192) and closing the
+# account. A second phone (../../../1176/ikinci-cihaz.js, MODE isletme: the live API, its own device id) signs in →
+# this phone, on its next request, goes to the sign-in screen with "signed in on another device" → it signs in again
+# (no device code) → the second phone is out → Hesap > Çıkış (sign out, then in again) → Hesabı sil. After this flow
+# canli_api.py sil B yokla checks the server: /me 401, old document link 404, QR menu page 404, no sign-in.
+# env: METRO, EMAIL, MAILPW, MAIL_PROVIDER, APP_KEY, SHOT
+appId: host.exp.exponent
+---
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: biz-products|biz-outputs|biz-advice|biz-account
+      SHOT: ${SHOT}-T0-acilis
+- runFlow:
+    file: ../../../1176/ikinci-cihaz.yaml
+    env:
+      MODE: isletme
+      SHOT: ${SHOT}-T1
+- runFlow:
+    when:
+      true: ${output.ik_ok != 'ok'}
+    commands:
+      - takeScreenshot: ${SHOT}-X-T1-IKINCI-CIHAZ-GIREMEDI
+# T2 this phone: a tab that asks the server
+- tapOn:
+    id: biz-tab-outputs
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-T2-bu-telefon
+- runFlow:
+    when:
+      notVisible:
+        id: biz-login
+    commands:
+      - stopApp
+      - runFlow:
+          file: ../../../1176/android/ac.yaml
+          env:
+            WAIT: biz-login|biz-products
+            SHOT: ${SHOT}-T2-yeniden-acilis
+- runFlow:
+    when:
+      notVisible:
+        id: biz-login-error
+    commands:
+      - takeScreenshot: ${SHOT}-X-T2-BASKA-CIHAZ-UYARISI-YOK
+# T3 sign in again: no device code
+- tapOn:
+    id: biz-email
+- runFlow:
+    when:
+      visible:
+        id: biz-signup
+    commands:
+      - tapOn:
+          id: biz-email-switch
+- tapOn:
+    id: biz-email-input
+- eraseText: 60
+- inputText: ${EMAIL}
+- hideKeyboard
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: biz-send-code
+- extendedWaitUntil:
+    visible:
+      id: biz-code
+    timeout: 25000
+- runFlow:
+    file: ../../../1176/android/kod-isletme.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: T3
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 30000
+- takeScreenshot: ${SHOT}-T3-yeniden-girdi
+- runFlow:
+    file: ../../../1176/ikinci-cihaz.yaml
+    env:
+      MODE: isletme-yokla
+      SHOT: ${SHOT}-T3b
+- runFlow:
+    when:
+      true: ${output.ik_ok != 'kapandi'}
+    commands:
+      - takeScreenshot: ${SHOT}-X-T3-IKINCI-CIHAZ-HALA-ACIK
+# --- H6 sign out: Vazgeç first, then sign out ---
+- tapOn:
+    id: biz-tab-account
+- scrollUntilVisible:
+    element:
+      id: biz-signout
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: biz-signout
+- takeScreenshot: ${SHOT}-H6-cikis-soru
+- tapOn: "(Vazgeç|İptal)"
+- assertVisible:
+    id: biz-account
+- tapOn:
+    id: biz-signout
+- tapOn: "Çıkış yap|Çıkış"
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 20000
+- takeScreenshot: ${SHOT}-H6-cikti
+# sign in again for the delete
+- tapOn:
+    id: biz-email
+- runFlow:
+    when:
+      visible:
+        id: biz-signup
+    commands:
+      - tapOn:
+          id: biz-email-switch
+- tapOn:
+    id: biz-email-input
+- eraseText: 60
+- inputText: ${EMAIL}
+- hideKeyboard
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: biz-send-code
+- extendedWaitUntil:
+    visible:
+      id: biz-code
+    timeout: 25000
+- runFlow:
+    file: ../../../1176/android/kod-isletme.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: H6b
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 30000
+# --- H7 delete: close the reader once (nothing happens), then read to the end and approve ---
+- tapOn:
+    id: biz-tab-account
+- scrollUntilVisible:
+    element:
+      id: biz-delete-account
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: biz-delete-account
+- takeScreenshot: ${SHOT}-H7-sil-metni
+- back
+- assertVisible:
+    id: biz-account
+- tapOn:
+    id: biz-delete-account
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: biz-delete-approve
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 30000
+- takeScreenshot: ${SHOT}-H7-silindi
+# H8 the deleted address cannot sign in
+- tapOn:
+    id: biz-email
+- runFlow:
+    when:
+      visible:
+        id: biz-signup
+    commands:
+      - tapOn:
+          id: biz-email-switch
+- tapOn:
+    id: biz-email-input
+- eraseText: 60
+- inputText: ${EMAIL}
+- hideKeyboard
+- tapOn:
+    id: biz-send-code
+- extendedWaitUntil:
+    visible:
+      id: biz-code
+    timeout: 25000
+    optional: true
+- takeScreenshot: ${SHOT}-H8-silinen-adres

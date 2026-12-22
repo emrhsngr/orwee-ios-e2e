@@ -1,0 +1,25 @@
+# QA 1216 tarama-kalori: "Kaydet" on the result → Ana sayfa (the streak / celebration sheets closed).
+# env: SHOT
+appId: host.exp.exponent
+---
+- scrollUntilVisible:
+    element:
+      id: save-to-log
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: save-to-log
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- tapOn:
+    id: streak-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ${SHOT}

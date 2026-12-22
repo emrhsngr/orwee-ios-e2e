@@ -1,0 +1,74 @@
+# iOS simulator + Expo Go (the owner's path, HANDOFF-2026-12-22 §5, lead msg 1240): the app's JS comes from a Metro on
+# the owner's PC through a quick tunnel. Its address is the METRO_URL secret only: masked, never in a log, file or
+# artifact (apps/mobile/e2e/expogo/run.sh scrubs the artifact); the secret is deleted when the test session ends.
+# The flows run as written, on a copy adapted to Expo Go (apps/mobile/e2e/expogo/adapt.py).
+name: ios-expogo-e2e
+
+on:
+  workflow_dispatch:
+    inputs:
+      flows:
+        description: 'comma list of flow paths under apps/mobile/e2e without .yaml, run in order on one simulator (e.g. 1176/ios/kayit-kenar)'
+        required: true
+      runs:
+        description: 'comma list of <device>-<lang>; device 16pro | se, lang tr | en'
+        default: '16pro-tr'
+      label:
+        description: 'a name for this job (artifact + concurrency group)'
+        default: 'e2e'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-expogo-${{ inputs.label }}
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
+    steps:
+      - name: Mask
+        env:
+          METRO_URL: ${{ secrets.METRO_URL }}
+        run: |
+          h="${METRO_URL#https://}"; h="${h%%/*}"
+          echo "::add-mask::$METRO_URL"; echo "::add-mask::$h"; echo "::add-mask::exps://$h"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Run
+        timeout-minutes: 105
+        env:
+          METRO_URL: ${{ secrets.METRO_URL }}
+          RUNS: ${{ inputs.runs }}
+          FLOWS: ${{ inputs.flows }}
+        run: |
+          case "$RUNS" in *[!a-z0-9,-]*) echo "bad runs input" >&2; exit 1 ;; esac
+          case "$FLOWS" in *[!a-z0-9/,_-]*|*..*) echo "bad flows input" >&2; exit 1 ;; esac
+          bash apps/mobile/e2e/expogo/run.sh "$RUNNER_TEMP/out" "$RUNS" "$FLOWS"
+      - name: Scrub
+        if: always()
+        env:
+          METRO_URL: ${{ secrets.METRO_URL }}
+        run: |
+          h="${METRO_URL#https://}"; h="${h%%/*}"; out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          find "$out" -name 'app.log.gz' -exec gunzip -f {} \; 2>/dev/null || true
+          grep -rlI -F "$h" "$out" 2>/dev/null | while IFS= read -r f; do LC_ALL=C sed -i '' "s/$(printf '%s' "$h" | sed 's/[.]/\\./g')/METRO-HOST/g" "$f"; done
+          left="$(grep -rlI -F "$h" "$out" 2>/dev/null | wc -l | tr -d ' ')"; echo "files still naming the tunnel: $left"
+          [ "$left" = 0 ] || grep -rlI -F "$h" "$out" | xargs rm -f
+          find "$out" -name app.log -exec gzip -f {} \; 2>/dev/null || true
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ios-expogo-${{ inputs.label }}
+          path: ${{ runner.temp }}/out
+          retention-days: 1

@@ -1,0 +1,766 @@
+# QA 1216 · alan kilo-hedef-su-rapor (iOS simülatör, tester derlemesi). A person's real week, every number checked against the value
+# computed beforehand (docs/qa/1216/kilo-hedef-su-rapor/RAPOR.md "Beklenen"). A step whose number differs leaves an
+# "X-" screenshot and the flow goes on; the runner lists them at the end.
+#
+#   K01-K02  sign-up as P1 (Kadın, 1996 → 30 yaş, 165 cm, 70 kg, az hareket + nadiren spor, kilo ver, hedef 65 kg,
+#            orta tempo): pace step and plan = 1.250 kcal, 78 g / 141 g / 42 g; Ana sayfa the same; water goal 2.300 ml
+#   K03      water: +250, +500 = 750, "−" takes the last (500) back = 250, kill + reopen = 250
+#   K04      weights on four days (D-4 70,0 · D-3 69,6 · D-1 69,4 · D0 69,0): current 69,0, change −1,0, to goal 4,0;
+#            lb: 152,1 / −2,2 / 143,3 / 8,8; kill + reopen keeps them
+#   K05      food on D-4, D-3 (twice), D-1, D0 → streak 4 (D-2 one rest day, D-5 + D-6 end it); week average = the four
+#            days' mean; water D-1 2.300 ml → "1 / 7" days at goal, water average (250 + 2.300) / 2 = 1.275 ml
+#   K07      Ayarlar → Hedefler: the suggestion for P2…P7 typed into the form; P3 saved → Ana sayfa 2.080
+#   K06      Android only (kos.py: adb root + clock); the iOS simulator cannot move its clock
+#   K08      sil.yaml: the account deleted from the app
+# iOS: no back key (../../../1176/ios/geri.yaml), no Expo Go; the tester build passes the paywall with odeme-gec.yaml.
+# env: EMAIL, MAILPW, SHOT; Y0 / Y1 = one-row wheel drag in screen % (defaults below, to be tuned on the first run)
+appId: ai.orwee.app
+env:
+  Y0: 52%
+  Y1: 47.5%
+---
+- evalScript: ${(function () { var f = function (n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }; output.d0 = f(0); output.d1 = f(-1); output.d3 = f(-3); output.d4 = f(-4); return 1; })()}
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: unset
+      photos: allow
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 180000
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- tapOn:
+    id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 30000
+- runFlow:
+    file: ../../../1176/ios/giris.yaml
+    env:
+      EMAIL: ${EMAIL}
+      MAILPW: ${MAILPW}
+      SHOT: ${SHOT}
+      TAG: K01
+
+# --- K01 sign-up questions as P1 ---
+- evalScript: ${output.q = 0; output.h = 0; output.w = 0}
+- repeat:
+    while:
+      notVisible:
+        id: ob-plan
+    times: 90
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - evalScript: ${output.q = output.q + 1; output.n = String(output.q).padStart(2, '0')}
+      - takeScreenshot: ${SHOT}-K01-${output.n}
+      # birth: the wheel starts at this year − 30 (1996 in 2026): nothing to turn, the value is checked
+      - runFlow:
+          when:
+            visible:
+              id: ob-birth
+          commands:
+            - runFlow:
+                when:
+                  notVisible:
+                    id: ob-birth
+                    text: ".*1996.*"
+                commands:
+                  - takeScreenshot: ${SHOT}-X-K01-DOGUM-1996-DEGIL
+      - runFlow:
+          when:
+            visible:
+              id: ob-height
+            true: ${output.h == 0}
+          commands:
+            - evalScript: ${output.h = 1}
+            - runFlow:
+                file: teker.yaml
+                env:
+                  ID: ob-height
+                  RX: ".*(^|[^0-9])165 cm.*"
+                  DIR: DOWN
+                  Y0: ${Y0}
+                  Y1: ${Y1}
+                  SHOT: ${SHOT}
+            - takeScreenshot: ${SHOT}-K01-boy-165
+      - runFlow:
+          when:
+            visible:
+              id: ob-weight
+            true: ${output.w == 0}
+          commands:
+            - evalScript: ${output.w = 1}
+            - runFlow:
+                file: teker.yaml
+                env:
+                  ID: ob-weight
+                  RX: ".*(^|[^0-9,])70 kg.*"
+                  DIR: DOWN
+                  Y0: ${Y0}
+                  Y1: ${Y1}
+                  SHOT: ${SHOT}
+            - takeScreenshot: ${SHOT}-K01-kilo-70
+      # target: lose → the ruler starts at weight − 5 = 65 kg
+      - runFlow:
+          when:
+            visible:
+              id: ob-target
+          commands:
+            - runFlow:
+                when:
+                  notVisible: ".*65.*kg.*"
+                commands:
+                  - takeScreenshot: ${SHOT}-X-K01-HEDEF-65-DEGIL
+      # pace "steady" (the default): 1.990 − 750 = 1.240 → the women's floor 1.250
+      - runFlow:
+          when:
+            visible:
+              id: ob-pace-kcal
+          commands:
+            - tapOn:
+                id: ob-pace-steady
+                optional: true
+            - waitForAnimationToEnd:
+                timeout: 1500
+            - takeScreenshot: ${SHOT}-K01-tempo-orta
+            - runFlow:
+                when:
+                  notVisible:
+                    id: ob-pace-kcal
+                    text: ".*1[.,]?250.*"
+                commands:
+                  - takeScreenshot: ${SHOT}-X-K01-TEMPO-KCAL-1250-DEGIL
+      - runFlow:
+          when:
+            visible:
+              id: "ob-sensitive-none"
+          commands:
+            - tapOn:
+                id: ob-sensitive-none
+      - runFlow:
+          when:
+            visible:
+              id: "ob-(sex-female|act-low|ex-rarely|tracked-quit|improve-look|struggle-night|units-metric|goal-lose|sweet-chocolate|diet-balanced|often-overeat|logplan-every|eatout-home|fast-tried|days-7|weekend-no|heard-friend|trainer-no|fibre-few)"
+          commands:
+            - tapOn:
+                id: "ob-(sex-female|act-low|ex-rarely|tracked-quit|improve-look|struggle-night|units-metric|goal-lose|sweet-chocolate|diet-balanced|often-overeat|logplan-every|eatout-home|fast-tried|days-7|weekend-no|heard-friend|trainer-no|fibre-few)"
+      - runFlow:
+          when:
+            visible:
+              id: "ob-restrict-.*"
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: ob-restrict-none
+                direction: DOWN
+                timeout: 8000
+            - tapOn:
+                id: ob-restrict-none
+      - runFlow:
+          when:
+            visible:
+              id: ob-name-skip
+          commands:
+            - tapOn:
+                id: ob-name-skip
+      - runFlow:
+          when:
+            visible:
+              id: ob-notify-no
+          commands:
+            - tapOn:
+                id: ob-notify-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-health-skip
+          commands:
+            - tapOn:
+                id: ob-health-skip
+      - runFlow:
+          when:
+            visible:
+              id: ob-burn-no
+          commands:
+            - tapOn:
+                id: ob-burn-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-glance-no
+          commands:
+            - tapOn:
+                id: ob-glance-no
+      - runFlow:
+          when:
+            visible:
+              id: ob-referral-skip
+          commands:
+            - tapOn:
+                id: ob-referral-skip
+      - runFlow:
+          when:
+            visible:
+              id: ob-next
+              enabled: true
+          commands:
+            - tapOn:
+                id: ob-next
+                enabled: true
+
+# --- K01 plan: 1.250 kcal, 78 / 141 / 42 g ---
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-K01-plan
+- runFlow:
+    when:
+      notVisible: ".*1[.,]?250.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K01-PLAN-KCAL-1250-YOK
+- scrollUntilVisible:
+    element:
+      id: ob-macro-protein
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- takeScreenshot: ${SHOT}-K01-plan-makro
+- runFlow:
+    when:
+      notVisible:
+        id: ob-macro-protein
+        text: "78 g"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K01-PROTEIN-78-DEGIL
+- runFlow:
+    when:
+      notVisible:
+        id: ob-macro-carb
+        text: "141 g"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K01-KARB-141-DEGIL
+- runFlow:
+    when:
+      notVisible:
+        id: ob-macro-fat
+        text: "42 g"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K01-YAG-42-DEGIL
+
+# --- terms, paywall (test build: the trial start), Ana sayfa ---
+- scrollUntilVisible:
+    element:
+      id: legal-accept-box
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: legal-accept-box
+- tapOn:
+    id: agreement-jump-end
+- tapOn:
+    id: legal-accept-approve
+    enabled: true
+- tapOn:
+    id: ob-first-scan
+- extendedWaitUntil:
+    visible:
+      id: pretrial-next|offer-screen
+    timeout: 60000
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-start|offer-dev-bypass
+    timeout: 60000
+- runFlow:
+    file: ../../../1176/ios/odeme-gec.yaml
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet
+    timeout: 30000
+- tapOn:
+    id: ai-decline
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: nudge-sheet
+    commands:
+      - tapOn:
+          id: nudge-close
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+# the adaptive water goal is set 1,2 s after the data is read (state/health applyAdaptiveWater)
+- extendedWaitUntil:
+    visible: "never-there-1216"
+    timeout: 3000
+    optional: true
+
+# --- K02 Ana sayfa: 1.250 kcal, water goal 70 × 33 = 2.310 → 2.300 ml ---
+- takeScreenshot: ${SHOT}-K02-ana-sayfa
+- runFlow:
+    when:
+      notVisible: ".*1[.,]?250.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K02-ANA-SAYFA-1250-YOK
+- scrollUntilVisible:
+    element:
+      id: water-card
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${SHOT}-K02-su-karti
+- runFlow:
+    when:
+      notVisible: ".*2[.,]?300 ml.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K02-SU-HEDEFI-2300-DEGIL
+
+# --- K03 water: +250, +500, − (takes the 500 back), kill + reopen ---
+- tapOn:
+    id: water-plus
+- tapOn:
+    id: water-preset-250
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: water-plus
+- tapOn:
+    id: water-preset-500
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-K03-su-750
+- runFlow:
+    when:
+      notVisible:
+        id: water-amount
+        text: "750"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K03-SU-750-DEGIL
+- tapOn:
+    id: water-minus
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-K03-su-eksi
+- runFlow:
+    when:
+      notVisible:
+        id: water-amount
+        text: "250"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K03-EKSI-SONRASI-250-DEGIL
+# empty and 0 in "Başka miktar": nothing is logged
+- tapOn:
+    id: water-plus
+- tapOn:
+    id: water-other
+- tapOn:
+    id: water-amount-input
+- eraseText: 10
+- inputText: "0"
+- tapOn:
+    id: water-save
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-K03-su-sifir
+- tapOn:
+    id: water-cancel
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: water-amount
+        text: "250"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K03-SIFIR-EKLENDI
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: water-card
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${SHOT}-K03-oldur-ac-su
+- runFlow:
+    when:
+      notVisible:
+        id: water-amount
+        text: "250"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K03-OLDUR-AC-SU-KAYBOLDU
+
+# --- K04 weights (typed, as a person with a scale would): D-4 70,0 · D-3 69,6 · D-1 69,4 · D0 69,0 ---
+- tapOn:
+    id: tab-weight
+- extendedWaitUntil:
+    visible:
+      id: weight-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-K04-kilo-bos
+- evalScript: ${output.wl = [['4', '70'], ['3', '69,6'], ['1', '69,4'], ['0', '69']]; output.wi = 0}
+- repeat:
+    while:
+      true: ${output.wi < 4}
+    commands:
+      - evalScript: ${output.back = Number(output.wl[output.wi][0]); output.val = output.wl[output.wi][1]; output.bi = 0}
+      - tapOn:
+          id: weight-add
+      - extendedWaitUntil:
+          visible:
+            id: weight-save
+          timeout: 10000
+      - repeat:
+          while:
+            true: ${output.bi < output.back}
+          commands:
+            - tapOn:
+                id: weight-day-prev
+            - evalScript: ${output.bi = output.bi + 1}
+      - tapOn:
+          id: weight-type
+      - tapOn:
+          id: weight-input
+      - eraseText: 10
+      - inputText: ${output.val}
+      - takeScreenshot: ${SHOT}-K04-kilo-gir-${output.wi}
+      - tapOn:
+          id: weight-save
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - evalScript: ${output.wi = output.wi + 1}
+- takeScreenshot: ${SHOT}-K04-kilo-ozet-kg
+- runFlow:
+    when:
+      notVisible:
+        id: weight-current
+        text: "69[.,]0.*|69 .*|69"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K04-GUNCEL-69-DEGIL
+- runFlow:
+    when:
+      notVisible: ".*[-−]1[.,]0 kg.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K04-DEGISIM-EKSI-1-YOK
+- runFlow:
+    when:
+      notVisible: ".*4[.,]0 kg.*|^4 kg$"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K04-HEDEFE-KALAN-4-YOK
+- scrollUntilVisible:
+    element:
+      id: weight-history
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: ${SHOT}-K04-kilo-gecmis
+- scrollUntilVisible:
+    element:
+      id: weight-summary
+    direction: UP
+    timeout: 10000
+# lb
+- tapOn:
+    id: weight-more
+- tapOn: "lb"
+- tapOn:
+    point: "50%,8%"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-K04-kilo-ozet-lb
+- runFlow:
+    when:
+      notVisible: ".*152[.,]1.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K04-LB-152-1-YOK
+- runFlow:
+    when:
+      notVisible: ".*8[.,]8 lb.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K04-LB-KALAN-8-8-YOK
+- tapOn:
+    id: weight-more
+- tapOn: "kg"
+- tapOn:
+    point: "50%,8%"
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: tab-weight
+- takeScreenshot: ${SHOT}-K04-oldur-ac-kilo
+- runFlow:
+    when:
+      notVisible:
+        id: weight-current
+        text: "69[.,]0.*|69 .*|69"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K04-OLDUR-AC-KILO-KAYBOLDU
+# İlerleme: % of the goal = (69 − 70) / (65 − 70) = 20 %, change 3 days −0,6, all −1,0
+- tapOn:
+    id: weight-more
+- tapOn:
+    id: weight-progress
+- extendedWaitUntil:
+    visible:
+      id: progress-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-K04-ilerleme
+- scrollUntilVisible:
+    element:
+      id: weight-goal-pct
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- runFlow:
+    when:
+      notVisible:
+        id: weight-goal-pct
+        text: ".*20.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K04-HEDEF-YUZDE-20-DEGIL
+- scrollUntilVisible:
+    element:
+      id: weight-changes
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- takeScreenshot: ${SHOT}-K04-degisim-tablosu
+- runFlow:
+    file: ../../../1176/ios/geri.yaml
+- tapOn:
+    id: tab-today
+
+# --- K05 food on D-4, D-3 (×2), D-1, D0; water D-1 2.300 ml ---
+- evalScript: ${output.fd = [output.d4, output.d3, output.d3, output.d1, output.d0]; output.fi = 0}
+- repeat:
+    while:
+      true: ${output.fi < 5}
+    commands:
+      - evalScript: ${output.day = output.fd[output.fi]}
+      - scrollUntilVisible:
+          element:
+            id: day-picker
+          direction: UP
+          timeout: 10000
+      - tapOn:
+          id: day-picker
+      - runFlow:
+          when:
+            notVisible:
+              id: day-${output.day}
+          commands:
+            - tapOn:
+                id: week-prev
+      - tapOn:
+          id: day-${output.day}
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - tapOn:
+          id: fab-search
+      - extendedWaitUntil:
+          visible:
+            id: food-search-input
+          timeout: 10000
+      - tapOn:
+          id: food-search-input
+      - inputText: mercimek
+      - hideKeyboard:
+    optional: true
+      - extendedWaitUntil:
+          visible:
+            id: "food-(?!search).+"
+          timeout: 15000
+      - tapOn:
+          id: "food-(?!search).+"
+      - extendedWaitUntil:
+          visible:
+            id: save-to-log
+          timeout: 30000
+      - takeScreenshot: ${SHOT}-K05-yemek-${output.fi}
+      - tapOn:
+          id: save-to-log
+      - extendedWaitUntil:
+          visible: "Devam"
+          timeout: 8000
+          optional: true
+      - runFlow:
+          when:
+            visible: "Devam"
+          commands:
+            - takeScreenshot: ${SHOT}-K05-seri-${output.fi}
+            - tapOn: "Devam"
+      - extendedWaitUntil:
+          visible:
+            id: today-screen
+          timeout: 15000
+      - takeScreenshot: ${SHOT}-K05-gun-${output.fi}
+      - evalScript: ${output.fi = output.fi + 1}
+# water on D-1: 2.300 ml typed
+- tapOn:
+    id: day-picker
+- tapOn:
+    id: day-${output.d1}
+- scrollUntilVisible:
+    element:
+      id: water-card
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: water-plus
+- tapOn:
+    id: water-other
+- tapOn:
+    id: water-amount-input
+- eraseText: 10
+- inputText: "2300"
+- tapOn:
+    id: water-save
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-K05-su-dun-2300
+- scrollUntilVisible:
+    element:
+      id: day-picker
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: day-picker
+- tapOn:
+    id: day-${output.d0}
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-K05-bugun
+- runFlow:
+    when:
+      notVisible:
+        id: streak-chip-count
+        text: "4"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K05-SERI-4-DEGIL
+- tapOn:
+    id: streak-chip
+    optional: true
+- takeScreenshot: ${SHOT}-K05-seri-sayfasi
+- tapOn:
+    id: streak-close
+    optional: true
+# İlerleme: week average, water average, week sheet
+- tapOn:
+    id: tab-weight
+- tapOn:
+    id: weight-more
+- tapOn:
+    id: weight-progress
+- extendedWaitUntil:
+    visible:
+      id: progress-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: progress-streak-count
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- takeScreenshot: ${SHOT}-K05-ilerleme-seri
+- runFlow:
+    when:
+      notVisible:
+        id: progress-streak-count
+        text: "4"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K05-ILERLEME-SERI-4-DEGIL
+- scrollUntilVisible:
+    element:
+      id: calories-by-week
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${SHOT}-K05-hafta-ortalama
+- scrollUntilVisible:
+    element:
+      id: water-history
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${SHOT}-K05-su-gecmisi
+- runFlow:
+    when:
+      notVisible:
+        id: water-avg
+        text: ".*1[.,]?275 ml.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K05-SU-ORT-1275-DEGIL
+- scrollUntilVisible:
+    element:
+      id: week-row
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: week-row
+    optional: true
+- takeScreenshot: ${SHOT}-K05-hafta-ozeti
+- runFlow:
+    file: ../../../1176/ios/geri.yaml
+- runFlow:
+    file: ../../../1176/ios/geri.yaml
+- tapOn:
+    id: tab-today
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      notVisible:
+        id: streak-chip-count
+        text: "4"
+    commands:
+      - takeScreenshot: ${SHOT}-X-K05-OLDUR-AC-SERI-4-DEGIL
+
+# --- K07 Ayarlar → Hedefler (profiles P2…P7 in hedefler.yaml) ---
+- runFlow:
+    file: hedefler.yaml
+    env:
+      SHOT: ${SHOT}
+# K06 (gün dönümü) is not automated on iOS: the simulator has the Mac's clock (README 1176). K08 here, same run.
+- runFlow:
+    file: sil.yaml
+    env:
+      SHOT: ${SHOT}

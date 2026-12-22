@@ -1,0 +1,309 @@
+# QA 1216 hesap-veri — HV7..HV10 (after tasima-a.yaml; run_hv.py has pushed the transfer file the phone made to
+# /sdcard/Download and passes veri-dongu's readings as EXP_*):
+#   HV7  Tüm verileri sil: the text read to the end → the phone back at its start, nothing of the person left.
+#   HV6b the transfer file loaded on that empty phone: wrong password refused, right one → every value back (EXP_*).
+#   HV8  then sign in with the same e-mail (backup Evet): the file's rows and the account's are the SAME rows, so
+#        nothing doubles (kcal, water stay EXP_*).
+#   HV9  Hesabı sil: the dialog text (what goes, the store subscription) → Kalıcı olarak sil → the phone at its start.
+#   HV10 the same e-mail signs up again: a NEW empty account — the sign-up questions come, no old meal / weight.
+#        run_hv.py then reads the server (sunucu.py oku: sync empty) and deletes the test account.
+# env: METRO, EMAIL, MAILPW, D0, D1, D2, TPW, TFILE (file name regex), EXP_kcal0..2, EXP_su0..2, EXP_kilo, EXP_oruc,
+#      SHOT
+appId: host.exp.exponent
+---
+- evalScript: >-
+    ${output.beklenen_kcal0 = EXP_kcal0; output.beklenen_kcal1 = EXP_kcal1; output.beklenen_kcal2 = EXP_kcal2;
+      output.beklenen_su0 = EXP_su0; output.beklenen_su1 = EXP_su1; output.beklenen_su2 = EXP_su2;
+      output.beklenen_kilo = EXP_kilo; output.beklenen_oruc = EXP_oruc}
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: today-screen|account-screen
+      SHOT: ${SHOT}-HV7-acilis
+# run_hv.py read the server as another device just before (sunucu.py oku): the phone is locked, as KARARLAR §10 says;
+# the person signs in again
+- runFlow:
+    when:
+      visible:
+        id: account-screen
+    commands:
+      - takeScreenshot: ${SHOT}-HV7-kilitli-baska-cihaz
+      - runFlow:
+          file: ../../../1176/android/giris.yaml
+          env:
+            TAG: HV7
+      - extendedWaitUntil:
+          visible:
+            id: today-screen|backup-yes|legal-accept-box
+          timeout: 40000
+      - tapOn:
+          id: backup-yes
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: legal-accept-box
+          commands:
+            - tapOn:
+                id: legal-accept-box
+            - tapOn:
+                id: agreement-jump-end
+            - tapOn:
+                id: legal-accept-approve
+                enabled: true
+      - extendedWaitUntil:
+          visible:
+            id: today-screen
+          timeout: 30000
+
+# --- HV7 Tüm verileri sil ---
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-wipe
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- tapOn:
+    id: settings-wipe
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-HV7-metin-bas
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- takeScreenshot: ${SHOT}-HV7-metin-son
+- tapOn:
+    id: wipe-approve
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|onboarding-who|intro-video|welcome-signin
+    timeout: 30000
+- takeScreenshot: ${SHOT}-HV7-silindi
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: welcome-screen|onboarding-who|intro-video|today-screen|account-screen
+      SHOT: ${SHOT}-HV7-oldur-ac
+- runFlow:
+    when:
+      visible:
+        id: today-screen|account-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV7-SILINMEDI
+
+# --- HV6b taşıma dosyasını boş telefona yükle ---
+- openLink: ${METRO}/--/settings/transfer?mode=import
+- extendedWaitUntil:
+    visible:
+      id: transfer-pick
+    timeout: 20000
+- tapOn:
+    id: transfer-pick
+- runFlow:
+    file: ../../../1155-isletme/pick-file.yaml
+    env:
+      FILE: ${TFILE}
+- tapOn:
+    id: transfer-pw-in
+- inputText: "yanlisparola1"
+- hideKeyboard
+- tapOn:
+    id: transfer-load
+- tapOn:
+    text: "Yükle|YÜKLE"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: transfer-error
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${SHOT}-HV6b-yanlis-parola
+- runFlow:
+    when:
+      notVisible:
+        id: transfer-error
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV6b-YANLIS-PAROLA-UYARISI-YOK
+- tapOn:
+    id: transfer-pw-in
+- eraseText: 30
+- inputText: ${TPW}
+- hideKeyboard
+- tapOn:
+    id: transfer-load
+- tapOn:
+    text: "Yükle|YÜKLE"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen|legal-accept-box|welcome-screen|onboarding-who
+    timeout: 40000
+- takeScreenshot: ${SHOT}-HV6b-yuklendi
+- runFlow:
+    when:
+      visible:
+        id: legal-accept-box
+    commands:
+      - takeScreenshot: ${SHOT}-HV6b-kosullar
+      - tapOn:
+          id: legal-accept-box
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: legal-accept-approve
+          enabled: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 20000
+- runFlow:
+    file: oku.yaml
+    env:
+      P: tasima
+      SHOT: ${SHOT}-HV6b
+- runFlow:
+    file: karsilastir.yaml
+    env:
+      A: beklenen
+      B: tasima
+      TAG: HV6b
+
+# --- HV8 aynı hesapla giriş: çift kayıt yok ---
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-account
+- tapOn:
+    id: account-create
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- runFlow:
+    file: ../../../1176/android/giris.yaml
+    env:
+      TAG: HV8
+- extendedWaitUntil:
+    visible:
+      id: backup-yes|backup-merge|today-screen|account-settings|settings-screen
+    timeout: 40000
+- takeScreenshot: ${SHOT}-HV8-giris-sonrasi
+- tapOn:
+    id: backup-merge
+    optional: true
+- tapOn:
+    id: backup-yes
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: tab-today
+    optional: true
+- back
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: oku.yaml
+    env:
+      P: birlesik
+      SHOT: ${SHOT}-HV8
+- runFlow:
+    file: karsilastir.yaml
+    env:
+      A: beklenen
+      B: birlesik
+      TAG: HV8
+
+# --- HV9 hesabı sil ---
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: settings-account
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: account-delete
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-HV9-onay-metni
+- tapOn:
+    text: "Vazgeç|VAZGEÇ"
+- takeScreenshot: ${SHOT}-HV9-vazgec
+- runFlow:
+    when:
+      notVisible:
+        id: account-settings
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV9-VAZGECTE-EKRAN-DEGISTI
+- tapOn:
+    id: account-delete
+- tapOn:
+    text: "Kalıcı olarak sil|KALICI OLARAK SİL"
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|onboarding-who|intro-video|welcome-signin
+    timeout: 40000
+- takeScreenshot: ${SHOT}-HV9-silindi
+
+# --- HV10 aynı e-postayla yeni kayıt: boş ---
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- tapOn:
+    id: welcome-signin|who-signin
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- runFlow:
+    file: ../../../1176/android/giris.yaml
+    env:
+      TAG: HV10
+- extendedWaitUntil:
+    visible:
+      id: backup-yes|onboarding-start|today-screen|legal-accept-box
+    timeout: 40000
+- takeScreenshot: ${SHOT}-HV10-giris-sonrasi
+- tapOn:
+    id: backup-yes
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start|today-screen|legal-accept-box
+    timeout: 40000
+- takeScreenshot: ${SHOT}-HV10-ekran
+- runFlow:
+    when:
+      visible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV10-ESKI-VERI-GERI-GELDI
+- runFlow:
+    when:
+      notVisible:
+        id: onboarding-start
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV10-SORULAR-GELMEDI

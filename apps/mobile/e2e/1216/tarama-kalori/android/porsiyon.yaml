@@ -1,0 +1,20 @@
+# QA 1216 tarama-kalori: the portion stepper on the result card, DIR = inc | dec, TIMES taps (½ → ¾ → 1 → 1½ → 2 …).
+# env: SHOT, DIR, TIMES
+appId: host.exp.exponent
+---
+- scrollUntilVisible:
+    element:
+      id: portion-${DIR}
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- repeat:
+    times: ${TIMES}
+    commands:
+      - tapOn:
+          id: portion-${DIR}
+      - waitForAnimationToEnd:
+          timeout: 1200
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}

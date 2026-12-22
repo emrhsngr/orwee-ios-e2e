@@ -1,0 +1,76 @@
+# QA 1216 arama-manuel (Android): yalnız bakmak için arama. Ana sayfa → Ara → Q → liste karesi → (ROW varsa) satır → sonuç
+# karesi → kaydetmeden kapat → Ana sayfa. ROW boşsa yalnız liste karesi alınır ve arama kapatılır.
+# env: Q, ROW ("" ya da testID), SHOT, TAG
+appId: host.exp.exponent
+---
+- scrollUntilVisible:
+    element:
+      id: fab-search
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: fab-search
+- extendedWaitUntil:
+    visible:
+      id: food-search-input
+    timeout: 15000
+- tapOn:
+    id: food-search-input
+- inputText: ${Q}
+- waitForAnimationToEnd:
+    timeout: 2000
+- extendedWaitUntil:
+    visible:
+      id: "food-(?!search).*|search-dish-.*|search-empty"
+    timeout: 10000
+    optional: true
+- hideKeyboard
+- takeScreenshot: ${SHOT}-${TAG}-liste
+- runFlow:
+    when:
+      true: ${ROW != ''}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ${ROW}
+          direction: DOWN
+          timeout: 10000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: ${ROW}
+          commands:
+            - takeScreenshot: ${SHOT}-X-${TAG}-SATIR-YOK
+      - tapOn:
+          id: ${ROW}
+      - extendedWaitUntil:
+          visible:
+            id: save-to-log
+          timeout: 20000
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ${SHOT}-${TAG}-sonuc
+      - tapOn:
+          id: result-close
+      - waitForAnimationToEnd:
+          timeout: 1500
+      # "Kaydetmeden çıkılsın mı?" (Y-U82): leave without saving
+      - tapOn:
+          id: "android:id/button1"
+          optional: true
+      - tapOn:
+          text: "(Çık|Kaydetmeden çık|Çıkış)"
+          optional: true
+- runFlow:
+    when:
+      visible:
+        id: search-close
+    commands:
+      - tapOn:
+          id: search-close
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000

@@ -1,0 +1,42 @@
+# QA 1216 tarama-kalori: tap a logged row (ENTRY) → its editor → the first component's grams typed as GRAM → Kaydet →
+# Ana sayfa. kos.py compares the row and the day total with the value computed beforehand.
+# env: SHOT, ENTRY, GRAM
+appId: host.exp.exponent
+---
+- scrollUntilVisible:
+    element:
+      text: ${ENTRY}
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    text: ${ENTRY}
+- extendedWaitUntil:
+    visible:
+      id: entry-save
+    timeout: 10000
+- takeScreenshot: ${SHOT}-once
+- scrollUntilVisible:
+    element:
+      id: "grams-input-.*"
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: "grams-input-.*"
+    index: 0
+- eraseText: 8
+- inputText: ${GRAM}
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: ${SHOT}-gram
+- tapOn:
+    id: entry-save
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 2500
+- takeScreenshot: ${SHOT}

@@ -1,0 +1,75 @@
+# QA 1216 hesap-veri: reads what the screens show, so the same values can be compared after sign-out / sign-in, after
+# kill-reopen, after a transfer file, on the second device. For each of D0, D1, D2: Bugün's calorie figure and water;
+# then Kilo's current weight and Oruç's newest record. Values go to output.<P>_<field> (P = a prefix, e.g. "once",
+# "sonra"); every reading also leaves a screenshot <SHOT>-<P>-… for the report. env: P, D0, D1, D2, SHOT
+appId: host.exp.exponent
+---
+- evalScript: ${output.oku_i = 0}
+- repeat:
+    times: 3
+    commands:
+      # D0..D2 from run_hv.py (the emulator's calendar); the iOS flows set output.d0..d2 themselves (gunler.yaml)
+      - evalScript: >-
+          ${output.oku_day = (typeof D0 !== 'undefined' && D0 && D0.indexOf('$') < 0
+            ? [D0, D1, D2] : [output.d0, output.d1, output.d2])[output.oku_i]}
+      - runFlow:
+          file: gun.yaml
+          env:
+            DAY: ${output.oku_day}
+      - scrollUntilVisible:
+          element:
+            id: today-kcal
+          direction: UP
+          timeout: 8000
+          optional: true
+      - copyTextFrom:
+          id: today-kcal
+      - evalScript: ${output[P + '_kcal' + output.oku_i] = maestro.copiedText}
+      - takeScreenshot: ${SHOT}-${P}-gun${output.oku_i}-ust
+      - scrollUntilVisible:
+          element:
+            id: water-amount
+          direction: DOWN
+          timeout: 10000
+          centerElement: true
+      - copyTextFrom:
+          id: water-amount
+      - evalScript: ${output[P + '_su' + output.oku_i] = maestro.copiedText}
+      - takeScreenshot: ${SHOT}-${P}-gun${output.oku_i}-alt
+      - evalScript: ${output.oku_i = output.oku_i + 1}
+- tapOn:
+    id: tab-weight
+- extendedWaitUntil:
+    visible:
+      id: weight-current
+    timeout: 8000
+- copyTextFrom:
+    id: weight-current
+- evalScript: ${output[P + '_kilo'] = maestro.copiedText}
+- takeScreenshot: ${SHOT}-${P}-kilo
+- scrollUntilVisible:
+    element:
+      id: weight-history
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-${P}-kilo-gecmis
+- tapOn:
+    id: tab-fasting
+- scrollUntilVisible:
+    element:
+      id: fasting-record-0
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- copyTextFrom:
+    id: fasting-record-0
+    optional: true
+- evalScript: ${output[P + '_oruc'] = maestro.copiedText || ''}
+- takeScreenshot: ${SHOT}-${P}-oruc
+- evalScript: >-
+    ${console.log('OKUMA ' + P + ' kcal=' + [output[P + '_kcal0'], output[P + '_kcal1'], output[P + '_kcal2']].join('|')
+      + ' su=' + [output[P + '_su0'], output[P + '_su1'], output[P + '_su2']].join('|')
+      + ' kilo=' + output[P + '_kilo'] + ' oruc=' + output[P + '_oruc'])}
+- tapOn:
+    id: tab-today

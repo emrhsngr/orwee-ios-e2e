@@ -1,0 +1,41 @@
+# QA 1216 kilo-hedef-su-rapor K08: the test account deleted from the app (Ayarlar → Hesap → Hesabı sil), after K06.
+# env: SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: open-settings
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 40000
+- tapOn:
+    id: settings-account
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: account-delete
+- tapOn:
+    text: "Kal.c. olarak sil"
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|welcome-signin|onboarding-who|intro-video
+    timeout: 60000
+- takeScreenshot: ${SHOT}-K08-hesap-silindi

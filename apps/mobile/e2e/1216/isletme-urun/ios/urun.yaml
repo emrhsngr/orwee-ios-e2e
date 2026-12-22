@@ -1,0 +1,389 @@
+# QA 1216 isletme-urun (iOS simülatör, tester derlemesi; android/urun.yaml eşi, canlı işletme sunucusu): işletme ürününün besin tablosu DOĞRU mu.
+# Beklenen değerler önceden elle hesaplandı: docs/qa/1216/isletme-urun/hesap/ (beklenen.txt). Sıra:
+# kayıt (1176 isletme-kayit) → ödeme ekranı (odeme-gec: sunucu test üyeliği) → 5 gramlı tarif (sütlaç, mercimek
+# çorbası, fındıklı kurabiye, köy ekmeği, çoban salata; her biri 100 g + porsiyon + alerjen) → sütlaç düzenle:
+# pişirilerek + kayıp %20 → yeniden hesap → gram değiştir (süt 1000 → 800) → öldür-aç (değer kalıcı mı) → aynı adla
+# ikinci sütlaç: kopya (çoğalt) → kopyayı sil (Vazgeç, sonra Sil) → dil EN: tablo + içindekiler + alerjen EN →
+# çeviriler sayfası → TR'ye dön → hesabı sil.
+# iOS: Android akışıyla aynı ASCII adlar (karşılaştırma için): adlar ASCII ("Sut", "Findik"); sunucu ikisini aynı kayda eşler (hesap/
+# eslesme.txt: ASCII ve Türkçe yazım aynı kayıt, aynı değer).
+# env: EMAIL, MAILPW, MAIL_PROVIDER, SHOT, NAME — koşturan: ios-testci (1176/ios/run-1176.sh düzeni)
+appId: ai.orwee.app
+---
+- runFlow:
+    file: ../../../1176/ios/isletme-kayit.yaml
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - runFlow: ../../../1176/ios/odeme-gec.yaml
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 60000
+- takeScreenshot: ${SHOT}-00-urunler-bos
+
+# --- 1) Sütlaç (porsiyon 200 g) ---
+- runFlow:
+    file: tarif-ekle.yaml
+    env:
+      NAME: "Sutlac"
+      L1: "Sut 1000 g"
+      L2: "Pirinc 100 g"
+      L3: "Seker 150 g"
+      L4: "Pirinc unu 30 g"
+      L5: ""
+      L6: ""
+      L7: ""
+      L8: ""
+      PORSIYON: "200"
+      TAG: ${SHOT}-S
+
+# --- 1b) Sütlaç düzenle: pişirilerek, kayıp %20 (100 g'da 164 kcal beklenir) ---
+- scrollUntilVisible:
+    element:
+      id: biz-edit
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: biz-edit
+- extendedWaitUntil:
+    visible:
+      id: biz-edit-screen
+    timeout: 20000
+- takeScreenshot: ${SHOT}-S-10-duzenle-acildi
+- tapOn:
+    text: "Pişirilerek.*"
+- scrollUntilVisible:
+    element:
+      id: biz-edit-loss
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: biz-edit-loss
+- eraseText: 6
+- inputText: "20"
+- hideKeyboard
+- takeScreenshot: ${SHOT}-S-11-kayip-20
+- tapOn:
+    id: biz-edit-save
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: biz-product
+    timeout: 90000
+- scrollUntilVisible:
+    element:
+      id: biz-label
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${SHOT}-S-12-etiket-kayip20
+
+# --- 1c) gram değiştir: süt 1000 → 800 (kayıp %20 kalır) ---
+- scrollUntilVisible:
+    element:
+      id: biz-edit
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: biz-edit
+- extendedWaitUntil:
+    visible:
+      id: biz-edit-ingredients
+    timeout: 20000
+- takeScreenshot: ${SHOT}-S-13-gramlar-korundu
+- tapOn:
+    id: biz-edit-ingredients
+- eraseText: 200
+- inputText: "Sut 800 g"
+- pressKey: Enter
+- inputText: "Seker 150 g"
+- pressKey: Enter
+- inputText: "Pirinc 100 g"
+- pressKey: Enter
+- inputText: "Pirinc unu 30 g"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: biz-edit-loss
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- takeScreenshot: ${SHOT}-S-14-sut-800
+- tapOn:
+    id: biz-edit-save
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: biz-product
+    timeout: 90000
+- scrollUntilVisible:
+    element:
+      id: biz-label
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${SHOT}-S-15-etiket-sut800
+- tapOn:
+    id: header-back
+    optional: true
+
+# --- 2) Mercimek çorbası (porsiyon 250 g) ---
+- runFlow:
+    file: tarif-ekle.yaml
+    env:
+      NAME: "Mercimek corbasi"
+      L1: "Kirmizi mercimek 250 g"
+      L2: "Su 2000 g"
+      L3: "Kuru sogan 100 g"
+      L4: "Havuc 80 g"
+      L5: "Tereyagi 40 g"
+      L6: "Bugday unu 20 g"
+      L7: "Tuz 12 g"
+      L8: "Domates salcasi 20 g"
+      PORSIYON: "250"
+      TAG: ${SHOT}-M
+- tapOn:
+    id: header-back
+    optional: true
+
+# --- 3) Fındıklı kurabiye (porsiyon 30 g) — HATA-1: şeker 1,0 g beklenir (pudra şekeri kaydı boş) ---
+- runFlow:
+    file: tarif-ekle.yaml
+    env:
+      NAME: "Findikli kurabiye"
+      L1: "Bugday unu 500 g"
+      L2: "Tereyagi 250 g"
+      L3: "Pudra sekeri 150 g"
+      L4: "Yumurta 50 g"
+      L5: "Findik 100 g"
+      L6: "Kabartma tozu 10 g"
+      L7: ""
+      L8: ""
+      PORSIYON: "30"
+      TAG: ${SHOT}-K
+- tapOn:
+    id: header-back
+    optional: true
+
+# --- 4) Köy ekmeği (porsiyon 50 g) ---
+- runFlow:
+    file: tarif-ekle.yaml
+    env:
+      NAME: "Koy ekmegi"
+      L1: "Bugday unu 1000 g"
+      L2: "Su 650 g"
+      L3: "Yas maya 20 g"
+      L4: "Tuz 18 g"
+      L5: ""
+      L6: ""
+      L7: ""
+      L8: ""
+      PORSIYON: "50"
+      TAG: ${SHOT}-E
+- tapOn:
+    id: header-back
+    optional: true
+
+# --- 5) Çoban salata (porsiyon 150 g) ---
+- runFlow:
+    file: tarif-ekle.yaml
+    env:
+      NAME: "Coban salata"
+      L1: "Domates 400 g"
+      L2: "Salatalik 300 g"
+      L3: "Sivri biber 100 g"
+      L4: "Kuru sogan 100 g"
+      L5: "Maydanoz 30 g"
+      L6: "Zeytinyagi 40 g"
+      L7: "Limon suyu 30 g"
+      L8: "Tuz 5 g"
+      PORSIYON: "150"
+      TAG: ${SHOT}-C
+- tapOn:
+    id: header-back
+    optional: true
+
+# --- 6) Ürünler listesi: 5 ürün + kcal; öldür-aç → sütlaç tablosu aynı (kalıcılık) ---
+- tapOn:
+    id: biz-tab-products
+- takeScreenshot: ${SHOT}-L-01-liste
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 60000
+- takeScreenshot: ${SHOT}-L-03-liste-oldur-ac
+- tapOn:
+    text: "Sutlac"
+- extendedWaitUntil:
+    visible:
+      id: biz-product
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: biz-label
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${SHOT}-L-04-sutlac-oldur-ac-etiket
+- tapOn:
+    id: header-back
+    optional: true
+
+# --- 7) Çoğalt: aynı adla ikinci sütlaç → kopya; sonra kopyayı sil (önce Vazgeç) ---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-recipe
+- tapOn:
+    id: biz-new-name
+- inputText: "Sutlac"
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-text
+- inputText: "Sut 1000 g"
+- pressKey: Enter
+- inputText: "Pirinc 100 g"
+- pressKey: Enter
+- inputText: "Seker 150 g"
+- pressKey: Enter
+- inputText: "Pirinc unu 30 g"
+- hideKeyboard
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-state-direct
+- tapOn:
+    id: biz-new-submit
+- extendedWaitUntil:
+    visible:
+      id: biz-new-exists|biz-product
+    timeout: 60000
+- takeScreenshot: ${SHOT}-D-01-ayni-ad
+- tapOn:
+    id: biz-new-exists-copy
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-product
+    timeout: 120000
+- takeScreenshot: ${SHOT}-D-02-kopya-urun
+- scrollUntilVisible:
+    element:
+      id: biz-label
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${SHOT}-D-03-kopya-etiket
+- scrollUntilVisible:
+    element:
+      id: biz-delete-product
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: biz-delete-product
+- takeScreenshot: ${SHOT}-D-04-sil-sorusu
+- tapOn:
+    text: "(?i)vazge.*"
+- takeScreenshot: ${SHOT}-D-05-vazgec-urun-duruyor
+- tapOn:
+    id: biz-delete-product
+- tapOn:
+    text: "(?i)sil"
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 30000
+- takeScreenshot: ${SHOT}-D-06-silindi-liste
+
+# --- 8) Dil EN: tablo, içindekiler, alerjen; çeviriler ---
+- tapOn:
+    id: biz-tab-account
+- tapOn:
+    id: biz-account-language
+- tapOn:
+    id: lang-en
+- tapOn:
+    id: header-back
+    optional: true
+- tapOn:
+    id: biz-tab-products
+- tapOn:
+    text: "Findikli kurabiye"
+- extendedWaitUntil:
+    visible:
+      id: biz-product
+    timeout: 30000
+- takeScreenshot: ${SHOT}-EN-01-urun
+- scrollUntilVisible:
+    element:
+      id: biz-label
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${SHOT}-EN-02-etiket
+- scrollUntilVisible:
+    element:
+      id: biz-allergens
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${SHOT}-EN-03-alerjen
+- scrollUntilVisible:
+    element:
+      id: biz-translations
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: biz-translations
+    optional: true
+- takeScreenshot: ${SHOT}-EN-04-ceviriler
+- tapOn:
+    id: sheet-close
+    optional: true
+- tapOn:
+    id: header-back
+    optional: true
+- tapOn:
+    id: biz-tab-account
+- tapOn:
+    id: biz-account-language
+- tapOn:
+    id: lang-tr
+- tapOn:
+    id: header-back
+    optional: true
+
+# --- 9) hesabı sil ---
+- tapOn:
+    id: biz-tab-account
+- scrollUntilVisible:
+    element:
+      id: biz-delete-account
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: biz-delete-account
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- tapOn:
+    id: biz-delete-approve
+    enabled: true
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-Z-hesap-silindi

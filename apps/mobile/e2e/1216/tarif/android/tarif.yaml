@@ -1,0 +1,463 @@
+# QA 1216 · ALAN = tarif (bireysel) · Android Expo Go · Maestro 2.14
+# Önkoşul: yeni test hesabı kayıtlı, ödeme geçilmiş, Ana sayfa açık, BUGÜN BOŞ (gün toplamı yalnız bu akışın eklediği),
+# dil Türkçe, bölge TR. Hesap açma: e2e/1155/bireysel.yaml'ın kayıt+ödeme kısmı (kod adımı getcode.js).
+# Beklenen değerler: docs/qa/1216/tarif/RAPOR.md "Beklenen" tablosu (çekirdek compute + bağımsız 4/4/9/2 hesap).
+# Sapma = "X-" karesi, akış durmaz. env: SHOT, METRO (exp://10.0.2.2:8081 GCP havuzunda)
+appId: host.exp.exponent
+---
+- tapOn:
+    id: tab-recipes
+- extendedWaitUntil:
+    visible:
+      id: recipe-grid
+    timeout: 30000
+- takeScreenshot: ${SHOT}-T01-liste
+# --- T02 Favoriler boş (1219): yıldız yokken "Favoriler" → boş durum notu ---
+- tapOn:
+    id: recipe-group-favorites
+- extendedWaitUntil:
+    visible:
+      id: recipes-fav-empty
+    timeout: 5000
+    optional: true
+- takeScreenshot: ${SHOT}-T02a-favoriler-bos
+- runFlow:
+    when:
+      notVisible:
+        id: recipes-fav-empty
+    commands:
+      - takeScreenshot: ${SHOT}-X-T02-FAVORI-BOS-NOTU-YOK
+- tapOn:
+    id: recipe-group-favorites
+# --- T02b–e arama, sahip KESİN KURAL 1225 (yalnız kelime başı): "me" (2 harf: liste değişmez), "mer" (ilk Mercimek
+# Çorbası; 34 sonuç), "cim" (yalnız Cimol; Mercimek GELMEMELİ), "xqz" (sonuçsuz not) ---
+- runFlow:
+    file: ara.yaml
+    env: { Q: "me", HIT: ".*", MISS: "ZZZ_DENETIM_YOK_ZZZ", SHOT: "${SHOT}-T02b-me-2harf" }
+- runFlow:
+    file: ara.yaml
+    env: { Q: "mer", HIT: "Mercimek Çorbası", MISS: "ZZZ_DENETIM_YOK_ZZZ", SHOT: "${SHOT}-T02c-mer" }
+- runFlow:
+    file: ara.yaml
+    env: { Q: "cim", HIT: "Cimol.*", MISS: ".*Mercimek.*", SHOT: "${SHOT}-T02d-cim" }
+- runFlow:
+    file: ara.yaml
+    env: { Q: "xqz", HIT: ".*", MISS: "ZZZ_DENETIM_YOK_ZZZ", SHOT: "${SHOT}-T02e-xqz" }
+- assertVisible:
+    id: recipes-empty
+    optional: true
+- takeScreenshot: ${SHOT}-T02e-sonucsuz-not
+- tapOn:
+    id: recipes-clear
+    optional: true
+- tapOn:
+    id: recipes-empty-clear
+    optional: true
+
+# --- T03 Çorbalar → Mercimek Çorbası: 231 kcal · K 25 g · P 12 g · Y 7,4 g · porsiyon 300 g ---
+- tapOn:
+    id: recipe-group-soups
+- scrollUntilVisible:
+    element:
+      id: recipe-card-mercimek-corbasi
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: ${SHOT}-T03a-mercimek-kart
+- runFlow:
+    when:
+      notVisible: ".*231 kcal.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-T03-MERCIMEK-KART-231-DEGIL
+- tapOn:
+    id: recipe-card-mercimek-corbasi
+- extendedWaitUntil:
+    visible:
+      id: dish-kcal
+    timeout: 10000
+- takeScreenshot: ${SHOT}-T03b-mercimek-detay
+- runFlow:
+    when:
+      notVisible: ".*231.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-T03-MERCIMEK-DETAY-231-DEGIL
+- scrollUntilVisible:
+    element:
+      id: dish-ingredients
+    timeout: 10000
+- takeScreenshot: ${SHOT}-T03c-mercimek-malzeme
+- scroll
+- takeScreenshot: ${SHOT}-T03d-mercimek-adimlar
+
+# --- T10 öğüne ekle: 1,5 porsiyon (stepper +0,5) → 346 kcal; Ana sayfa toplamı +346 ---
+- tapOn:
+    id: dish-add
+- extendedWaitUntil:
+    visible:
+      id: dish-log-sheet
+    timeout: 5000
+- tapOn:
+    id: dish-meal-lunch
+    optional: true
+- tapOn:
+    id: dish-portions-inc
+- takeScreenshot: ${SHOT}-T10a-porsiyon-1-5
+- tapOn:
+    id: dish-log-confirm
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-T10b-eklendi-toast
+- tapOn:
+    id: dish-back
+- tapOn:
+    id: tab-today
+- extendedWaitUntil:
+    visible:
+      id: calories-card
+    timeout: 10000
+- takeScreenshot: ${SHOT}-T10c-ana-sayfa-346
+- runFlow:
+    when:
+      notVisible: ".*346.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-T10-ANA-SAYFA-346-YOK
+
+# --- T04..T09 diğer kartlar (kategori + kaydır, değer kareden okunur) ---
+- tapOn:
+    id: tab-recipes
+- tapOn:
+    id: recipe-group-soups
+# ana yemekler
+- tapOn:
+    id: recipe-group-mains
+- scrollUntilVisible:
+    element:
+      id: recipe-card-karniyarik
+    timeout: 40000
+    centerElement: true
+- takeScreenshot: ${SHOT}-T04a-karniyarik-kart-462
+- tapOn:
+    id: recipe-card-karniyarik
+- takeScreenshot: ${SHOT}-T04b-karniyarik-detay
+- runFlow:
+    when:
+      notVisible: ".*462.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-T04-KARNIYARIK-462-DEGIL
+# favori: detaydan yıldız
+- tapOn:
+    id: dish-star
+- takeScreenshot: ${SHOT}-T20a-karniyarik-favori
+- tapOn:
+    id: dish-back
+- scrollUntilVisible:
+    element:
+      id: recipe-card-kuru-fasulye
+    timeout: 40000
+    centerElement: true
+- tapOn:
+    id: recipe-card-kuru-fasulye
+- takeScreenshot: ${SHOT}-T05-kuru-fasulye-382
+- tapOn:
+    id: dish-back
+- scrollUntilVisible:
+    element:
+      id: recipe-card-manti
+    timeout: 40000
+    centerElement: true
+- tapOn:
+    id: recipe-card-manti
+- takeScreenshot: ${SHOT}-T06-manti-538
+- tapOn:
+    id: dish-back
+- scrollUntilVisible:
+    element:
+      id: recipe-card-iskender
+    timeout: 40000
+    centerElement: true
+- tapOn:
+    id: recipe-card-iskender
+- takeScreenshot: ${SHOT}-T07-iskender-1022
+- tapOn:
+    id: dish-back
+- scrollUntilVisible:
+    element:
+      id: recipe-card-yesil-kori
+    timeout: 60000
+    centerElement: true
+- tapOn:
+    id: recipe-card-yesil-kori
+- takeScreenshot: ${SHOT}-T08-yesil-kori-349
+- runFlow:
+    when:
+      notVisible: ".*349.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-T08-YESIL-KORI-349-DEGIL
+- tapOn:
+    id: dish-back
+- scrollUntilVisible:
+    element:
+      id: recipe-card-pirinc-pilavi
+    timeout: 60000
+    centerElement: true
+- tapOn:
+    id: recipe-card-pirinc-pilavi
+- takeScreenshot: ${SHOT}-T09-pilav-374
+- tapOn:
+    id: dish-back
+# kahvaltı / tatlı / fast food / salata
+- scrollUntilVisible:
+    element:
+      id: recipe-group-breakfast
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: recipe-group-breakfast
+- scrollUntilVisible:
+    element:
+      id: recipe-card-menemen
+    timeout: 40000
+    centerElement: true
+- tapOn:
+    id: recipe-card-menemen
+- takeScreenshot: ${SHOT}-T11-menemen-268
+- tapOn:
+    id: dish-star
+- tapOn:
+    id: dish-back
+- scrollUntilVisible:
+    element:
+      id: recipe-group-desserts
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: recipe-group-desserts
+- scrollUntilVisible:
+    element:
+      id: recipe-card-sutlac
+    timeout: 40000
+    centerElement: true
+- tapOn:
+    id: recipe-card-sutlac
+- takeScreenshot: ${SHOT}-T12-sutlac-275
+# T13 2 porsiyon akşam → 549 kcal; gün toplamı 346 + 549 = 895
+- tapOn:
+    id: dish-add
+- tapOn:
+    id: dish-meal-dinner
+    optional: true
+- tapOn:
+    id: dish-portions-inc
+- tapOn:
+    id: dish-portions-inc
+- takeScreenshot: ${SHOT}-T13a-sutlac-2-porsiyon
+- tapOn:
+    id: dish-log-confirm
+- tapOn:
+    id: dish-back
+- scrollUntilVisible:
+    element:
+      id: recipe-group-fastFood
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: recipe-group-fastFood
+- scrollUntilVisible:
+    element:
+      id: recipe-card-lahmacun
+    timeout: 40000
+    centerElement: true
+- tapOn:
+    id: recipe-card-lahmacun
+- takeScreenshot: ${SHOT}-T14-lahmacun-421
+- tapOn:
+    id: dish-back
+- scrollUntilVisible:
+    element:
+      id: recipe-group-salads
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: recipe-group-salads
+- scrollUntilVisible:
+    element:
+      id: recipe-card-kisir
+    timeout: 40000
+    centerElement: true
+- tapOn:
+    id: recipe-card-kisir
+- takeScreenshot: ${SHOT}-T15-kisir-272
+- tapOn:
+    id: dish-back
+- tapOn:
+    id: tab-today
+- takeScreenshot: ${SHOT}-T13b-ana-sayfa-895
+- runFlow:
+    when:
+      notVisible: ".*895.*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-T13-GUN-TOPLAMI-895-YOK
+
+# --- T21 favoriler kalıcı mı: öldür-aç; karnıyarık + menemen yıldızlı; menemen yıldızı kaldır → öldür-aç → yalnız karnıyarık ---
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: tab-recipes|today-screen
+      SHOT: ${SHOT}-ac
+- extendedWaitUntil:
+    visible:
+      id: tab-recipes
+    timeout: 60000
+- tapOn:
+    id: tab-recipes
+- tapOn:
+    id: recipe-group-breakfast
+- scrollUntilVisible:
+    element:
+      id: recipe-card-menemen
+    timeout: 40000
+    centerElement: true
+- takeScreenshot: ${SHOT}-T21a-menemen-yildiz-dolu
+- assertVisible:
+    id: recipe-star-menemen
+    selected: true
+    optional: true
+- tapOn:
+    id: recipe-star-menemen
+- takeScreenshot: ${SHOT}-T21b-menemen-yildiz-bos
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: tab-recipes|today-screen
+      SHOT: ${SHOT}-ac
+- extendedWaitUntil:
+    visible:
+      id: tab-recipes
+    timeout: 60000
+- tapOn:
+    id: tab-recipes
+- tapOn:
+    id: recipe-group-mains
+- scrollUntilVisible:
+    element:
+      id: recipe-card-karniyarik
+    timeout: 40000
+    centerElement: true
+- takeScreenshot: ${SHOT}-T21c-karniyarik-hala-favori
+- scrollUntilVisible:
+    element:
+      id: recipe-group-favorites
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: recipe-group-favorites
+- takeScreenshot: ${SHOT}-T21e-favoriler-yalniz-karniyarik
+- runFlow:
+    when:
+      notVisible:
+        id: recipe-card-karniyarik
+    commands:
+      - takeScreenshot: ${SHOT}-X-T21-FAVORILERDE-KARNIYARIK-YOK
+- runFlow:
+    when:
+      visible:
+        id: recipe-card-menemen
+    commands:
+      - takeScreenshot: ${SHOT}-X-T21-CIKARILAN-MENEMEN-HALA-FAVORIDE
+- tapOn:
+    id: recipe-group-favorites
+- tapOn:
+    id: tab-today
+- takeScreenshot: ${SHOT}-T21d-oldur-ac-gun-toplami-895
+
+# --- T30 dil: en → de → ar → ja → tr (her birinde arama: len / lin / عدس / 豆 / mer; en'de lnt, ent sonuçsuz/Lentil'siz); Mercimek: "Red Lentil Soup" / "Rote Linsensuppe" / "شوربة العدس الأحمر" ---
+- runFlow:
+    file: dil.yaml
+    env:
+      LANG: en
+      SHOT: ${SHOT}-T30-en
+      NAME: "Red Lentil Soup"
+      STEP: ".*Rinse and drain the lentils.*"
+      Q: "len"
+      HIT: "Red Lentil Soup"
+# 1225: harf atlamalı ve kelime içi eşleşme YOK — "lnt" sonuçsuz, "ent" Lentil getirmez (uygulama İngilizce)
+- runFlow:
+    file: ara.yaml
+    env: { Q: "lnt", HIT: ".*", MISS: ".*Lentil.*", SHOT: "${SHOT}-T30b-en-lnt" }
+- runFlow:
+    file: ara.yaml
+    env: { Q: "ent", HIT: ".*", MISS: ".*Lentil.*", SHOT: "${SHOT}-T30c-en-ent" }
+- tapOn:
+    id: recipes-search
+- eraseText: 30
+- hideKeyboard
+- runFlow:
+    file: dil.yaml
+    env:
+      LANG: de
+      SHOT: ${SHOT}-T31-de
+      NAME: "Rote Linsensuppe"
+      STEP: ".*Die Linsen abspülen.*"
+      Q: "lin"
+      HIT: ".*Linsen.*"
+- runFlow:
+    file: dil.yaml
+    env:
+      LANG: ar
+      SHOT: ${SHOT}-T32-ar
+      NAME: "شوربة العدس الأحمر"
+      STEP: ".*اغسل العدس.*"
+      Q: "عدس"
+      HIT: ".*العدس.*"
+- runFlow:
+    file: dil.yaml
+    env:
+      LANG: ja
+      SHOT: ${SHOT}-T34-ja
+      NAME: "赤レンズ豆のスープ"
+      STEP: ".*レンズ豆を洗って水気を切る.*"
+      Q: "豆"
+      HIT: ".*豆.*"
+- runFlow:
+    file: dil.yaml
+    env:
+      LANG: tr
+      SHOT: ${SHOT}-T33-tr
+      NAME: "Mercimek Çorbası"
+      STEP: ".*Mercimeği yıkayıp süzün.*"
+      Q: "mer"
+      HIT: "Mercimek Çorbası"
+
+# --- T40 internetsiz açılış: uçak modu → öldür-aç → Tarifler; kartlarda foto var mı (dünya tarifleri uzaktan gelir) ---
+- setAirplaneMode: enabled
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: tab-recipes|today-screen
+      SHOT: ${SHOT}-ac
+- extendedWaitUntil:
+    visible:
+      id: tab-recipes
+    timeout: 60000
+- tapOn:
+    id: tab-recipes
+- takeScreenshot: ${SHOT}-T40a-agsiz-liste
+- scroll
+- scroll
+- scroll
+- takeScreenshot: ${SHOT}-T40b-agsiz-liste-asagi
+- tapOn:
+    id: recipe-group-soups
+- scrollUntilVisible:
+    element:
+      id: recipe-card-mercimek-corbasi
+    timeout: 30000
+    centerElement: true
+- tapOn:
+    id: recipe-card-mercimek-corbasi
+- takeScreenshot: ${SHOT}-T40c-agsiz-mercimek-231
+- tapOn:
+    id: dish-back
+- setAirplaneMode: disabled

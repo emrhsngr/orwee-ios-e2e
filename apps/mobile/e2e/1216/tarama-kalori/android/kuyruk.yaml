@@ -1,0 +1,15 @@
+# QA 1216 tarama-kalori: offline result → "Sonra analiz et" → Ana sayfa with the waiting row.
+# env: SHOT
+appId: host.exp.exponent
+---
+- tapOn:
+    id: queue-later
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 15000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}

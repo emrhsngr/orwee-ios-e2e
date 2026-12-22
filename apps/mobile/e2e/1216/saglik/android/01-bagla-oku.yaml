@@ -1,0 +1,77 @@
+# 1216 saglik S1–S12: Health Connect'e bağlan, bilinen test verisini oku, Ana sayfa değerlerini kareyle al.
+# Önkoşul: tester APK (ai.orwee.app) kurulu, kayıt soruları bitmiş, oturum açık; Health Connect Toolbox ile
+# docs/qa/1216/saglik/RAPOR.md §3 veri seti yazılmış (D: 6.500 adım, 300 kcal aktif, 40 dk koşu/180 kcal, 500 ml, 72,4 kg;
+# D-1: 10.000 adım). Beklenen değerler RAPOR.md §3; bu akış yalnız kare alır ve görünürlüğü doğrular, sayıları rapor karşılaştırır.
+# env: SHOT
+appId: ai.orwee.app
+---
+- launchApp
+- openLink: orwee://settings/health
+- extendedWaitUntil:
+    visible:
+      id: health-settings-screen
+    timeout: 20000
+- takeScreenshot: ${SHOT}-S0-ayarlar-saglik-once
+- tapOn:
+    id: health-settings-connect
+# Health Connect izin sayfası (sistem): "Tümüne izin ver" + "İzin ver"
+- tapOn:
+    text: "(Allow all|Tümüne izin ver)"
+    optional: true
+- tapOn:
+    text: "(Allow|İzin ver)"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Bağlı"
+    timeout: 20000
+- takeScreenshot: ${SHOT}-S1-bagli
+- tapOn:
+    id: health-sync
+- openLink: orwee://today
+- extendedWaitUntil:
+    visible:
+      id: hero-card
+    timeout: 20000
+- takeScreenshot: ${SHOT}-S3-kalan-yakilan
+- assertVisible:
+    id: hero-burned
+- swipe:
+    from:
+      id: limits-page
+    direction: LEFT
+    optional: true
+- takeScreenshot: ${SHOT}-S1-S2-aktivite
+- scrollUntilVisible:
+    element:
+      id: water-card
+- takeScreenshot: ${SHOT}-S8-su
+- scrollUntilVisible:
+    element:
+      id: plan-card
+- takeScreenshot: ${SHOT}-S9-S11-S12-plan
+# S4: Yakılanları hedefe ekle kapalı
+- openLink: orwee://settings/health
+- tapOn:
+    id: health-add-burned
+- openLink: orwee://today
+- extendedWaitUntil:
+    visible:
+      id: hero-card
+    timeout: 20000
+- assertNotVisible:
+    id: hero-burned
+- takeScreenshot: ${SHOT}-S4-kalan-yakilansiz
+# geri aç
+- openLink: orwee://settings/health
+- tapOn:
+    id: health-add-burned
+# E5: öldür-aç
+- stopApp
+- launchApp
+- openLink: orwee://today
+- extendedWaitUntil:
+    visible:
+      id: hero-burned
+    timeout: 30000
+- takeScreenshot: ${SHOT}-E5-oldur-ac

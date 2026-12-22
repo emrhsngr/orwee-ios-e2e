@@ -1,0 +1,175 @@
+# QA 1216 · isletme-toplu-menu (iOS simülatör, ios-testci koşturur). Android toplu-menu.yaml'ın karşılığı.
+# Simülatöre önceden: Files > On My iPhone içine lokanta.pdf, pastane.xlsx, kafe.docx, ev.txt, bozuk.pdf, buyuk.pdf
+# (docs/qa/1216/isletme-toplu-menu/dosyalar + uret.py); galeriye en yeni foto olarak menu.jpg.
+# Hesap: mevcut üye işletme hesabı (EMAIL/MAILPW); ürünler her koşudan önce silinir (aynı ad = name_exists).
+# Beklenen: RAPOR.md. env: EMAIL, MAILPW, MAIL_PROVIDER, SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who
+    timeout: 180000
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- tapOn:
+    id: who-business
+- tapOn:
+    id: who-continue
+- tapOn:
+    id: biz-login-switch
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-login
+    timeout: 30000
+- tapOn:
+    id: biz-email
+- tapOn:
+    id: biz-email-switch
+- tapOn:
+    id: biz-email-input
+- inputText: ${EMAIL}
+- hideKeyboard
+- evalScript: ${output.after = String(Date.now())}
+- tapOn:
+    id: biz-send-code
+- runFlow:
+    file: ../../../1176/ios/kod.yaml
+    env:
+      EMAIL: ${EMAIL}
+      MAILPW: ${MAILPW}
+      MAIL_PROVIDER: ${MAIL_PROVIDER}
+      AFTER: ${output.after}
+      SHOT: ${SHOT}
+      TAG: T01
+      INPUT: biz-code-input
+      VERIFY: biz-code-verify
+- extendedWaitUntil:
+    visible:
+      id: biz-products
+    timeout: 60000
+
+# --- T2 toplu: PDF (12) ve Word (10) ---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-bulk
+- tapOn:
+    id: biz-bulk-pick
+- tapOn:
+    text: "Browse|Göz At|Gözat"
+    optional: true
+- tapOn:
+    text: "On My iPhone|iPhone[’']umda|iPhone[’']da|Bu iPhone[’']da"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: "lokanta.*"
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- tapOn:
+    id: biz-bulk-pick
+- tapOn:
+    text: "kafe.*"
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- takeScreenshot: ${SHOT}-T02-secildi
+- tapOn:
+    id: biz-bulk-upload
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-results|biz-bulk-error
+    timeout: 240000
+- takeScreenshot: ${SHOT}-T02-sonuc
+- runFlow:
+    when:
+      visible: "Kafe Çiçek — Ürün Reçeteleri"
+    commands:
+      - takeScreenshot: ${SHOT}-X-H1-WORD-BASLIK-URUN-ADI
+- tapOn:
+    id: biz-bulk-done
+
+# --- T4 15 MB üstü ---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-bulk
+- tapOn:
+    id: biz-bulk-pick
+- tapOn: "buyuk.*"
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-error
+    timeout: 10000
+- takeScreenshot: ${SHOT}-T04-15mb
+- tapOn:
+    id: biz-bulk-pick
+- tapOn: "bozuk.*"
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- tapOn:
+    id: biz-bulk-upload
+- extendedWaitUntil:
+    visible:
+      id: biz-bulk-results|biz-bulk-error
+    timeout: 120000
+- takeScreenshot: ${SHOT}-T04-bozuk
+- tapOn:
+    id: biz-bulk-done
+    optional: true
+
+# --- T6 menü fotoğrafı ---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-scan
+- tapOn:
+    id: biz-scan-mode-menu
+- tapOn:
+    id: biz-scan-gallery
+- runFlow:
+    file: ../../../maestro/sub/system-alert.yaml
+    env:
+      SHOT: ${SHOT}-T06-foto-izni
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    point: 30%, 62%
+- tapOn:
+    text: "Add|Ekle|Done|Bitti"
+    optional: true
+- tapOn:
+    id: biz-scan-start
+- extendedWaitUntil:
+    visible:
+      id: biz-scan-row-0|biz-scan-error
+    timeout: 60000
+- takeScreenshot: ${SHOT}-T06-menu-satirlar
+- runFlow:
+    when:
+      visible: "95 TL"
+    commands:
+      - takeScreenshot: ${SHOT}-X-H2-FIYAT-SATIR-OLDU
+- runFlow:
+    file: ../../../1176/ios/geri.yaml
+
+# --- T7 QR menü ---
+- tapOn:
+    id: biz-tab-outputs
+- tapOn:
+    id: biz-qr-menu
+- extendedWaitUntil:
+    visible:
+      id: biz-qr-sheet
+    timeout: 10000
+- takeScreenshot: ${SHOT}-T07-qr

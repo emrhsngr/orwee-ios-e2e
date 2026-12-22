@@ -1,0 +1,72 @@
+# iOS kopyası: android/giris-tekrar.yaml akışından ios_uret.py ile üretildi (elle düzeltme yok; android/ düzeltilir, yeniden üretilir).
+# QA 1216 hesap-veri: the same person comes back on an empty phone (after Çıkış / Tüm verileri sil / a new phone):
+# start → "Giriş yap" → e-mail code → the backup question again (the consent belongs to the phone, KARARLAR §3
+# [1073]) → Evet → the terms again (the acceptance is kept per phone) → Bugün. env: EMAIL, MAILPW, SHOT, TAG
+appId: ai.orwee.app
+---
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- tapOn:
+    id: welcome-signin|who-signin
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 15000
+- runFlow:
+    file: ../../../1176/ios/giris.yaml
+    env:
+      TAG: ${TAG}
+- extendedWaitUntil:
+    visible:
+      id: today-screen|offer-screen|backup-yes|onboarding-start|legal-accept-box
+    timeout: 40000
+- takeScreenshot: ${SHOT}-giris-sonrasi
+- runFlow:
+    when:
+      visible:
+        id: backup-yes
+    commands:
+      - takeScreenshot: ${SHOT}-yedek-sorusu
+      - tapOn:
+          id: backup-yes
+- extendedWaitUntil:
+    visible:
+      id: today-screen|legal-accept-box|offer-screen|onboarding-start
+    timeout: 40000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: legal-accept-box
+    commands:
+      - takeScreenshot: ${SHOT}-kosullar-yeniden
+      - tapOn:
+          id: legal-accept-box
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: legal-accept-approve
+          enabled: true
+- runFlow:
+    when:
+      visible:
+        id: onboarding-start
+    commands:
+      - takeScreenshot: ${SHOT}-X-${TAG}-SORULAR-YENIDEN-SORULDU
+- runFlow:
+    when:
+      visible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-${TAG}-ODEME-YENIDEN
+- tapOn:
+    id: nudge-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-bugun

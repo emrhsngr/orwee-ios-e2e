@@ -1,0 +1,356 @@
+# QA 1216 hesap-veri (iOS, elle yazıldı) — HV5..HV10 in one run (no adb on iOS: the transfer file goes through the
+# share sheet's "Dosyalar'a Kaydet" → On My iPhone, and is picked from there):
+#   kayıt + one day (ekmek, 1 bardak, 72 kg) + read (once) → HV5 Verilerimi dışa aktar (share sheet) → HV6a Telefon
+#   değiştir: short password refused, the file saved to Files → HV7 Tüm verileri sil → HV6b the file loaded on the
+#   empty phone (wrong / right password) → every value back → HV8 same e-mail signs in: nothing doubles → HV9 Hesabı
+#   sil (Vazgeç, then Kalıcı olarak sil) → HV10 same e-mail: a new empty account (the sign-up questions come).
+# env: EMAIL, MAILPW, MAIL_PROVIDER, SHOT. The transfer password is fixed here (test data only).
+appId: ai.orwee.app
+---
+- runFlow:
+    file: ../android/gunler.yaml
+- runFlow:
+    file: kayit.yaml
+    env:
+      SHOT: ${SHOT}-HV5-kayit
+- runFlow:
+    file: ../android/gun.yaml
+    env:
+      DAY: ${output.d0}
+- runFlow:
+    file: ../android/yemek.yaml
+    env:
+      WORD: ekmek
+      SHOT: ${SHOT}-HV5-yemek
+- runFlow:
+    file: ../android/su.yaml
+- runFlow:
+    file: ../android/kilo.yaml
+    env:
+      KG: "72"
+      PREV: "0"
+      SHOT: ${SHOT}-HV5-kilo
+- runFlow:
+    file: ../android/oku.yaml
+    env:
+      P: once
+      SHOT: ${SHOT}-HV5
+
+# --- HV5 dışa aktar ---
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-export
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- tapOn:
+    id: settings-export
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${SHOT}-HV5-paylasim
+- tapOn:
+    text: "Close|Kapat|Cancel|Vazgeç"
+    optional: true
+- tapOn:
+    point: "50%,15%"
+    optional: true
+
+# --- HV6a taşıma dosyası → Dosyalar ---
+- scrollUntilVisible:
+    element:
+      id: settings-transfer
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- tapOn:
+    id: settings-transfer
+- tapOn:
+    id: transfer-pw
+- inputText: "kisa"
+- tapOn:
+    id: transfer-pw2
+- inputText: "kisa"
+- tapOn:
+    id: transfer-create
+    optional: true
+- takeScreenshot: ${SHOT}-HV6-kisa-parola
+- runFlow:
+    when:
+      visible: "Save to Files|Dosyalar[’']a Kaydet|Dosyalara Kaydet"
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV6-KISA-PAROLA-KABUL-EDILDI
+- tapOn:
+    id: transfer-pw
+- eraseText: 30
+- inputText: "Tasima1216ok"
+- tapOn:
+    id: transfer-pw2
+- eraseText: 30
+- inputText: "Tasima1216ok"
+- tapOn:
+    id: transfer-create
+- extendedWaitUntil:
+    visible:
+      text: "Save to Files|Dosyalar[’']a Kaydet|Dosyalara Kaydet"
+    timeout: 60000
+    optional: true
+- takeScreenshot: ${SHOT}-HV6-paylasim
+- tapOn:
+    text: "Save to Files|Dosyalar[’']a Kaydet|Dosyalara Kaydet"
+- tapOn:
+    text: "On My iPhone|iPhone[’']umda|iPhone[’']da|Bu iPhone[’']da"
+    optional: true
+- tapOn:
+    text: "Save|Kaydet"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-HV6-kaydedildi
+- back
+
+# --- HV7 Tüm verileri sil ---
+- runFlow:
+    when:
+      notVisible:
+        id: settings-wipe
+    commands:
+      - tapOn:
+          id: tab-today
+          optional: true
+      - tapOn:
+          id: open-settings
+          optional: true
+- scrollUntilVisible:
+    element:
+      id: settings-wipe
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- tapOn:
+    id: settings-wipe
+- takeScreenshot: ${SHOT}-HV7-metin-bas
+- tapOn:
+    id: agreement-jump-end
+    optional: true
+- takeScreenshot: ${SHOT}-HV7-metin-son
+- tapOn:
+    id: wipe-approve
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|onboarding-who|intro-video|welcome-signin
+    timeout: 60000
+- takeScreenshot: ${SHOT}-HV7-silindi
+- stopApp
+- runFlow:
+    file: ac.yaml
+    env:
+      WAIT: welcome-screen|onboarding-who|intro-video|today-screen|account-screen
+      SHOT: ${SHOT}-HV7-oldur-ac
+- runFlow:
+    when:
+      visible:
+        id: today-screen|account-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV7-SILINMEDI
+
+# --- HV6b dosyayı boş telefona yükle ---
+- openLink: orwee://settings/transfer?mode=import
+- extendedWaitUntil:
+    visible:
+      id: transfer-pick
+    timeout: 40000
+- tapOn:
+    id: transfer-pick
+- tapOn:
+    text: "Browse|Göz At|Gözat"
+    optional: true
+- tapOn:
+    text: "On My iPhone|iPhone[’']umda|iPhone[’']da|Bu iPhone[’']da"
+    optional: true
+- tapOn:
+    text: ".*tasima.*"
+- tapOn:
+    id: transfer-pw-in
+- inputText: "yanlisparola1"
+- tapOn:
+    id: transfer-load
+- tapOn:
+    text: "Yükle"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: transfer-error
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${SHOT}-HV6b-yanlis-parola
+- runFlow:
+    when:
+      notVisible:
+        id: transfer-error
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV6b-YANLIS-PAROLA-UYARISI-YOK
+- tapOn:
+    id: transfer-pw-in
+- eraseText: 30
+- inputText: "Tasima1216ok"
+- tapOn:
+    id: transfer-load
+- tapOn:
+    text: "Yükle"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen|legal-accept-box|welcome-screen|onboarding-who
+    timeout: 60000
+- takeScreenshot: ${SHOT}-HV6b-yuklendi
+- runFlow:
+    when:
+      visible:
+        id: legal-accept-box
+    commands:
+      - tapOn:
+          id: legal-accept-box
+      - tapOn:
+          id: agreement-jump-end
+      - tapOn:
+          id: legal-accept-approve
+          enabled: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 30000
+- runFlow:
+    file: ../android/oku.yaml
+    env:
+      P: tasima
+      SHOT: ${SHOT}-HV6b
+- runFlow:
+    file: ../android/karsilastir.yaml
+    env:
+      A: once
+      B: tasima
+      TAG: HV6b
+
+# --- HV8 aynı hesapla giriş: çift kayıt yok ---
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: settings-account
+- tapOn:
+    id: account-create
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 30000
+- runFlow:
+    file: ../../../1176/ios/giris.yaml
+    env:
+      TAG: HV8
+- extendedWaitUntil:
+    visible:
+      id: backup-yes|backup-merge|today-screen|account-settings|settings-screen
+    timeout: 60000
+- takeScreenshot: ${SHOT}-HV8-giris-sonrasi
+- tapOn:
+    id: backup-merge
+    optional: true
+- tapOn:
+    id: backup-yes
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: tab-today
+    optional: true
+- runFlow:
+    file: ../android/oku.yaml
+    env:
+      P: birlesik
+      SHOT: ${SHOT}-HV8
+- runFlow:
+    file: ../android/karsilastir.yaml
+    env:
+      A: once
+      B: birlesik
+      TAG: HV8
+
+# --- HV9 hesabı sil ---
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: UP
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: settings-account
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: account-delete
+- takeScreenshot: ${SHOT}-HV9-onay-metni
+- tapOn:
+    text: "Vazgeç"
+- takeScreenshot: ${SHOT}-HV9-vazgec
+- tapOn:
+    id: account-delete
+- tapOn:
+    text: "Kalıcı olarak sil"
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|onboarding-who|intro-video|welcome-signin
+    timeout: 60000
+- takeScreenshot: ${SHOT}-HV9-silindi
+
+# --- HV10 aynı e-postayla yeni kayıt: boş ---
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- tapOn:
+    id: welcome-signin|who-signin
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 30000
+- runFlow:
+    file: ../../../1176/ios/giris.yaml
+    env:
+      TAG: HV10
+- extendedWaitUntil:
+    visible:
+      id: backup-yes|onboarding-start|today-screen|legal-accept-box
+    timeout: 60000
+- takeScreenshot: ${SHOT}-HV10-giris-sonrasi
+- tapOn:
+    id: backup-yes
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start|today-screen|legal-accept-box
+    timeout: 60000
+- takeScreenshot: ${SHOT}-HV10-ekran
+- runFlow:
+    when:
+      visible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV10-ESKI-VERI-GERI-GELDI
+- runFlow:
+    when:
+      notVisible:
+        id: onboarding-start
+    commands:
+      - takeScreenshot: ${SHOT}-X-HV10-SORULAR-GELMEDI

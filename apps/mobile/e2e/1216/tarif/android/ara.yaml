@@ -1,0 +1,29 @@
+# QA 1216 tarif · Tarifler arama kutusu (1217/1219/1221). env: Q (yazılan), HIT (ilk sonuçlarda görünmesi gereken, regex), MISS (görünmemesi gereken, regex; boşsa denetim yok), SHOT
+# Sahip KESİN KURAL 1225: yalnız kelime başı (tarif adının ya da bir malzeme adının bir kelimesi Q ile başlar)
+appId: host.exp.exponent
+---
+- tapOn:
+    id: tab-recipes
+- scrollUntilVisible:
+    element:
+      id: recipes-search
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: recipes-search
+- eraseText: 30
+- inputText: ${Q}
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}
+- runFlow:
+    when:
+      notVisible: ${HIT}
+    commands:
+      - takeScreenshot: ${SHOT}-X-BEKLENEN-SONUC-YOK
+- runFlow:
+    when:
+      visible: ${MISS}
+    commands:
+      - takeScreenshot: ${SHOT}-X-GELMEMESI-GEREKEN-SONUC-VAR

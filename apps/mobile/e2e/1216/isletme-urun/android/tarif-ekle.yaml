@@ -1,0 +1,132 @@
+# QA 1216 isletme-urun (Android Expo Go): Ekle > Tarif ile bir ürün; satırlar L1..L8 ("Ad gram g", boş satır atlanır),
+# "Doğrudan tüketilir", Oluştur → ürün sayfası: etiket (100 g) → porsiyon PORSIYON g → etiket (100 g + porsiyon) →
+# alerjenler. Her karenin yanında ekranın uiautomator dökümü (kos.py) etiket hücrelerini metin olarak verir.
+# env: NAME, L1..L8, PORSIYON, TAG
+appId: host.exp.exponent
+---
+- tapOn:
+    id: biz-tab-add
+- tapOn:
+    id: biz-add-recipe
+- tapOn:
+    id: biz-new-name
+- inputText: ${NAME}
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-text
+- inputText: ${L1}
+- runFlow:
+    when:
+      true: ${L2 != ''}
+    commands:
+      - pressKey: Enter
+      - inputText: ${L2}
+- runFlow:
+    when:
+      true: ${L3 != ''}
+    commands:
+      - pressKey: Enter
+      - inputText: ${L3}
+- runFlow:
+    when:
+      true: ${L4 != ''}
+    commands:
+      - pressKey: Enter
+      - inputText: ${L4}
+- runFlow:
+    when:
+      true: ${L5 != ''}
+    commands:
+      - pressKey: Enter
+      - inputText: ${L5}
+- runFlow:
+    when:
+      true: ${L6 != ''}
+    commands:
+      - pressKey: Enter
+      - inputText: ${L6}
+- runFlow:
+    when:
+      true: ${L7 != ''}
+    commands:
+      - pressKey: Enter
+      - inputText: ${L7}
+- runFlow:
+    when:
+      true: ${L8 != ''}
+    commands:
+      - pressKey: Enter
+      - inputText: ${L8}
+- hideKeyboard
+- takeScreenshot: ${TAG}-01-tarif-yazildi
+- tapOn:
+    id: biz-new-next
+- tapOn:
+    id: biz-new-state-direct
+- tapOn:
+    id: biz-new-submit
+- extendedWaitUntil:
+    visible:
+      id: biz-product|biz-new-exists|biz-new-error
+    timeout: 120000
+- runFlow:
+    when:
+      visible:
+        id: biz-new-exists
+    commands:
+      - takeScreenshot: ${TAG}-01b-ayni-ad-soruldu
+      - tapOn:
+          id: biz-new-exists-replace
+      - extendedWaitUntil:
+          visible:
+            id: biz-product
+          timeout: 120000
+- runFlow:
+    when:
+      visible:
+        id: biz-new-error
+    commands:
+      - takeScreenshot: ${TAG}-X-TARIF-HATA
+- takeScreenshot: ${TAG}-02-urun-ust
+- scrollUntilVisible:
+    element:
+      id: biz-label
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${TAG}-03-etiket-100g
+# porsiyon
+- scrollUntilVisible:
+    element:
+      id: biz-portion
+    direction: UP
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: biz-portion
+- tapOn:
+    id: biz-portion-input
+- eraseText: 8
+- inputText: ${PORSIYON}
+- tapOn:
+    id: biz-portion-save
+    enabled: true
+- extendedWaitUntil:
+    notVisible:
+      id: biz-portion-sheet
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: biz-label
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${TAG}-04-etiket-porsiyon
+- scrollUntilVisible:
+    element:
+      id: biz-allergens
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- takeScreenshot: ${TAG}-05-alerjen

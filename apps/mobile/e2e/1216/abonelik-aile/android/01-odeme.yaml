@@ -1,0 +1,422 @@
+# 1216 abonelik-aile A1–A20 (Android, Expo Go, TR): ödeme ekranının mantığı, değerler hesapla karşılaştırılarak.
+# Beklenen (storeCatalog.json + domain/offer.ts, docs/qa/1216/abonelik-aile/RAPOR.md §1): yıllık "$22,44 / ₺1.149,99",
+# ayda ₺95,83 (1.149,99/12), 12×aylık ₺2.748, tasarruf %58 (aşağı yuvarlanır); aylık "$4,47 / ₺229"; aile "$64,39 /
+# ₺3.299,99", ayda ₺275 (3.299,99/12=274,999 → 275,00); deneme 3 gün: hatırlatma BUGÜN+2, ödeme BUGÜN+3 (REMIND_D/BILL_D,
+# AY: koşucu bugünden hesaplar). Türkçe harfler Windows'tan koşan Maestro'da eşleşmez: düzenli ifadede "." kullanılır.
+# Hesap A sonunda deneme başlatılmış (telefonda) halde Bugün'de kalır; silme 02-davet.yaml'da.
+# env: METRO, EMAIL, MAILPW, SHOT, REMIND_D, BILL_D, AY
+appId: host.exp.exponent
+---
+- runFlow:
+    file: kayit-odemeye.yaml
+    env:
+      TAG: "A"
+# --- A1 ön-deneme adımları: hatırlatma günü = bugün + 2
+- runFlow:
+    when:
+      visible:
+        id: pretrial-try
+    commands:
+      - takeScreenshot: ${SHOT}-A01-on-deneme
+      - tapOn:
+          id: pretrial-next
+      - extendedWaitUntil:
+          visible:
+            id: pretrial-remind-day
+          timeout: 10000
+      - takeScreenshot: ${SHOT}-A01b-hatirlatma
+      - runFlow:
+          when:
+            notVisible:
+              id: pretrial-remind-day
+              text: ".*${REMIND_D} ${AY}.*"
+          commands:
+            - takeScreenshot: ${SHOT}-X-A01-hatirlatma-gunu-yanlis
+      - tapOn:
+          id: pretrial-next
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-A02-odeme-ilk
+# --- A2 fiyatlar (yıllık seçili, deneme açık)
+- assertVisible:
+    id: offer-yearly-price
+    text: "(?s).*22,44.*1\\.149,99.*"
+- assertVisible:
+    id: offer-yearly-month
+    text: ".*95,83.*"
+- assertVisible:
+    id: offer-monthly-price
+    text: "(?s).*4,47.*229.*"
+- assertVisible:
+    id: offer-family-price
+    text: "(?s).*64,39.*3\\.299,99.*"
+- assertVisible:
+    id: offer-family-month
+    text: "ayda .275"
+- assertVisible:
+    id: offer-anchor
+    text: "(?s).*2\\.748.*%58.*"
+- assertVisible:
+    id: offer-launch
+# --- A3 deneme zaman çizelgesi: ödeme BUGÜN+3, tutar yıllık fiyat
+- scrollUntilVisible:
+    element:
+      id: offer-timeline
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    text: ".*${REMIND_D} ${AY}: deneme bitmeden.*"
+- assertVisible:
+    text: ".*${BILL_D} ${AY}: .1\\.149,99\\. .ncesinde iptal.*"
+- assertVisible:
+    id: offer-start
+    text: "3 g.nl.k .cretsiz denemeyi ba.lat"
+- takeScreenshot: ${SHOT}-A03-deneme-cizelge
+# --- A4 otomatik yenileme + iptal yolu (1210)
+- scrollUntilVisible:
+    element:
+      id: offer-cancel-how
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: offer-renew
+    text: "D.nem bitmeden 24 saat .nce iptal edilmezse yenilenir\\."
+- assertVisible:
+    id: offer-cancel-how
+    text: ".*Google Play.*"
+- takeScreenshot: ${SHOT}-A04-yenileme-iptal
+# --- A5 plan değişimi: aylık → deneme kalkar; aile → CTA aile; yıllık → deneme geri
+- scrollUntilVisible:
+    element:
+      id: offer-monthly
+    direction: UP
+    timeout: 10000
+- tapOn:
+    id: offer-monthly
+- assertNotVisible:
+    id: offer-timeline
+- assertVisible:
+    id: offer-start
+    text: "Abone ol"
+- takeScreenshot: ${SHOT}-A05-aylik
+- tapOn:
+    id: offer-family
+- assertVisible:
+    id: offer-family-check
+- assertNotVisible:
+    id: offer-timeline
+- assertVisible:
+    id: offer-start
+    text: "Aile plan.n. al"
+- takeScreenshot: ${SHOT}-A05b-aile
+- tapOn:
+    id: offer-yearly
+- extendedWaitUntil:
+    visible:
+      id: offer-timeline
+    timeout: 5000
+- takeScreenshot: ${SHOT}-A05c-yilliga-donus
+# --- A6 bağlantılar: insan gibi metnin ortasına dokunuş (R9-3: Koşullar yerine Aile planı açılıyordu)
+- scrollUntilVisible:
+    element:
+      id: offer-terms
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: ${SHOT}-A06-baglantilar
+- tapOn:
+    text: "Kullan.m ko.ullar."
+- extendedWaitUntil:
+    visible:
+      id: legal-terms|family-screen|legal-privacy
+    timeout: 10000
+- takeScreenshot: ${SHOT}-A06b-kosullar-dokunus
+- runFlow:
+    when:
+      visible:
+        id: family-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-A06-R9-3-KOSULLAR-YERINE-AILE
+- assertVisible:
+    id: legal-terms
+- back
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: offer-privacy
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: "Gizlilik politikas."
+- extendedWaitUntil:
+    visible:
+      id: legal-privacy|family-screen|legal-terms
+    timeout: 10000
+- takeScreenshot: ${SHOT}-A06c-gizlilik-dokunus
+- runFlow:
+    when:
+      notVisible:
+        id: legal-privacy
+    commands:
+      - takeScreenshot: ${SHOT}-X-A06c-GIZLILIK-YERINE-BASKA
+- back
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 10000
+# --- A7 aile davet kodu (ödeme ekranının arkasından): kısa / geçersiz / biçimi doğru ama olmayan kod
+- scrollUntilVisible:
+    element:
+      id: offer-family-code
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: "Aile davet kodum var"
+- extendedWaitUntil:
+    visible:
+      id: family-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-A07-aile-ekrani
+- tapOn:
+    id: family-code
+- inputText: "ZZ"
+- hideKeyboard
+- assertVisible:
+    id: family-join
+    enabled: false
+- tapOn:
+    id: family-code
+- eraseText: 20
+- inputText: "ZZZZ9999"
+- hideKeyboard
+- tapOn:
+    id: family-join
+- extendedWaitUntil:
+    visible:
+      id: family-error
+    timeout: 15000
+- assertVisible:
+    id: family-error
+    text: "Kod bulunamad.\\."
+- takeScreenshot: ${SHOT}-A07b-gecersiz-kod
+- tapOn:
+    id: family-code
+- eraseText: 20
+- inputText: "abcd-efgh"
+- hideKeyboard
+- assertNotVisible:
+    id: family-error
+- tapOn:
+    id: family-join
+- extendedWaitUntil:
+    visible:
+      id: family-error
+    timeout: 15000
+- assertVisible:
+    id: family-error
+    text: "Kod bulunamad.\\."
+- takeScreenshot: ${SHOT}-A07c-kucuk-harf-tireli-kod
+# A8 "Aile planını al" → ödeme ekranı, aile seçili
+- runFlow:
+    when:
+      visible:
+        id: family-buy
+    commands:
+      - tapOn:
+          id: family-buy
+      - extendedWaitUntil:
+          visible:
+            id: offer-screen
+          timeout: 10000
+      - scrollUntilVisible:
+          element:
+            id: offer-family
+          direction: UP
+          timeout: 10000
+      - takeScreenshot: ${SHOT}-A08-aile-planini-al
+      - runFlow:
+          when:
+            notVisible:
+              id: offer-family-check
+          commands:
+            - takeScreenshot: ${SHOT}-X-A08-aile-secili-degil
+      - tapOn:
+          id: offer-yearly
+- runFlow:
+    when:
+      visible:
+        id: family-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-A08-family-buy-yok
+      - back
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 10000
+# --- A9 Android geri: uygulama kapanmaz, ödeme atlanmaz (hediye ya da Ayarlar)
+- back
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}-A09-geri-1
+- runFlow:
+    when:
+      visible: ".*899.*"
+    commands:
+      - takeScreenshot: ${SHOT}-A09b-cikis-teklifi
+      - assertVisible: "(?s).*899.*"
+      - back
+- runFlow:
+    when:
+      notVisible:
+        id: offer-screen
+    commands:
+      - takeScreenshot: ${SHOT}-A09c-geri-sonrasi
+      - back
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|settings-screen
+    timeout: 10000
+- runFlow:
+    when:
+      visible:
+        id: settings-screen
+    commands:
+      - takeScreenshot: ${SHOT}-A09d-ayarlar
+      - back
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 10000
+- assertNotVisible:
+    id: today-screen
+- takeScreenshot: ${SHOT}-A09e-yine-odeme
+# --- A10 derin bağlantılar ödemeyi atlatmaz
+- openLink: ${METRO}/--/today
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|pretrial-try
+    timeout: 20000
+- assertNotVisible:
+    id: today-screen
+- takeScreenshot: ${SHOT}-A10-link-today
+- openLink: ${METRO}/--/settings/referral
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|pretrial-try|referral-screen
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: referral-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-A10-link-referral-acildi
+- takeScreenshot: ${SHOT}-A10b-link-referral
+- openLink: ${METRO}/--/weight
+- extendedWaitUntil:
+    visible:
+      id: offer-screen|pretrial-try|weight-screen
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: weight-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-A10-link-weight-acildi
+- takeScreenshot: ${SHOT}-A10c-link-weight
+# --- A11 öldür-aç: yine ödeme (ön-deneme adımı olabilir), Ana sayfa görünmez
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: offer-screen|pretrial-try|today-screen
+      SHOT: ${SHOT}-A11-oldur-ac
+- runFlow:
+    when:
+      visible:
+        id: today-screen
+    commands:
+      - takeScreenshot: ${SHOT}-X-A11-ODEME-ATLANDI
+- assertNotVisible:
+    id: today-screen
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-screen
+    timeout: 20000
+# --- A12 denemeyi başlat (katalog: telefonda açılır) → Bugün; öldür-aç → yine Bugün (kalıcı)
+- runFlow: ../../../1176/android/odeme-gec.yaml
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet|ai-consent-sheet
+    timeout: 30000
+- tapOn:
+    id: ai-decline
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-screen
+    timeout: 30000
+- takeScreenshot: ${SHOT}-A12-deneme-sonrasi-bugun
+- stopApp
+- runFlow:
+    file: ../../../1176/android/ac.yaml
+    env:
+      WAIT: today-screen|offer-screen|pretrial-try
+      SHOT: ${SHOT}-A12b-oldur-ac
+- assertVisible:
+    id: today-screen
+# --- A13 abone (telefonda) aile ekranı: sunucuda aile aboneliği yok → davet düğmesi yok, katılma bölümü var
+- tapOn:
+    id: open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: settings-family
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: settings-family
+- extendedWaitUntil:
+    visible:
+      id: family-screen
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}-A13-abone-aile-ekrani
+- runFlow:
+    when:
+      visible:
+        id: family-invite
+    commands:
+      - takeScreenshot: ${SHOT}-X-A13-aile-planisiz-davet-dugmesi
+- back
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 10000
+# --- hesap A silinir (BRIF)
+- runFlow:
+    file: hesap-sil.yaml
+    env:
+      SHOT: ${SHOT}-A14

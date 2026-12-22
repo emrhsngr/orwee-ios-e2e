@@ -1,0 +1,552 @@
+# QA 1216 oruç — iOS simülatör (tester derlemesi). Android'deki oruc_android.py'nin saat kurmadan yapılabilen kısmı:
+# simülatörün saati Mac'in saatidir, bu yüzden "kalan süre" saatten bağımsız sınanır (yeni başlayan 16:8 orucu
+# 15:59:xx … 15:58:xx gösterir; aşama "İlk saatler", "Sonraki aşamaya 3 sa 59 dk"). Beklenenler domain/fasting.ts +
+# i18n/locales/tr.ts'den; Kayıt cevapları 1176 sorular.yaml (ilk öğün 09:00, son 19:00, "denedim", hatırlatıcı hayır)
+# → ilk plan Özel 14 sa (14:10), pencere 09:00-19:00.
+# Beklenenden sapan her adım X- önekli kare bırakır, akış durmaz.
+# env: EMAIL, MAILPW, SHOT
+appId: ai.orwee.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: unset
+      camera: unset
+      photos: allow
+- extendedWaitUntil:
+    visible:
+      id: intro-video|onboarding-who|welcome-screen
+    timeout: 180000
+- tapOn:
+    id: intro-video-skip
+    optional: true
+- tapOn:
+    id: welcome-start
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: who-personal
+    timeout: 60000
+- tapOn:
+    id: who-personal
+- tapOn:
+    id: who-continue
+- extendedWaitUntil:
+    visible:
+      id: account-screen
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: account-email
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: account-email
+- tapOn:
+    id: account-email-input
+- inputText: ${EMAIL}
+- hideKeyboard:
+    optional: true
+- evalScript: ${output.after = String(Date.now())}
+- repeat:
+    while:
+      notVisible:
+        id: account-code-input
+    times: 5
+    commands:
+      - tapOn:
+          id: account-email-send
+      - extendedWaitUntil:
+          visible:
+            id: account-code-input|account-email-error
+          timeout: 50000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: account-email-error
+          commands:
+            - extendedWaitUntil:
+                visible:
+                  id: never-there-1216
+                timeout: 180000
+                optional: true
+            - evalScript: ${output.after = String(Date.now())}
+- runFlow:
+    file: ../../../1176/ios/kod.yaml
+    env:
+      AFTER: ${output.after}
+      TAG: k
+      INPUT: account-code-input
+      VERIFY: account-code-verify
+- extendedWaitUntil:
+    visible:
+      id: backup-yes
+    timeout: 60000
+- tapOn:
+    id: backup-yes
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start
+    timeout: 40000
+- runFlow:
+    file: ../../../1176/ios/sorular.yaml
+    env:
+      SHOT: ${SHOT}-soru
+      LIMIT: "99"
+- scrollUntilVisible:
+    element:
+      id: legal-accept-box
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: legal-accept-box
+- tapOn:
+    id: agreement-jump-end
+- tapOn:
+    id: legal-accept-approve
+    enabled: true
+- tapOn:
+    id: ob-first-scan
+    enabled: true
+- extendedWaitUntil:
+    visible:
+      id: pretrial-next|offer-screen
+    timeout: 180000
+- tapOn:
+    id: pretrial-next
+    optional: true
+- tapOn:
+    id: pretrial-next
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: offer-start|offer-dev-bypass
+    timeout: 60000
+- runFlow:
+    file: ../../../1176/ios/odeme-gec.yaml
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|today-screen|ai-consent|nudge-sheet|ai-consent-sheet
+    timeout: 60000
+- tapOn:
+    id: ai-decline
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: today-screen
+    times: 5
+    commands:
+      - tapOn:
+          id: capture-close
+          optional: true
+      - tapOn:
+          id: nudge-close
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: today-screen
+          timeout: 5000
+          optional: true
+
+# --- O01 ilk ziyaret: tanıtım → aşamalar → plan (Kayıt'tan Özel 14 sa ilk kart) → Kaydet ---
+- tapOn:
+    id: tab-fasting
+- extendedWaitUntil:
+    visible:
+      id: fasting-intro
+    timeout: 15000
+- takeScreenshot: ${SHOT}-O01-tanitim
+- tapOn:
+    id: fasting-next
+- takeScreenshot: ${SHOT}-O01-asamalar
+- runFlow:
+    when:
+      notVisible: "12-16 sa"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O01b-ASAMA-12-16-YOK
+- tapOn:
+    id: fasting-next
+- extendedWaitUntil:
+    visible:
+      id: fasting-plans
+    timeout: 8000
+- takeScreenshot: ${SHOT}-O01-plan
+- runFlow:
+    when:
+      notVisible: "14 sa oruç, 10 sa beslenme"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O01c-OZEL-14-YOK
+- runFlow:
+    when:
+      notVisible: "Kaydet"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O01d-SAAT-ADIMI-ATLANMADI
+- tapOn:
+    id: fasting-next
+- extendedWaitUntil:
+    visible:
+      id: fasting-screen
+    timeout: 10000
+- takeScreenshot: ${SHOT}-O01-zamanlayici
+- runFlow:
+    when:
+      notVisible: "Plan 14:10"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O01e-CIP-14-10-DEGIL
+# Mac'in saatine göre ya pencere içi ya dışı; ikisinin metni de 09:00 - 19:00'a uymalı
+- runFlow:
+    when:
+      notVisible: "10 sa beslenme, bitiş 19:00|Sonraki beslenme 09:00 - 19:00"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O01g-PENCERE-09-19-DEGIL
+
+# --- O03 planlar: 18:6, 20:4, OMAD, 16:8 (saat adımı metni + çip); X ile vazgeç ---
+- tapOn:
+    id: fasting-plan-chip
+- tapOn:
+    id: "fasting-plan-18:6"
+- tapOn:
+    id: fasting-next
+- takeScreenshot: ${SHOT}-O03-18-6-saat
+- runFlow:
+    when:
+      notVisible: "18 sa oruç, 6 sa beslenme"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O03-18-6-METIN
+- tapOn:
+    id: fasting-next
+- runFlow:
+    when:
+      notVisible: "Plan 18:6"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O03-18-6-CIP
+- runFlow:
+    when:
+      notVisible: "6 sa beslenme, bitiş 15:00|Sonraki beslenme 09:00 - 15:00"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O03-18-6-PENCERE
+- tapOn:
+    id: fasting-plan-chip
+- tapOn:
+    id: "fasting-plan-20:4"
+- tapOn:
+    id: fasting-next
+- tapOn:
+    id: fasting-next
+- runFlow:
+    when:
+      notVisible: "Plan 20:4"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O03-20-4-CIP
+- tapOn:
+    id: fasting-plan-chip
+- tapOn:
+    id: fasting-plan-omad
+- tapOn:
+    id: fasting-next
+- takeScreenshot: ${SHOT}-O03-omad-saat
+- runFlow:
+    when:
+      notVisible: "23 sa oruç, 1 sa beslenme"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O03-OMAD-METIN
+- tapOn:
+    id: fasting-next
+- runFlow:
+    when:
+      notVisible: "Plan OMAD"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O03-OMAD-CIP
+- tapOn:
+    id: fasting-plan-chip
+- tapOn:
+    id: "fasting-plan-16:8"
+- tapOn:
+    id: fasting-next
+- tapOn:
+    id: fasting-next
+- takeScreenshot: ${SHOT}-O03-16-8
+- runFlow:
+    when:
+      notVisible: "Plan 16:8"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O03-16-8-CIP
+- tapOn:
+    id: fasting-plan-chip
+- tapOn:
+    id: "fasting-plan-20:4"
+- tapOn:
+    id: fasting-close
+- takeScreenshot: ${SHOT}-O03-vazgec
+- runFlow:
+    when:
+      notVisible: "Plan 16:8"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O03d-VAZGEC-KAYDETTI
+
+# --- O04 şimdi başlat: kalan 15:59:xx, aşama, sonraki aşama; Bitir → Devam et ---
+- tapOn:
+    id: fasting-start
+- extendedWaitUntil:
+    visible:
+      id: fasting-start-now
+    timeout: 8000
+- takeScreenshot: ${SHOT}-O04-baslat-sayfasi
+- runFlow:
+    when:
+      notVisible:
+        id: fasting-start-tip
+    commands:
+      - takeScreenshot: ${SHOT}-X-O04b-IPUCU-YOK
+- tapOn:
+    id: fasting-start-now
+- extendedWaitUntil:
+    visible:
+      id: fasting-clock
+    timeout: 8000
+- takeScreenshot: ${SHOT}-O04-basladi
+- runFlow:
+    when:
+      notVisible:
+        id: fasting-clock
+        text: "15:5\\d:\\d\\d"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O04c-KALAN-15-5X-DEGIL
+- runFlow:
+    when:
+      notVisible: "İlk saatler"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O04g-ASAMA
+- runFlow:
+    when:
+      notVisible: "Sonraki aşamaya 3 sa 59 dk"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O04h-SONRAKI-ASAMA
+- runFlow:
+    when:
+      notVisible: "16 sa oruç, bitiş .*"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O04-HEDEF-SATIRI
+- tapOn:
+    id: fasting-end
+- tapOn:
+    id: fasting-end-cancel
+- runFlow:
+    when:
+      notVisible:
+        id: fasting-clock
+    commands:
+      - takeScreenshot: ${SHOT}-X-O04i-DEVAM-ET-BITIRDI
+
+# --- O05 öldür-aç: sayaç sürüyor ---
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: today-screen|fasting-screen
+    timeout: 60000
+- tapOn:
+    id: tab-fasting
+    optional: true
+- takeScreenshot: ${SHOT}-O05-oldur-ac
+- runFlow:
+    when:
+      notVisible:
+        id: fasting-clock
+        text: "15:5\\d:\\d\\d"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O05a-OLDUR-AC-SAYAC
+
+# --- O07 gelecek başlangıç engeli: saat tekerleği ileri (Mac saati 22:00'dan önceyse gelecek olur) ---
+- tapOn:
+    id: fasting-edit-start
+- extendedWaitUntil:
+    visible:
+      id: time-hour
+    timeout: 8000
+- swipe:
+    from:
+      id: time-hour
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-O07-gelecek
+- runFlow:
+    when:
+      visible:
+        id: fasting-start-problem
+    commands:
+      - assertVisible: "Başlangıç saati henüz gelmedi"
+      - assertVisible:
+          id: fasting-save-start
+          enabled: false
+- tapOn:
+    id: fasting-sheet-cancel
+
+# --- O09 oruçta Öğün ekle: Hayır → oruç sürer; 65 sn sonra Evet → oruç biter, kamera açılır, geçmişte satır ---
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: fab-add
+- extendedWaitUntil:
+    visible: "Orucu bitirip öğün eklensin mi?"
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${SHOT}-O09-soru
+- runFlow:
+    when:
+      notVisible: "Orucu bitirip öğün eklensin mi?"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O09a-SORU-YOK
+- tapOn: "Hayır"
+- tapOn:
+    id: tab-fasting
+- runFlow:
+    when:
+      notVisible:
+        id: fasting-clock
+    commands:
+      - takeScreenshot: ${SHOT}-X-O09b-HAYIR-BITIRDI
+- extendedWaitUntil:
+    visible:
+      id: never-there-1216
+    timeout: 65000
+    optional: true
+- tapOn:
+    id: tab-today
+- tapOn:
+    id: fab-add
+- tapOn: "Evet"
+- extendedWaitUntil:
+    visible:
+      id: capture-screen|ai-consent-sheet|ai-decline
+    timeout: 15000
+- takeScreenshot: ${SHOT}-O09-kamera
+- tapOn:
+    id: ai-decline
+    optional: true
+- tapOn:
+    id: capture-close
+    optional: true
+- tapOn:
+    id: nudge-close
+    optional: true
+- tapOn:
+    id: tab-fasting
+- takeScreenshot: ${SHOT}-O09-bitti
+- runFlow:
+    when:
+      notVisible:
+        id: fasting-record-0
+    commands:
+      - takeScreenshot: ${SHOT}-X-O09e-GECMIS-SATIRI-YOK
+- runFlow:
+    when:
+      notVisible: "\\d+ sa \\d+ dk"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O09e-SURE-YOK
+- runFlow:
+    when:
+      visible: "Hedefe ulaşıldı"
+    commands:
+      - takeScreenshot: ${SHOT}-X-O09e-ERKEN-BITEN-HEDEFE-ULASTI-DIYOR
+
+# --- O11 1 dk'dan kısa oruç geçmişe yazılmaz ---
+- tapOn:
+    id: fasting-start
+- tapOn:
+    id: fasting-start-now
+- tapOn:
+    id: fasting-end
+- tapOn:
+    id: fasting-end-confirm
+- takeScreenshot: ${SHOT}-O11-kisa
+- runFlow:
+    when:
+      visible:
+        id: fasting-record-1
+    commands:
+      - takeScreenshot: ${SHOT}-X-O11d-KISA-ORUC-YAZILDI
+
+# --- O12 kayıt düzenle: bitiş gelecekte (saat ileri) → uyarı + Kaydet pasif; sil ---
+- tapOn:
+    id: fasting-record-0
+- tapOn:
+    id: fasting-record-end
+- swipe:
+    from:
+      id: time-hour
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ${SHOT}-O12-bitis-gelecek
+- runFlow:
+    when:
+      visible:
+        id: fasting-record-problem
+    commands:
+      - assertVisible:
+          id: fasting-record-save
+          enabled: false
+- tapOn:
+    id: fasting-record-delete
+- takeScreenshot: ${SHOT}-O12-sil-onay
+- tapOn:
+    id: fasting-delete-confirm
+- takeScreenshot: ${SHOT}-O12-silindi
+- runFlow:
+    when:
+      visible:
+        id: fasting-record-0
+    commands:
+      - takeScreenshot: ${SHOT}-X-O12e-SILINMEDI
+
+# --- O10 bildirim: izin ver → anahtar açık (iOS: Kayıt'ta "Şimdilik hayır" sonrası bildirim kurulmuyor: H1) ---
+- tapOn:
+    id: fasting-notify
+- extendedWaitUntil:
+    visible: "Allow|İzin Ver"
+    timeout: 15000
+    optional: true
+- tapOn:
+    text: "Allow|İzin Ver"
+    optional: true
+- takeScreenshot: ${SHOT}-O10-bildirim-acik
+
+# --- hesap sil ---
+- tapOn:
+    id: tab-today
+- scrollUntilVisible:
+    element:
+      id: open-settings
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: DOWN
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: settings-account
+- scrollUntilVisible:
+    element:
+      id: account-delete
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: account-delete
+- takeScreenshot: ${SHOT}-sil-onay
+- tapOn:
+    text: "Kalıcı olarak sil"
+- extendedWaitUntil:
+    visible:
+      id: welcome-screen|welcome-signin|onboarding-who|intro-video
+    timeout: 60000
+- takeScreenshot: ${SHOT}-hesap-silindi

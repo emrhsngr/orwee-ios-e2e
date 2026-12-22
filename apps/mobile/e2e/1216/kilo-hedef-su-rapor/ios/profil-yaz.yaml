@@ -1,0 +1,63 @@
+# QA 1216 K07: one profile typed into Ayarlar → Hedefler, then the suggestion card checked.
+# env: SEX / ACT (segment labels, regex), AGE, CM, KG, GOAL (goal-lose|goal-maintain|goal-gain), RX (suggestion),
+#      WK (weekly line), TAG, SHOT
+appId: ai.orwee.app
+---
+- scrollUntilVisible:
+    element:
+      id: ${GOAL}
+    direction: UP
+    timeout: 10000
+    optional: true
+- tapOn:
+    id: ${GOAL}
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: goal-sex
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    text: ${SEX}
+    childOf:
+      id: goal-sex
+- tapOn:
+    id: goal-age
+- eraseText: 6
+- inputText: ${AGE}
+- tapOn:
+    id: goal-height
+- eraseText: 6
+- inputText: ${CM}
+- tapOn:
+    id: goal-weight
+- eraseText: 8
+- inputText: ${KG}
+- hideKeyboard:
+    optional: true
+- tapOn:
+    text: ${ACT}
+    childOf:
+      id: goal-activity
+- scrollUntilVisible:
+    element:
+      id: goal-suggestion
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+    optional: true
+- takeScreenshot: ${SHOT}-K07-${TAG}
+- runFlow:
+    when:
+      notVisible:
+        text: ${RX}
+        childOf:
+          id: goal-suggestion
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-${TAG}-ONERI-TUTMADI
+- runFlow:
+    when:
+      notVisible: ${WK}
+    commands:
+      - takeScreenshot: ${SHOT}-X-K07-${TAG}-HAFTALIK-TUTMADI
