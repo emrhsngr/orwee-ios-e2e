@@ -50,8 +50,26 @@ appId: host.exp.Exponent
           text: "Continue"
       - waitForAnimationToEnd:
           timeout: 3000
-# after Continue Expo Go shows its developer menu itself (Reload / Go home): closed by tapping the dimmed app above it,
-# then by swiping it down if it is still up
+# after Continue Expo Go shows its developer menu itself (Reload / Go home). Its floating gear ("Tools button") sits on
+# the top-right corner where the app and the iOS pickers have buttons (Vazgeç, Aç, the reader's close): switched off
+# here, then the menu closed by tapping the dimmed app above it, then by swiping it down if it is still up
+- runFlow:
+    when:
+      visible:
+        text: "Go home"
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: "Tools button"
+          direction: DOWN
+          timeout: 8000
+          optional: true
+      - tapOn:
+          rightOf:
+            text: "Tools button"
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2000
 - runFlow:
     when:
       visible:
