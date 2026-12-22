@@ -34,7 +34,8 @@ echo "expo go: SDK $SDK, $(basename "$EGURL"), $(/usr/libexec/PlistBuddy -c 'Pri
 EXE="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$EGAPP/Info.plist")"
 
 # the adapted copy of the flows
-E2E="$RUNNER_TEMP/e2e"; rm -rf "$E2E"; cp -R "$SRC" "$E2E"
+E2E="$RUNNER_TEMP/m/e2e"; rm -rf "$RUNNER_TEMP/m"; mkdir -p "$RUNNER_TEMP/m"; cp -R "$SRC" "$E2E"
+ln -s "$MOBILE/assets" "$RUNNER_TEMP/m/assets"   # flows reach ../../../assets (addMedia)
 python3 "$HERE/adapt.py" "$E2E" | tee -a "$SUMMARY"
 GEN="$OUT/fixtures-1176"; python3 "$SRC/1176/fixtures_1176.py" "$GEN" >> "$SUMMARY"
 FIX="$SRC/1155-isletme/fixtures"
