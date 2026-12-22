@@ -94,11 +94,17 @@ flow() { # udid dir name path same-inbox(0|1)
   local logp=$!
   sleep 1
   # shellcheck disable=SC2046
-  ( cd "$dir/$name" && maestro --device "$udid" test "$E2E/$path.yaml" --format junit --output "$dir/$name/report.xml" \
-      --test-output-dir "$dir/$name/shots" --debug-output "$dir/$name/debug" \
-      -e SHOT="$name" -e EMAIL="$E1" -e MAILPW="$P1" -e EMAIL2="$E2" -e MAILPW2="$P2" -e MAIL_PROVIDER="$M1" \
-      -e METRO_EXP="$METRO_EXP" -e METRO="$METRO_EXP" $(extra_env "$path") ) > "$dir/$name/maestro.txt" 2>&1
-  rc=$?
+  local try
+  for try in 1 2 3; do
+    ( cd "$dir/$name" && maestro --device "$udid" test "$E2E/$path.yaml" --format junit --output "$dir/$name/report.xml" \
+        --test-output-dir "$dir/$name/shots" --debug-output "$dir/$name/debug" \
+        -e SHOT="$name" -e EMAIL="$E1" -e MAILPW="$P1" -e EMAIL2="$E2" -e MAILPW2="$P2" -e MAIL_PROVIDER="$M1" \
+        -e METRO_EXP="$METRO_EXP" -e METRO="$METRO_EXP" $(extra_env "$path") ) > "$dir/$name/maestro.txt" 2>&1
+    rc=$?
+    # the Maestro iOS driver did not start (seen on the Intel runners): the same flow again, nothing of it ran
+    [ $rc -ne 0 ] && grep -q "LocalXCTestInstaller\|XCTestDriver" "$dir/$name/maestro.txt" || break
+    echo "$name: Maestro driver did not start (try $try)" | tee -a "$SUMMARY"; sleep 20
+  done
   kill -INT "$vid" 2>/dev/null; wait "$vid" 2>/dev/null
   kill "$logp" 2>/dev/null; wait "$logp" 2>/dev/null
   grep -E "ReactNativeJS|RCTFatal|Unhandled|SIGABRT|EXC_[A-Z]|Terminating app" "$dir/$name/app.log" > "$dir/$name/app-errors.log" || true
