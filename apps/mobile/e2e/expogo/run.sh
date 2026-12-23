@@ -78,12 +78,17 @@ inbox() {
   done
   return 1
 }
-extra_env() { # per-flow parameters the old runners gave (run-1176.sh)
+extra_env() { # per-flow parameters the old runners / flow headers ask for, one "-e" "KEY=VALUE" pair per line
+  local tag; tag="$(openssl rand -hex 4)"
   case "$1" in
-    1176/ios/g148-yasal) echo "-e KOD=mail" ;;
+    1176/ios/g148-yasal) printf '%s\n' -e KOD=mail ;;
+    1216/topluluk/ios/topluluk) printf '%s\n' -e KOD=mail -e K35=0 -e "KADI=qa$tag" -e "METIN=Bugun 2 litre su ictim ve yulaf yedim $tag" ;;
+    1216/abonelik-aile/ios/01-odeme)  # trial: reminder today+2, bill today+3 (the simulator's day), AY = the bill month (regex)
+      local ay; ay="$(LC_ALL=C date -v+3d +%m)"
+      ay="$(echo "Oca.k Şubat Mart Nisan May.s Haziran Temmuz A.ustos Eyl.l Ekim Kas.m Aral.k" | cut -d' ' -f$((10#$ay)))"
+      printf '%s\n' -e "REMIND_D=$(date -v+2d +%-d)" -e "BILL_D=$(date -v+3d +%-d)" -e "AY=$ay" ;;
   esac
 }
-
 E1=; P1=; M1=; E2=; P2=; M2=
 flow() { # udid dir name path same-inbox(0|1)
   local udid="$1" dir="$2" name="$3" path="$4" rc started=$SECONDS
@@ -101,12 +106,13 @@ flow() { # udid dir name path same-inbox(0|1)
   local logp=$!
   sleep 1
   # shellcheck disable=SC2046
-  local try
+  local try XE=()
+  mapfile -t XE < <(extra_env "$path")
   for try in 1 2 3; do
     ( cd "$dir/$name" && maestro --device "$udid" test "$E2E/$path.yaml" --format junit --output "$dir/$name/report.xml" \
         --test-output-dir "$dir/$name/shots" --debug-output "$dir/$name/debug" \
         -e SHOT="$name" -e EMAIL="$E1" -e MAILPW="$P1" -e EMAIL2="$E2" -e MAILPW2="$P2" -e MAIL_PROVIDER="$M1" \
-        -e METRO_EXP="$METRO_EXP" -e METRO="$METRO_EXP" $(extra_env "$path") ) > "$dir/$name/maestro.txt" 2>&1
+        -e METRO_EXP="$METRO_EXP" -e METRO="$METRO_EXP" "${XE[@]}" ) > "$dir/$name/maestro.txt" 2>&1
     rc=$?
     # the Maestro iOS driver did not start (seen on the Intel runners): the same flow again, nothing of it ran
     # or it failed while opening Expo Go, before the app showed anything (no frame of its own yet): the same again
