@@ -13,7 +13,9 @@ function pick(subject, body) {
 }
 if (PROV === 'guerrilla') {
   const G = 'https://api.guerrillamail.com/ajax.php'
-  const r = http.get(G + '?f=check_email&seq=0&sid_token=' + MAILPW, { headers: UA })
+  // get_email_list, not check_email: check_email hands every mail out only once per session, so a read that skipped
+  // it (older than AFTER at that moment) lost the code for good
+  const r = http.get(G + '?f=get_email_list&offset=0&sid_token=' + MAILPW, { headers: UA })
   let list = []
   try { list = (json(r.body).list) || [] } catch (e) { list = [] }
   list.sort(function (a, b) { return Number(b.mail_timestamp) - Number(a.mail_timestamp) })
