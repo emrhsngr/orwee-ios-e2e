@@ -59,6 +59,10 @@ boot_in() {
   xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
   xcrun simctl spawn "$udid" defaults write "Apple Global Domain" AppleLanguages -array "$lang"
   xcrun simctl spawn "$udid" defaults write "Apple Global Domain" AppleLocale -string "$locale"
+  # typed text lost letters on the Intel runners: no prediction / autocorrection / smart punctuation between the keys
+  for k in KeyboardPrediction KeyboardAutocorrection KeyboardAutocapitalization KeyboardCheckSpelling SmartQuotesEnabled SmartDashesEnabled KeyboardShowPredictionBar; do
+    xcrun simctl spawn "$udid" defaults write com.apple.Preferences "$k" -bool NO 2>/dev/null || true
+  done
   xcrun simctl shutdown "$udid"; xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
 }
 inbox() {
