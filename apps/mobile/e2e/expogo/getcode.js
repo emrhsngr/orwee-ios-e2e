@@ -22,7 +22,9 @@ if (PROV === 'guerrilla') {
   console.log('getcode guerrilla HTTP ' + r.status + ' mails ' + list.length)
   for (let i = 0; i < list.length; i++) {
     const m = list[i]
-    if (Number(m.mail_timestamp) * 1000 + 10000 < Number(AFTER)) continue
+    // the newest code mail wins (the server's latest code); a flow that waited out a rate answer sets AFTER again after
+    // the mail already came, so mails up to 15 min before AFTER still count
+    if (Number(m.mail_timestamp) * 1000 + 900000 < Number(AFTER)) continue
     let code = pick(m.mail_subject, '')
     if (!code) {
       const full = json(http.get(G + '?f=fetch_email&email_id=' + m.mail_id + '&sid_token=' + MAILPW, { headers: UA }).body)
