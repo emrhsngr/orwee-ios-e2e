@@ -106,8 +106,8 @@ flow() { # udid dir name path same-inbox(0|1)
   local logp=$!
   sleep 1
   # shellcheck disable=SC2046
-  local try XE=()
-  mapfile -t XE < <(extra_env "$path")
+  local try l XE=()
+  while IFS= read -r l; do XE+=("$l"); done < <(extra_env "$path")   # (bash 3.2: no mapfile)
   for try in 1 2 3; do
     ( cd "$dir/$name" && maestro --device "$udid" test "$E2E/$path.yaml" --format junit --output "$dir/$name/report.xml" \
         --test-output-dir "$dir/$name/shots" --debug-output "$dir/$name/debug" \
